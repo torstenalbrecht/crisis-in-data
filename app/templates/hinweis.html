@@ -1,0 +1,52 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% set L = leaks() %}
+{% block title %}{{ t('nav.tip') }} | {{ t('site.name') }}{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <h1>{% if en %}Send a tip anonymously{% else %}Anonym einen Hinweis geben{% endif %}</h1>
+  <p class="lede">{% if en %}You have documents or information about one of these crises, disinformation campaigns or how German politics deals with them? Send them without giving your name.{% else %}Du hast Dokumente oder Informationen zu einer dieser Krisen, zu Desinformationskampagnen oder zum Umgang der deutschen Politik damit? Schick sie uns, ohne deinen Namen zu nennen.{% endif %}</p>
+</header>
+
+<p class="pager" style="margin-top:0">
+  {% if on_onion and L.onion %}
+    <a class="btn" href="{{ L.onion | safe_href }}" rel="noopener noreferrer">{% if en %}Open the drop box (.onion){% else %}Briefkasten öffnen (.onion){% endif %}</a>
+  {% else %}
+    {% if L.onion %}<a class="btn" href="{{ L.onion | safe_href }}" rel="noopener noreferrer">{% if en %}Open via Tor (recommended){% else %}Über Tor öffnen (empfohlen){% endif %}</a>{% endif %}
+    {% if L.url %}<a class="btn {{ 'ghost' if L.onion else '' }}" href="{{ L.url | safe_href }}" rel="noopener noreferrer">{% if en %}Open in a normal browser{% else %}Im normalen Browser öffnen{% endif %}</a>{% endif %}
+  {% endif %}
+</p>
+{% if L.onion %}<p class="meta">{% if en %}Onion address{% else %}Onion-Adresse{% endif %}: <code style="word-break:break-all">{{ L.onion }}</code></p>{% endif %}
+
+<div class="prose section">
+  {% if en %}
+  <h2>How it works</h2>
+  <p>The drop box runs on <a href="https://www.globaleaks.org" rel="noopener noreferrer">GlobaLeaks</a>, free software also used by newsrooms and anti-corruption bodies. You need no account and no email address. After sending you get a <strong>receipt code</strong>. With it you can check later whether we have questions and reply, without us knowing who you are.</p>
+  <p>We check every tip before using it. What we cannot verify, we do not publish.</p>
+  <h2>How to protect yourself</h2>
+  <ul>
+    <li><strong>Use the <a href="https://www.torproject.org/download/" rel="noopener noreferrer">Tor Browser</a></strong> and the onion address. Then neither your provider nor we can see where you connect from.</li>
+    <li><strong>Not from a work device or work network.</strong> Traffic there is often logged.</li>
+    <li><strong>Remove metadata:</strong> photos and office files reveal device, author and location. Screenshots are safer than original files.</li>
+    <li><strong>Think about who else knows.</strong> If only a few people have seen a document, suspicion falls quickly. Tell us what we should handle with care.</li>
+    <li><strong>Keep the receipt code safe</strong>, and not on the same device.</li>
+  </ul>
+  <h2>Rather talk directly?</h2>
+  <p>For questions, corrections and anything that need not be anonymous, see the <a href="{{ url('/kontakt') }}">contact page</a>.</p>
+  {% else %}
+  <h2>Wie das funktioniert</h2>
+  <p>Der Briefkasten läuft mit <a href="https://www.globaleaks.org" rel="noopener noreferrer">GlobaLeaks</a>, freier Software, die auch Redaktionen und Antikorruptionsstellen nutzen. Du brauchst kein Konto und keine E-Mail-Adresse. Nach dem Absenden bekommst du einen <strong>Empfangscode</strong>. Mit ihm kannst du später nachsehen, ob wir Rückfragen haben, und antworten, ohne dass wir wissen, wer du bist.</p>
+  <p>Wir prüfen jeden Hinweis, bevor wir etwas daraus machen. Was sich nicht belegen lässt, veröffentlichen wir nicht.</p>
+  <h2>So schützt du dich</h2>
+  <ul>
+    <li><strong>Nutze den <a href="https://www.torproject.org/de/download/" rel="noopener noreferrer">Tor Browser</a></strong> und die Onion-Adresse. Dann sieht weder dein Internetanbieter noch wir, von wo du kommst.</li>
+    <li><strong>Nicht vom Dienstgerät oder aus dem Firmennetz.</strong> Dort wird oft protokolliert.</li>
+    <li><strong>Metadaten entfernen:</strong> Fotos und Office-Dokumente verraten Gerät, Autor und Ort. Screenshots sind sicherer als Originaldateien.</li>
+    <li><strong>Denk an den Kreis der Mitwissenden.</strong> Wenn nur wenige ein Dokument kennen, fällt der Verdacht schnell auf dich. Schreib dazu, was wir vorsichtig behandeln sollen.</li>
+    <li><strong>Empfangscode sicher aufbewahren</strong> und nicht auf dem gleichen Gerät speichern.</li>
+  </ul>
+  <h2>Lieber direkt sprechen?</h2>
+  <p>Für Fragen, Korrekturen und alles, was nicht anonym sein muss, gibt es die <a href="{{ url('/kontakt') }}">Kontaktseite</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

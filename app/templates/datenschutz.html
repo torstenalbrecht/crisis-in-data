@@ -1,0 +1,73 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% block title %}{{ t('nav.privacy') }} | {{ t('site.name') }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <h1>{% if en %}Privacy policy{% else %}Datenschutzerklärung{% endif %}</h1>
+  {% if en %}<p class="notice">This is a translation. The <a href="/datenschutz" hreflang="de" lang="de">German version</a> is legally binding.</p>{% endif %}
+</header>
+<div class="prose">
+{% if en %}
+  <h2>Controller</h2>
+  <p>Torsten Albrecht, Friedrichstr. 155, 10117 Berlin, Germany<br>Email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+
+  <h2>What happens when you visit</h2>
+  <p>This website sets no cookies, loads no tracking scripts and uses no third-party analytics. Fonts, the map library and map outlines are served from our own server, so your browser makes no requests to other providers while you read.</p>
+  <p>Requests pass through Cloudflare as a reverse proxy, which processes IP addresses under its <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">privacy policy</a>. The server is hosted by Hetzner Online GmbH in Germany (<a href="https://www.hetzner.com/legal/privacy-policy" rel="noopener noreferrer">privacy policy</a>). Our application does not store real IP addresses in its logs.</p>
+
+  <h2 id="reach">Page counts</h2>
+  <p>To see which pages are read, the server itself counts page views, without cookies, without a script in your browser and without passing anything on. The database holds only daily counters: views per page, an approximate number of visitors per day and the domain of the referring site (never the full address).</p>
+  <p>For the approximate visitor count, a short code is derived from IP address and browser identifier with a key that changes daily. It exists only in memory, is never written to disk and cannot be linked to you the next day. IP address and browser identifier themselves are not stored. With “Do Not Track” or “Global Privacy Control” set, nothing is counted. The legal basis is our legitimate interest in secure, needs-based operation (Art. 6 (1) (f) GDPR).</p>
+
+  <h2>Data we show</h2>
+  <p>We show only published, aggregated figures from data providers (UN agencies, ACLED, health authorities) and links to public reports and parliamentary documents. We do not collect social media, private messages or personal data about individuals.</p>
+
+  <h2 id="ai">Use of artificial intelligence</h2>
+  <p>In line with Art. 50 of the EU AI Act, we point out that parts of this website are generated with AI systems:</p>
+  <ul>
+    <li>The <strong>weekly summary</strong> per conflict is written automatically by Anthropic Claude from the figures on the page, in German and English, and labelled as AI-generated. Only these figures and the titles of public reports are sent to Anthropic; no data about visitors.</li>
+  </ul>
+  <p>AI-generated texts do not express an editorial opinion and do not replace editorial review.</p>
+
+  <h2 id="tor">Access via Tor</h2>
+  <p>The site can also be reached as an onion service through the <a href="https://www.torproject.org" rel="noopener noreferrer">Tor network</a>. No IP addresses are recorded for visits via Tor.</p>
+
+  <h2 id="contact">Contacting us (Signal, email)</h2>
+  <p>If you write to us via Signal or email, we process your message and the data transmitted with it (such as username, email address, time) only to handle your request (Art. 6 (1) (f) GDPR). We do not pass it on unless legally obliged to. Signal messages are end-to-end encrypted; Signal Messenger LLC (USA) operates the service. We delete messages once they are no longer needed.</p>
+
+  <h2>Your rights</h2>
+  <p>You have the right to access, rectification, erasure and restriction of processing of your personal data, to data portability and to lodge a complaint with a supervisory authority. Questions: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+{% else %}
+  <h2>Verantwortlicher</h2>
+  <p>Torsten Albrecht, Friedrichstr. 155, 10117 Berlin<br>E-Mail: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+
+  <h2>Was beim Besuch passiert</h2>
+  <p>Diese Website setzt keine Cookies, bindet keine Tracking-Skripte ein und nutzt keine Reichweitenmessung Dritter. Schriften, die Kartenbibliothek und die Kartenumrisse kommen von unserem eigenen Server; dein Browser stellt beim Lesen also keine Anfragen an andere Anbieter.</p>
+  <p>Zugriffe laufen über Cloudflare als Reverse Proxy, das IP-Adressen nach seiner <a href="https://www.cloudflare.com/de-de/privacypolicy/" rel="noopener noreferrer">Datenschutzerklärung</a> verarbeitet. Der Server steht bei der Hetzner Online GmbH in Deutschland (<a href="https://www.hetzner.com/de/legal/privacy-policy" rel="noopener noreferrer">Datenschutzerklärung</a>). Im Log unserer Anwendung werden keine echten IP-Adressen gespeichert.</p>
+
+  <h2 id="reichweite">Reichweitenmessung</h2>
+  <p>Um zu sehen, welche Seiten gelesen werden, zählt der Server selbst die Seitenaufrufe, ohne Cookies, ohne Skript im Browser und ohne Weitergabe an Dritte. In der Datenbank liegen nur Tageszähler: Aufrufe je Seite, eine ungefähre Besucherzahl pro Tag und die Domain der verweisenden Seite (nie die vollständige Adresse).</p>
+  <p>Für die ungefähre Besucherzahl wird aus IP-Adresse und Browser-Kennung mit einem täglich wechselnden Schlüssel kurzzeitig ein Kürzel berechnet. Es liegt nur im Arbeitsspeicher, wird nie auf Datenträger geschrieben und ist am Folgetag nicht mehr zuordenbar. IP-Adresse und Browser-Kennung selbst werden nicht gespeichert. Bei gesetztem „Do Not Track“ oder „Global Privacy Control“ wird nicht gezählt. Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und bedarfsgerechten Betrieb (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+  <h2>Gezeigte Daten</h2>
+  <p>Wir zeigen nur veröffentlichte, zusammengefasste Zahlen von Datenanbietern (UN-Organisationen, ACLED, Gesundheitsbehörden) und Links auf öffentliche Berichte und Parlamentsdokumente. Soziale Medien, private Nachrichten oder Daten über einzelne Personen erfassen wir nicht.</p>
+
+  <h2 id="ki">Einsatz von Künstlicher Intelligenz</h2>
+  <p>Nach Art. 50 EU AI Act weisen wir darauf hin, dass Teile dieser Website mit KI-Systemen erstellt werden:</p>
+  <ul>
+    <li>Die <strong>wöchentliche Einordnung</strong> je Konflikt schreibt Anthropic Claude automatisch aus den Zahlen der Seite, auf Deutsch und Englisch; sie ist als KI-generiert gekennzeichnet. An Anthropic gehen nur diese Zahlen und die Titel öffentlicher Berichte, keine Daten über Besucherinnen und Besucher.</li>
+  </ul>
+  <p>KI-generierte Texte geben keine Meinung der Redaktion wieder und ersetzen keine redaktionelle Prüfung.</p>
+
+  <h2 id="tor">Zugang über Tor</h2>
+  <p>Die Seite ist auch als Onion-Dienst über das <a href="https://www.torproject.org" rel="noopener noreferrer">Tor-Netzwerk</a> erreichbar. Bei Zugriffen über Tor werden keine IP-Adressen erfasst.</p>
+
+  <h2 id="kontakt">Kontaktaufnahme (Signal, E-Mail)</h2>
+  <p>Wenn du uns per Signal oder E-Mail schreibst, verarbeiten wir deine Nachricht und die dabei übermittelten Angaben (etwa Benutzername, E-Mail-Adresse, Zeitpunkt) nur, um dein Anliegen zu bearbeiten (Art. 6 Abs. 1 lit. f DSGVO). Wir geben sie nicht weiter, außer wir sind gesetzlich dazu verpflichtet. Signal-Nachrichten sind Ende-zu-Ende-verschlüsselt; den Dienst betreibt die Signal Messenger LLC (USA). Wir löschen Nachrichten, sobald sie nicht mehr gebraucht werden.</p>
+
+  <h2>Deine Rechte</h2>
+  <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung deiner personenbezogenen Daten, auf Datenübertragbarkeit und auf Beschwerde bei einer Aufsichtsbehörde. Fragen an: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% block title %}{{ t('nav.contact') }} | {{ t('site.name') }}{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <h1>{{ t('nav.contact') }}</h1>
+  <p class="lede">{% if en %}Questions, corrections, tips on sources or data: here is how to reach us.{% else %}Fragen, Korrekturen, Hinweise auf Quellen oder Daten: So erreichst du uns.{% endif %}</p>
+</header>
+
+<div class="prose">
+  {% if leaks().on %}
+  <section>
+    <h2>{% if en %}Anonymous tip{% else %}Anonymer Hinweis{% endif %}</h2>
+    <p>{% if en %}For documents and information you can only share anonymously, use our <a href="{{ url('/hinweis') }}">anonymous drop box</a>. It needs no name or email address and also works over Tor.{% else %}Für Dokumente und Informationen, die du nur anonym weitergeben kannst, gibt es unseren <a href="{{ url('/hinweis') }}">anonymen Briefkasten</a>. Er braucht weder Namen noch E-Mail-Adresse und funktioniert auch über Tor.{% endif %}</p>
+  </section>
+  {% endif %}
+
+  {% if signal_link or signal_username %}
+  <section>
+    <h2>Signal</h2>
+    <p>{% if en %}Signal is end-to-end encrypted and the best way to reach us confidentially.{% else %}Signal ist Ende-zu-Ende-verschlüsselt und der beste Weg, uns vertraulich zu erreichen.{% endif %}</p>
+    {% if signal_link %}<p><a class="btn" href="{{ signal_link | safe_href }}" rel="noopener noreferrer">{% if en %}Open Signal chat{% else %}Signal-Chat öffnen{% endif %}</a></p>{% endif %}
+    {% if signal_username %}<p>{% if en %}Username{% else %}Benutzername{% endif %}: <strong>{{ signal_username }}</strong></p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>{% if en %}Email{% else %}E-Mail{% endif %}</h2>
+    <p><a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
+    <p>{% if en %}Plain email is not confidential. For anything sensitive, use {% if signal_link %}Signal{% else %}an encrypted channel{% endif %}{% if pgp_available %} or PGP{% endif %}.{% else %}Normale E-Mail ist nicht vertraulich. Für Heikles nutze {% if signal_link %}Signal{% else %}einen verschlüsselten Weg{% endif %}{% if pgp_available %} oder PGP{% endif %}.{% endif %}</p>
+  </section>
+
+  {% if pgp_available %}
+  <section>
+    <h2>{% if en %}PGP-encrypted email{% else %}PGP-verschlüsselte E-Mail{% endif %}</h2>
+    <p>{% if en %}Our public key:{% else %}Unser öffentlicher Schlüssel:{% endif %} <a href="/pgp.asc" download="crisisindata-pgp.asc">{% if en %}download key{% else %}Schlüssel herunterladen{% endif %}</a>.</p>
+    {% if pgp_fingerprint %}<p>{% if en %}Fingerprint{% else %}Fingerabdruck{% endif %}: <code style="word-break:break-all">{{ pgp_fingerprint }}</code></p>{% endif %}
+    <pre>curl -s {{ site_url }}/pgp.asc | gpg --import
+echo "{{ 'your text' if en else 'dein Text' }}" | gpg --armor --encrypt -r {{ contact_email }}</pre>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>{% if en %}Corrections{% else %}Korrekturen{% endif %}</h2>
+    <p>{% if en %}If a figure, a classification or a summary is wrong, please tell us which page and what you think is right, ideally with a source. We correct errors and note substantial corrections on the page.{% else %}Wenn eine Zahl, eine Einordnung oder eine Zusammenfassung falsch ist, schreib uns, welche Seite betroffen ist und was richtig wäre, am besten mit Quelle. Wir korrigieren Fehler und vermerken größere Korrekturen auf der Seite.{% endif %}</p>
+  </section>
+</div>
+{% endblock %}

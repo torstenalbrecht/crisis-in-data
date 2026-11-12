@@ -1,0 +1,139 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% set repo = source_repo_url() %}
+{% block title %}{{ t('nav.methodology') }} | {{ t('site.name') }}{% endblock %}
+{% block description %}{% if en %}How Crisis in Data works: sources, processing, use of AI and the limits of the figures.{% else %}Wie Crisis in Data arbeitet: Quellen, Verarbeitung, Einsatz von KI und Grenzen der Zahlen.{% endif %}{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <h1>{{ t('nav.methodology') }}</h1>
+  <p class="lede">{% if en %}Which data we show on wars and humanitarian crises, where it comes from and what it can and cannot tell.{% else %}Welche Daten wir zu Kriegen und humanitären Krisen zeigen, woher sie kommen und was sie aussagen können und was nicht.{% endif %}</p>
+  <p class="meta">{% if en %}As of{% else %}Stand{% endif %}: {{ methodik_stand if not en else methodik_stand | replace('Oktober', 'October') }}</p>
+</header>
+
+<div class="toc-layout">
+<nav aria-label="{% if en %}Contents{% else %}Inhalt{% endif %}" class="toc">
+  <ul class="items">
+    <li><a href="#principles">{% if en %}Principles{% else %}Grundsätze{% endif %}</a></li>
+    <li><a href="#sources">{% if en %}Sources{% else %}Quellen{% endif %}</a></li>
+    <li><a href="#processing">{% if en %}Processing{% else %}Verarbeitung{% endif %}</a></li>
+    <li><a href="#ai">{% if en %}Use of AI{% else %}Einsatz von KI{% endif %}</a></li>
+    <li><a href="#limits">{% if en %}Limits{% else %}Grenzen{% endif %}</a></li>
+    <li><a href="#code">{% if en %}Source code{% else %}Quellcode{% endif %}</a></li>
+  </ul>
+</nav>
+
+<div class="prose">
+{% if en %}
+  <section id="principles">
+    <h2>Principles</h2>
+    <ul>
+      <li><strong>Open data from recognised providers.</strong> Figures come from UN agencies, ACLED and health authorities, through their public interfaces. We collect no social media and no personal data.</li>
+      <li><strong>Every figure with source and date.</strong> Each tile and chart names its provider and period. Every chart has its values as a table, and all figures (apart from ACLED) can be downloaded as CSV.</li>
+      <li><strong>Figures are shown, not adjusted.</strong> We do not correct, combine or estimate values. Where providers count differently, we say so.</li>
+      <li><strong>AI is labelled.</strong> The weekly summary is written by a language model and says so.</li>
+    </ul>
+  </section>
+
+  <section id="sources">
+    <h2>Sources</h2>
+    <h3>Violence</h3>
+    <p><strong>ACLED</strong> (Armed Conflict Location &amp; Event Data) records political violence from media, local partners and reports. We use the monthly figures per area that the Humanitarian Data Exchange (HDX) publishes from ACLED: events and reported deaths from political violence and, as a subset, from violence deliberately targeting civilians. ACLED adds and corrects events later, so the latest month is often incomplete.</p>
+    <h3>Casualties in Gaza and the West Bank</h3>
+    <p>Daily figures compiled as open data by <strong>Tech for Palestine</strong>: for the Gaza Strip from the reports of the Ministry of Health in Gaza, for the West Bank from UN OCHA. The UN uses the Gaza ministry's figures in its own reports. They do not distinguish between civilians and combatants and can only be verified independently to a limited extent. Gaps in the daily reports are filled by Tech for Palestine with extrapolated values; we use them only where no reported value exists.</p>
+    <h3>Hunger, displacement, needs and funding</h3>
+    <p><strong>HDX HAPI</strong>, the Humanitarian API of UN OCHA, provides standardised figures: food security phases (IPC), internal displacement (IOM Displacement Tracking Matrix), refugees and asylum seekers (UNHCR), people in need (OCHA Humanitarian Needs Overview) and requirements and funding of the coordinated UN appeals (OCHA Financial Tracking Service).</p>
+    <h3>Reports and parliament</h3>
+    <p>New situation reports from UN agencies and aid organisations via <strong>ReliefWeb</strong>, and questions, motions and plenary records on these crises from the Bundestag documentation system <strong>DIP</strong>, listed with links. Documents are assigned to a conflict by a fixed list of place and organisation names.</p>
+  </section>
+
+  <section id="processing">
+    <h2>Processing</h2>
+    <ul>
+      <li>All sources are queried once a day. Values that providers correct later are overwritten.</li>
+      <li>ACLED figures from HDX come per district; we add them up per province (admin level 1).</li>
+      <li>The map shows the same ACLED figures per district for the last three months. District names from HDX are matched to district centres from <strong>geoBoundaries</strong> (open licences, see source code); where a district cannot be matched, its figures sit at the centre of its province. The map therefore shows where violence is concentrated, not where individual events took place.</li>
+      <li>IPC: the latest current analysis, nationwide where available, otherwise the sum of the areas analysed. The projection is shown separately.</li>
+      <li>Internal displacement: where several surveys exist for the same date, we show the largest, because surveys cannot be added up.</li>
+      <li>Weekly deaths in Gaza are the difference of the cumulative total from one week to the next; only completed weeks are shown.</li>
+    </ul>
+  </section>
+
+  <section id="ai">
+    <h2>Use of AI</h2>
+    <p>Once a week, Anthropic Claude writes a short summary per conflict from the figures shown on the page and the titles of the latest ReliefWeb reports. The model is instructed to use only these figures, to name source and date for each, to write neutrally and to make no forecasts. The figures it received are stored with each text so that every statement can be checked. The text is not editorially reviewed; the charts are authoritative. Labelled under EU AI Act Art. 50.</p>
+  </section>
+
+  <section id="limits">
+    <h2>Limits</h2>
+    <ul>
+      <li><strong>Death tolls are counts of reports.</strong> ACLED counts conservatively from reports; health authorities use other methods. Neither is a complete count. Where journalists and aid workers cannot work, less is reported.</li>
+      <li><strong>Data lags.</strong> IPC analyses, displacement surveys and needs overviews appear at different times and cover different areas. Figures on one page are not necessarily from the same month.</li>
+      <li><strong>Funding covers UN appeals only.</strong> Bilateral aid outside the appeals is missing.</li>
+      <li><strong>Names of areas and countries</strong> are shown as the providers supply them, mostly in English.</li>
+    </ul>
+  </section>
+
+  <section id="code">
+    <h2>Source code and corrections</h2>
+    <p>{% if repo %}The source code is public under the <strong>GNU AGPL-3.0</strong>: <a href="{{ repo | safe_href }}" rel="noopener noreferrer">{{ repo | replace('https://', '') }}</a>.{% else %}The source code is published under the <strong>GNU AGPL-3.0</strong>.{% endif %}</p>
+    <p>If you find an error, please tell us via the <a href="{{ url('/kontakt') }}">contact page</a>.</p>
+  </section>
+{% else %}
+  <section id="principles">
+    <h2>Grundsätze</h2>
+    <ul>
+      <li><strong>Offene Daten anerkannter Anbieter.</strong> Die Zahlen stammen von UN-Organisationen, ACLED und Gesundheitsbehörden, über deren öffentliche Schnittstellen. Wir sammeln keine sozialen Medien und keine personenbezogenen Daten.</li>
+      <li><strong>Jede Zahl mit Quelle und Stand.</strong> Jede Kachel und jedes Diagramm nennt Anbieter und Zeitraum. Zu jedem Diagramm gibt es die Werte als Tabelle, und alle Kennzahlen (außer ACLED) lassen sich als CSV herunterladen.</li>
+      <li><strong>Zahlen werden gezeigt, nicht angepasst.</strong> Wir korrigieren, verrechnen oder schätzen keine Werte. Wo Anbieter unterschiedlich zählen, sagen wir es.</li>
+      <li><strong>KI wird gekennzeichnet.</strong> Die wöchentliche Einordnung schreibt ein Sprachmodell; sie trägt einen Hinweis.</li>
+    </ul>
+  </section>
+
+  <section id="sources">
+    <h2>Quellen</h2>
+    <h3>Gewalt</h3>
+    <p><strong>ACLED</strong> (Armed Conflict Location &amp; Event Data) erfasst politische Gewalt aus Medien, lokalen Partnern und Berichten. Wir verwenden die Monatszahlen je Gebiet, die der Humanitarian Data Exchange (HDX) aus ACLED veröffentlicht: Ereignisse und gemeldete Todesopfer politischer Gewalt und, als Teilmenge, gezielter Gewalt gegen Zivilisten. ACLED ergänzt und korrigiert Ereignisse nachträglich; der jüngste Monat ist deshalb oft unvollständig.</p>
+    <h3>Opfer in Gaza und im Westjordanland</h3>
+    <p>Tägliche Zahlen, die <strong>Tech for Palestine</strong> als offene Daten aufbereitet: für den Gazastreifen aus den Meldungen des Gesundheitsministeriums in Gaza, für das Westjordanland von UN OCHA. Die UN verwenden die Zahlen des Ministeriums in ihren eigenen Berichten. Sie unterscheiden nicht zwischen Zivilisten und Kämpfern und lassen sich nur eingeschränkt unabhängig prüfen. Lücken in den Tagesmeldungen füllt Tech for Palestine mit hochgerechneten Werten; wir nutzen sie nur, wo kein gemeldeter Wert vorliegt.</p>
+    <h3>Hunger, Vertreibung, Bedarf und Finanzierung</h3>
+    <p><strong>HDX HAPI</strong>, die humanitäre Schnittstelle von UN OCHA, liefert einheitlich aufbereitete Kennzahlen: Phasen der Ernährungslage (IPC), Binnenvertreibung (IOM Displacement Tracking Matrix), Geflüchtete und Asylsuchende (UNHCR), Menschen in Not (OCHA Humanitarian Needs Overview) sowie Bedarf und Finanzierung der koordinierten UN-Hilfsaufrufe (OCHA Financial Tracking Service).</p>
+    <h3>Berichte und Parlament</h3>
+    <p>Neue Lageberichte von UN-Organisationen und Hilfswerken über <strong>ReliefWeb</strong> und Anfragen, Anträge und Plenarprotokolle zu den Krisen aus dem Dokumentationssystem des Bundestags (<strong>DIP</strong>), jeweils verlinkt. Die Zuordnung zu einem Konflikt geschieht über eine feste Liste von Orts- und Organisationsnamen.</p>
+  </section>
+
+  <section id="processing">
+    <h2>Verarbeitung</h2>
+    <ul>
+      <li>Alle Quellen werden einmal täglich abgefragt. Werte, die Anbieter nachträglich korrigieren, werden überschrieben.</li>
+      <li>Die ACLED-Zahlen von HDX kommen je Kreis; wir addieren sie je Provinz (erste Verwaltungsebene).</li>
+      <li>Die Karte zeigt dieselben ACLED-Zahlen je Kreis für die letzten drei Monate. Die Kreisnamen von HDX werden Mittelpunkten aus <strong>geoBoundaries</strong> zugeordnet (offene Lizenzen, siehe Quellcode); lässt sich ein Kreis nicht zuordnen, stehen seine Zahlen im Mittelpunkt der Provinz. Die Karte zeigt also, wo sich Gewalt häuft, nicht, wo einzelne Ereignisse stattfanden.</li>
+      <li>IPC: die jüngste aktuelle Analyse, landesweit, wo vorhanden, sonst die Summe der untersuchten Gebiete. Die Prognose steht getrennt.</li>
+      <li>Binnenvertreibung: Gibt es zum selben Zeitpunkt mehrere Erhebungen, zeigen wir die größte, weil sich Erhebungen nicht addieren lassen.</li>
+      <li>Getötete je Woche in Gaza sind die Differenz der kumulierten Zahl von Woche zu Woche; gezeigt werden nur abgeschlossene Wochen.</li>
+    </ul>
+  </section>
+
+  <section id="ai">
+    <h2>Einsatz von KI</h2>
+    <p>Einmal pro Woche schreibt Anthropic Claude je Konflikt eine kurze Einordnung aus den Zahlen, die auf der Seite stehen, und den Titeln der neuesten ReliefWeb-Berichte. Das Modell ist angewiesen, nur diese Zahlen zu verwenden, zu jeder Quelle und Stand zu nennen, neutral zu formulieren und keine Prognosen abzugeben. Die übergebenen Zahlen werden mit jedem Text gespeichert, damit sich jede Aussage nachprüfen lässt. Der Text ist nicht redaktionell geprüft; maßgeblich sind die Diagramme. Kennzeichnung nach EU AI Act Art. 50.</p>
+  </section>
+
+  <section id="limits">
+    <h2>Grenzen</h2>
+    <ul>
+      <li><strong>Todeszahlen sind gezählte Meldungen.</strong> ACLED zählt zurückhaltend aus Berichten, Gesundheitsbehörden nach eigenen Verfahren. Keine der Zahlen ist vollständig. Wo Journalistinnen und Helfer nicht arbeiten können, wird weniger gemeldet.</li>
+      <li><strong>Daten hinken hinterher.</strong> IPC-Analysen, Vertreibungserhebungen und Bedarfsübersichten erscheinen zu unterschiedlichen Zeiten und für unterschiedliche Gebiete. Zahlen auf einer Seite stammen nicht unbedingt aus demselben Monat.</li>
+      <li><strong>Finanzierung nur für UN-Aufrufe.</strong> Bilaterale Hilfe außerhalb der Aufrufe fehlt.</li>
+      <li><strong>Namen von Gebieten und Ländern</strong> stehen so da, wie die Anbieter sie liefern, meist auf Englisch.</li>
+    </ul>
+  </section>
+
+  <section id="code">
+    <h2>Quellcode und Korrekturen</h2>
+    <p>{% if repo %}Der Quellcode ist öffentlich unter der <strong>GNU AGPL-3.0</strong>: <a href="{{ repo | safe_href }}" rel="noopener noreferrer">{{ repo | replace('https://', '') }}</a>.{% else %}Der Quellcode wird unter der <strong>GNU AGPL-3.0</strong> veröffentlicht.{% endif %}</p>
+    <p>Wenn Sie einen Fehler finden, schreiben Sie uns über die <a href="{{ url('/kontakt') }}">Kontaktseite</a>.</p>
+  </section>
+{% endif %}
+</div>
+</div>
+{% endblock %}

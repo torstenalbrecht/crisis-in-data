@@ -1,0 +1,30 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% block title %}{{ t('nav.imprint') }} | {{ t('site.name') }}{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <h1>{{ t('nav.imprint') }}</h1>
+  {% if en %}<p class="notice">This is a translation. The <a href="/impressum" hreflang="de" lang="de">German version</a> is legally binding.</p>{% endif %}
+</header>
+<div class="prose">
+  <h2>{% if en %}Information pursuant to § 5 DDG{% else %}Angaben gemäß § 5 DDG{% endif %}</h2>
+  <p>Torsten Albrecht<br>Friedrichstr. 155<br>10117 Berlin<br>{% if en %}Germany{% else %}Deutschland{% endif %}</p>
+
+  <h2>{{ t('nav.contact') }}</h2>
+  <p>{% if en %}Email{% else %}E-Mail{% endif %}: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a><br>
+     {% if en %}More ways to reach us{% else %}Weitere Wege{% endif %}: <a href="{{ url('/kontakt') }}">{{ t('nav.contact') }}</a></p>
+
+  <h2>{% if en %}Responsible for content pursuant to § 18 (2) MStV{% else %}Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV{% endif %}</h2>
+  <p>Torsten Albrecht, {% if en %}address as above{% else %}Anschrift wie oben{% endif %}</p>
+
+  <h2>{% if en %}Liability for links and third-party content{% else %}Haftung für Links und fremde Inhalte{% endif %}</h2>
+  {% if en %}
+  <p>Crisis in Data shows published figures from data providers and humanitarian organisations and links to public reports and parliamentary documents. Figures from authorities and parties to the conflicts are attributed to them. We are not responsible for the content of linked external pages; at the time of linking no unlawful content was apparent. If we become aware of violations, we remove the links concerned.</p>
+  {% else %}
+  <p>Crisis in Data zeigt veröffentlichte Zahlen von Datenanbietern und Hilfsorganisationen und verlinkt öffentliche Berichte und Parlamentsdokumente. Angaben von Behörden und Konfliktparteien werden ihnen zugeschrieben. Für die Inhalte verlinkter externer Seiten sind ausschließlich deren Betreiber verantwortlich; rechtswidrige Inhalte waren zum Zeitpunkt der Verlinkung nicht erkennbar. Werden uns Rechtsverletzungen bekannt, entfernen wir die betreffenden Links.</p>
+  {% endif %}
+
+  <h2>{% if en %}Data licences{% else %}Datenlizenzen{% endif %}</h2>
+  <p>{% if en %}Event data: ACLED (acleddata.com), used under its terms of use. Humanitarian figures: HDX HAPI (UN OCHA) and the organisations named there. Country outlines: Natural Earth (public domain).{% else %}Ereignisdaten: ACLED (acleddata.com), genutzt nach dessen Nutzungsbedingungen. Humanitäre Kennzahlen: HDX HAPI (UN OCHA) und die dort genannten Organisationen. Ländergrenzen: Natural Earth (gemeinfrei).{% endif %}</p>
+</div>
+{% endblock %}

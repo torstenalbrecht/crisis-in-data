@@ -1,0 +1,51 @@
+{# Gemeinsame Bausteine der oeffentlichen Seiten. Import: {% import "_parts.html" as parts with context %} #}
+
+{% macro as_of(item) -%}
+  {%- if item.year %}{{ item.as_of.year }}{% elif item.month %}{{ month(item.as_of) }}{% else %}{{ date_short(item.as_of) }}{% endif -%}
+{%- endmacro %}
+
+{% macro tiles(items) %}
+  {% if items %}
+  <dl class="tiles">
+    {% for x in items %}
+      <div class="tile">
+        <dd class="fig">{% if x.pct %}{{ x.value }}{{ ' %' if lang() == 'de' else '%' }}{% else %}{{ big(x.value) }}{% endif %}</dd>
+        <dt>{% if x.key == 'tile.fatalities_month' %}{{ t(x.key, month=month(x.as_of)) }}{% else %}{{ t(x.key) }}{% endif %}</dt>
+        {% if x.delta %}<dd class="delta">{{ t('tile.more' if x.delta > 0 else 'tile.fewer', n=num(x.delta | abs)) }}</dd>{% endif %}
+        {% if x.share %}<dd class="delta">{{ t('tile.share', p=(((x.share * 100) | round | int) ~ (' %' if lang() == 'de' else '%'))) }}</dd>{% endif %}
+        <dd class="src">{{ t('tile.as_of', date=as_of(x), source=x.source) }}</dd>
+      </div>
+    {% endfor %}
+  </dl>
+  {% else %}
+  <p class="meta">{{ t('tile.none') }}</p>
+  {% endif %}
+{% endmacro %}
+
+{% macro doclist(items, empty) %}
+  {% if items %}
+  <ul class="items">
+    {% for p in items %}
+      <li>
+        <a class="t" href="{{ (p.url or '#') | safe_href }}" rel="noopener noreferrer nofollow">{{ p.title }}</a>
+        <span class="meta">{{ p.channel }}, {{ date_short(p.published_at) }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="meta">{{ empty }}</p>
+  {% endif %}
+{% endmacro %}
+
+{% macro brief(b, heading=True) %}
+  {% if heading %}<p class="dateline">{{ t('brief.week', date=date_long(b.week_start)) }}</p>{% endif %}
+  <div class="prose brief">{{ b.text | markdown }}</div>
+{% endmacro %}
+
+{% macro ai_note() %}
+  <p class="ai-note">{{ t('brief.ai') }}</p>
+{% endmacro %}
+
+{% macro source(text) %}
+  <p class="note">{{ text }}</p>
+{% endmacro %}

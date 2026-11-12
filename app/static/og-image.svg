@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#EEF1F3"/>
+  <g transform="translate(88 112) scale(5)">
+    <rect x="2" y="3" width="1.6" height="18" fill="#1D2430"/>
+    <rect x="3.6" y="6" width="17.4" height="5" fill="#2F6F8F"/>
+    <rect x="3.6" y="13" width="11" height="5" fill="#A8742A"/>
+  </g>
+  <text x="96" y="340" font-family="Archivo, 'Arial Narrow', Arial, sans-serif" font-weight="640" font-stretch="88%" font-size="112" fill="#1D2430" letter-spacing="-2">Crisis in Data</text>
+  <text x="96" y="410" font-family="Literata, Georgia, serif" font-size="38" fill="#5A6472">Krisen in Zahlen: offene Daten, täglich aktualisiert</text>
+  <text x="96" y="458" font-family="Literata, Georgia, serif" font-size="38" fill="#5A6472">Situation report from public data</text>
+  <text x="96" y="560" font-family="Archivo, Arial, sans-serif" font-size="30" fill="#1D2430">crisisindata.org</text>
+</svg>

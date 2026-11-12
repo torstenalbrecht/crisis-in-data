@@ -1,0 +1,13 @@
+{% extends "site.html" %}
+{% block title %}{{ t('err.404') }} | {{ t('site.name') }}{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <h1>{{ t('err.404') }}</h1>
+  <p class="lede">{% if lang() == 'en' %}The address may be mistyped, or the page has moved. All crises are reachable from the overview.{% else %}Vielleicht ist die Adresse vertippt oder die Seite umgezogen. Alle Krisen erreichst du immer über die Übersicht.{% endif %}</p>
+</header>
+<p class="pager" style="margin-top:0">
+  <a class="btn" href="{{ url('/') }}">{{ t('err.home') }}</a>
+  <a class="btn ghost" href="{{ url('/search') }}">{{ t('nav.search') }}</a>
+</p>
+{% endblock %}

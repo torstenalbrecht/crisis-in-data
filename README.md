@@ -1,0 +1,88 @@
+# Crisis in Data
+
+Kriege und humanitäre Krisen in Zahlen, auf Deutsch und Englisch: **Gaza/Westjordanland**, **Sudan**, **DR Kongo**,
+**Myanmar**, **Jemen** und **Ukraine**. Je Krise gemeldete Todesopfer,
+Hunger, Vertreibung, Bedarf und Finanzierung der Hilfe, als Diagramme aus offenen Daten. Dazu neue Berichte von UN und
+Hilfswerken, Vorgänge im Bundestag und eine wöchentliche, gekennzeichnete KI-Einordnung der Zahlen.
+
+- **Live:** <https://crisisindata.org> (englisch unter `/en/…`)
+- **Methodik** (Quellen, Verarbeitung, KI-Einsatz, Grenzen): <https://crisisindata.org/methodik>
+- **Lizenz:** [GNU AGPL-3.0](LICENSE). Wer den Code als Dienst betreibt, muss seine Änderungen ebenfalls veröffentlichen.
+- **Sicherheitslücken:** bitte vertraulich nach [SECURITY.md](SECURITY.md), nicht als Issue.
+- **Mitmachen:** [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Quellen
+
+| Quelle | Inhalt | Zugang (`.env`) |
+|---|---|---|
+| HDX HAPI (UN OCHA) | Gewalt (ACLED, monatlich je Gebiet), IPC-Phasen, Binnenvertriebene (IOM), Geflüchtete (UNHCR), Menschen in Not (HNO), Finanzierung der UN-Aufrufe (FTS) | `HAPI_APP_IDENTIFIER` |
+| Tech for Palestine | Tägliche Opferzahlen Gazastreifen (Gesundheitsministerium) und Westjordanland (UN OCHA) | – |
+| ReliefWeb v2 | Neue Lageberichte von UN und Hilfswerken | `RELIEFWEB_APPNAME` (bei ReliefWeb beantragen) |
+| Bundestag (DIP) | Drucksachen, Anfragen, Plenarprotokolle mit Bezug zu einer der Krisen | `DIP_API_KEY` |
+| ACLED (optional) | Einzelereignisse für eine Karte, nur mit API-Zugang | `ACLED_EMAIL`, `ACLED_PASSWORD` |
+| Anthropic Claude | Wöchentliche Einordnung aus den Zahlen der Seite | `ANTHROPIC_API_KEY` |
+
+Krisen, Ländercodes, Suchbegriffe und URL stehen zentral in `app/conflicts.py`; die Farbe als CSS-Klasse in
+`app/static/site.css`, der Kartenumriss in `assets/build.mjs`. Welche angezeigt werden, regelt
+`CONFLICTS_ENABLED` in der `.env` (leer = alle).
+
+Dieses Repository ist die öffentliche Fassung. Sie wird aus dem privaten Arbeitsrepo erzeugt
+(`scripts/export_public.sh`); Merge Requests sind willkommen, angenommene Änderungen fließen über das Arbeitsrepo
+zurück. Nicht enthalten: Zugangsdaten und die gesammelten Daten.
+
+## Aufbau
+
+```
+Quellen ──(täglich: scripts/run_data.py)──> PostgreSQL ──> Website (FastAPI, Diagramme serverseitig als SVG)
+                                               └──(montags: app/pipeline/brief.py, Claude)──> Einordnung DE/EN
+```
+
+- `app/collectors/`: HDX HAPI, Opferzahlen, ReliefWeb, DIP, ACLED. Kennzahlen landen in `humanitarian_indicators`
+  (ein Wert je Konflikt, Datensatz, Kennzahl, Gebiet und Zeitraum), Berichte und Dokumente in `posts`.
+- `app/lage_data.py` + `app/admin_points.py`: Bezirkskarte. ACLED-Zahlen je Kreis aus HDX HAPI (letzte drei Monate),
+  Kreismittelpunkte aus geoBoundaries in `app/refdata/admin/` (neu erzeugen: `python scripts/build_admin_points.py`).
+- `app/data.py`: Abfragen je Seite (Zeitreihen, Kacheln). `app/charts.py`: Säulen, Linien, Balken, IPC-Balken als
+  HTML + Inline-SVG, ohne JavaScript, mit Wertetabelle zum Aufklappen.
+- `app/pipeline/brief.py`: wöchentliche Einordnung. Claude bekommt nur die Zahlen der Seite; sie werden mit dem Text
+  gespeichert (`briefs.facts`), damit jede Aussage nachprüfbar bleibt.
+- `app/i18n.py`: Deutsch ohne Präfix, Englisch unter `/en/…`.
+- `app/health.py`: prüft, ob jede Quelle liefert, und meldet Ausfälle über ntfy, Telegram oder Signal (`app/notify.py`).
+- `assets/`: Schriften, Leaflet und Kartenumrisse aus npm, beim Docker-Build nach `app/static/vendor/`. Die Seite lädt
+  nichts von Dritten.
+
+Seiten: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, jeweils auch unter `/en`.
+Daten: `/lage/<konflikt>/daten.csv` (alle Kennzahlen außer ACLED), Feed `/feed/einordnung.rss?lang=de|en&region=<slug>`.
+
+## Lokal starten
+
+```bash
+cp .env.example .env            # POSTGRES_PASSWORD + DATABASE_URL, HAPI_APP_IDENTIFIER, lokal ADMIN_ALLOW_OPEN=1
+docker compose build app
+docker compose up -d db
+docker compose run --rm app alembic upgrade head
+docker compose up -d app        # http://localhost:3016
+make data                       # alle Quellen abrufen (einige Minuten)
+make brief                      # Einordnung (braucht ANTHROPIC_API_KEY)
+```
+
+Tests: `make test` (SQLite, ohne Docker). Die Postgres-Tests laufen mit `TEST_PG_URL` und in der CI.
+
+## Betrieb
+
+```bash
+git clone <repo> /data/sites/crisisindata && cd /data/sites/crisisindata
+cp .env.example .env && chmod 600 .env
+docker compose build app && docker compose up -d db
+docker compose run --rm app alembic upgrade head && docker compose up -d app
+sudo ./deploy/install-timers.sh        # Jobs aus deploy/jobs.conf: data (täglich), brief (montags), health
+```
+
+Status: `systemctl list-timers 'cid-job-*'`, `/admin/health`. Updates: `make deploy` (sichert vor Migrationen die
+Datenbank). Backups: `deploy/backup-db.sh`. Optional: Onion-Dienst (`docker compose --profile tor up -d tor`) und
+Signal für Meldungen (`--profile signal`).
+
+## Rechtliches (Kurzfassung)
+
+- Nur veröffentlichte, zusammengefasste Daten; keine sozialen Medien, keine personenbezogenen Daten.
+- ACLED-Zahlen nach dessen Nutzungsbedingungen mit Quellenangabe; im CSV-Download nicht enthalten.
+- KI-generierte Texte sind nach Art. 50 EU AI Act gekennzeichnet.

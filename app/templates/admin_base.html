@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Admin{% endblock %} | Crisis in Data</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/admin.css?v={{ static_v }}">
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a href="/admin/health" class="brand">Crisis in Data: Admin</a>
+      <a href="/" style="margin-left:auto">Zur Website</a>
+    </div>
+  </header>
+
+  <nav class="admin-nav">
+    <a href="/admin/health">Datenquellen</a>
+    <a href="/admin/statistik">Statistik</a>
+  </nav>
+
+  {% block main_wrap %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  {% endblock %}
+</body>
+</html>

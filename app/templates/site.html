@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="{{ lang() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t('site.name') }}: {{ t('site.tagline') }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ t('site.description') }}{% endblock %}">
+  <meta name="author" content="Toddi Albrecht">
+  <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+  {% if social().creator %}<meta name="fediverse:creator" content="{{ social().creator }}">{% endif %}
+  <link rel="canonical" href="{{ site_url }}{{ alt_url(lang()) }}">
+  {% for l in LANGS %}<link rel="alternate" hreflang="{{ l }}" href="{{ site_url }}{{ alt_url(l) }}">
+  {% endfor %}<link rel="alternate" hreflang="x-default" href="{{ site_url }}{{ alt_url('de') }}">
+  <link rel="alternate" type="application/rss+xml" title="{{ t('site.name') }}" href="/feed/einordnung.rss?lang={{ lang() }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ t('site.name') }}">
+  <meta property="og:title" content="{{ self.title() | trim }}">
+  <meta property="og:description" content="{{ self.description() | trim }}">
+  <meta property="og:url" content="{{ site_url }}{{ alt_url(lang()) }}">
+  <meta property="og:locale" content="{{ 'de_DE' if lang() == 'de' else 'en_GB' }}">
+  <meta property="og:image" content="{{ site_url }}/static/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ t('site.name') }}: {{ t('site.tagline') }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="preload" href="/static/vendor/fonts/literata-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/vendor/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/site.css?v={{ static_v }}">
+  {% block head %}{% endblock %}
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Crisis in Data","url":{{ site_url | tojson }},
+   "inLanguage":["de","en"],"author":{"@type":"Person","name":"Toddi Albrecht","url":"https://torstenalbrecht.com"}}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#content">{{ t('nav.skip') }}</a>
+  {% set path = request.url.path %}
+  {% macro navlinks() %}
+    {% for cr in crises() %}{% set p = '/lage/' ~ cr.slug %}
+    <a class="crisis {{ cr.slug }}" href="{{ url(p) }}" {% if path == p %}aria-current="page"{% endif %}>{{ cr.text('label', lang()) }}</a>
+    {% endfor %}
+    <a href="{{ url('/methodik') }}" {% if path == '/methodik' %}aria-current="page"{% endif %}>{{ t('nav.methodology') }}</a>
+    {% set other = 'en' if lang() == 'de' else 'de' %}
+    <a class="lang" href="{{ alt_url(other) }}" hreflang="{{ other }}" lang="{{ other }}" title="{{ t('lang.switch_label') }}">{{ t('lang.switch') }}</a>
+  {% endmacro %}
+  <header class="masthead">
+    <a class="wordmark" href="{{ url('/') }}" {% if path == '/' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="1.6" height="18" fill="var(--ink)"/><rect x="3.6" y="6" width="17.4" height="5" fill="var(--gaza)"/><rect x="3.6" y="13" width="11" height="5" fill="var(--sudan)"/></svg>
+      {{ t('site.name') }}
+    </a>
+    <nav class="primary" aria-label="{{ t('nav.main') }}">{{ navlinks() }}</nav>
+    <details class="menu">
+      <summary>{{ t('nav.menu') }}</summary>
+      <nav aria-label="{{ t('nav.main') }}">{{ navlinks() }}</nav>
+    </details>
+  </header>
+
+  <main id="content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="foot">
+    <div class="inner">
+      <div>
+        <p><strong>{{ t('site.name') }}</strong>: {{ t('site.tagline') }}.</p>
+        <p>{{ t('footer.data') }}</p>
+        <p>{{ t('footer.ai') }}</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="{{ url('/kontakt') }}">{{ t('nav.contact') }}</a>
+        {% if leaks().on %}<a href="{{ url('/hinweis') }}">{{ t('nav.tip') }}</a>{% endif %}
+        <a href="{{ url('/methodik') }}">{{ t('nav.methodology') }}</a>
+        <a href="{{ url('/impressum') }}">{{ t('nav.imprint') }}</a>
+        <a href="{{ url('/datenschutz') }}">{{ t('nav.privacy') }}</a>
+        <a href="/feed/einordnung.rss?lang={{ lang() }}">{{ t('nav.feed') }}</a>
+        {% if source_repo_url() %}<a href="{{ source_repo_url() | safe_href }}" rel="noopener noreferrer">{{ t('nav.source') }}</a>{% endif %}
+        {% if social().mastodon %}<a href="{{ social().mastodon | safe_href }}" rel="me noopener">Mastodon</a>{% endif %}
+        {% if social().bluesky %}<a href="{{ social().bluesky | safe_href }}" rel="me noopener">Bluesky</a>{% endif %}
+      </nav>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

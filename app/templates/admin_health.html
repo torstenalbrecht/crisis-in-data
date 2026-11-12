@@ -1,0 +1,24 @@
+{% extends "admin_base.html" %}
+{% block title %}Datenquellen{% endblock %}
+{% block content %}
+<h1>Datenquellen</h1>
+<p class="meta">Stand {{ rep.generated_at.astimezone().strftime("%d.%m.%Y %H:%M") }}. Schwellen: <code>app/health.py</code>.
+Meldungen aufs Handy: Job <code>health</code> (alle 30 Minuten), Kanäle in der <code>.env</code> (ntfy, Telegram, Signal).</p>
+
+<style>
+.hs{display:inline-block;min-width:4.5rem;text-align:center;padding:.1rem .5rem;border-radius:999px;font-size:.78rem;font-weight:600;}
+.hs-ok{background:#dcfce7;color:#166534}.hs-warn{background:#fef3c7;color:#92400e}
+.hs-stale{background:#fee2e2;color:#991b1b}.hs-unknown{background:#e5e7eb;color:#374151}
+</style>
+
+<table class="admin-table">
+  <thead><tr><th>Status</th><th>Quelle</th><th>Zuletzt</th></tr></thead>
+  <tbody>
+  {% for s in rep.stages %}
+    <tr><td><span class="hs hs-{{ s.status }}">{{ {'ok':'OK','warn':'verzögert','stale':'Ausfall','unknown':'noch nie'}[s.status] }}</span></td>
+        <td>{{ s.label }}</td><td>{{ s.detail }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="meta">Manuell anstoßen: <code>sudo systemctl start cid-job-data.service</code>, Log: <code>journalctl -u cid-job-data -n 100</code>.</p>
+{% endblock %}
