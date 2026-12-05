@@ -76,7 +76,7 @@ def _q(db: Session, fn: Callable):
 
 
 def build_report(db: Session, now: Optional[datetime] = None) -> Report:
-    from app.models import Brief, HumanitarianIndicator as H, Post
+    from app.models import Brief, Disaster, HumanitarianIndicator as H, Post
     now = now or datetime.now(timezone.utc)
     hapi_sets = ("conflict-events", "food-security", "idps", "humanitarian-needs", "refugees", "funding")
     checks = [
@@ -88,9 +88,18 @@ def build_report(db: Session, now: Optional[datetime] = None) -> Report:
          lambda: db.scalar(select(func.max(Post.collected_at)).where(Post.source == "reliefweb"))),
         ("dip", "Bundestag DIP (neues Dokument)", 24 * 10, 24 * 30,
          lambda: db.scalar(select(func.max(Post.collected_at)).where(Post.source == "bundestag_dip"))),
+        ("climate", "Klima-Messreihen (NASA, Copernicus, NOAA, NSIDC)", 36, 96,
+         lambda: db.scalar(select(func.max(H.collected_at)).where(H.conflict == "KLIMA",
+                                                                   H.dataset.in_(("temperature", "temperature-era5", "co2",
+                                                                                   "sea-ice"))))),
+        ("disasters", "Katastrophen (ReliefWeb)", 48, 24 * 5,
+         lambda: db.scalar(select(func.max(Disaster.collected_at)))),
         ("brief", "Wöchentliche Einordnung", 24 * 8, 24 * 15,
          lambda: db.scalar(select(func.max(Brief.created_at)))),
     ]
+    from app import climate
+    if not climate.enabled():
+        checks = [c for c in checks if c[0] not in ("climate", "disasters")]
     stages = []
     for key, label, warn_h, stale_h, fn in checks:
         last = _q(db, fn)

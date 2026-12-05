@@ -1,0 +1,162 @@
+{% extends "site.html" %}
+{% import "_parts.html" as parts with context %}
+{% set c = conflict %}
+{% block title %}{{ c.text('title', lang()) }}: {{ t('site.tagline') }} | {{ t('site.name') }}{% endblock %}
+{% block description %}{{ c.text('description', lang()) }}{% endblock %}
+{% block head %}{% if has_points %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endif %}{% endblock %}
+{% block content %}
+<div class="detail {{ c.slug }}">
+<header class="pagehead">
+  <p class="crumbs"><a href="{{ url('/') }}">{{ t('nav.overview') }}</a></p>
+  <div class="conflict-head">
+    <h1>{{ c.text('title', lang()) }}</h1>
+    <p class="lede">{{ c.text('description', lang()) }}</p>
+  </div>
+</header>
+
+{{ parts.tiles(tiles) }}
+
+<nav class="jump" aria-label="{{ t('nav.sections') }}">
+  {% if temperature.years %}<a href="#temperatur">{{ t('sec.temperature') }}</a>{% endif %}
+  {% if era5.years %}<a href="#copernicus">{{ t('sec.era5') }}</a>{% endif %}
+  {% if co2.years %}<a href="#co2">{{ t('sec.co2') }}</a>{% endif %}
+  {% if sea_ice.years %}<a href="#meereis">{{ t('sec.seaice') }}</a>{% endif %}
+  <a href="#katastrophen">{{ t('sec.disasters') }}</a>
+  <a href="#daten">{{ t('sec.data') }}</a>
+</nav>
+
+<section class="section brief-box" aria-labelledby="brief-h">
+  <h2 id="brief-h">{{ t('brief.title') }}</h2>
+  {% if briefs %}
+    {{ parts.brief(briefs[0]) }}
+    {{ parts.ai_note() }}
+    {% if briefs | length > 1 %}
+      <details class="brief-old">
+        <summary>{{ t('brief.older') }}</summary>
+        {% for b in briefs[1:] %}{{ parts.brief(b) }}{% endfor %}
+      </details>
+    {% endif %}
+  {% else %}
+    <p class="meta">{{ t('brief.none') }}</p>
+  {% endif %}
+</section>
+
+{% if temperature.years %}
+<section class="section" id="temperatur" aria-labelledby="temp-h">
+  <h2 id="temp-h">{{ t('sec.temperature') }}</h2>
+  {% if temperature.warmest and temperature.early is not none %}
+  <p class="statline">{{ t('climate.temp_text', decade=('<span class="fig">' ~ degc(temperature.decade) ~ '</span>') | safe, base=baseline, early=degc(temperature.early), year=temperature.warmest.year, warmest=degc(temperature.warmest.value)) }}</p>
+  {% endif %}
+  <h3 class="chart-title">{{ t('climate.temp_chart', base=baseline) }}</h3>
+  {{ chart_diverging(temperature.years, 'value', label=t('climate.anomaly'), aria=t('climate.temp_chart', base=baseline)) }}
+  {{ parts.source(t('climate.temp_note')) }}
+</section>
+{% endif %}
+
+{% if era5.years %}
+<section class="section" id="copernicus" aria-labelledby="era5-h">
+  <h2 id="era5-h">{{ t('sec.era5') }}</h2>
+  {% if era5.warmest %}
+  <p class="statline">{{ t('climate.era5_text', year=era5.warmest.year, warmest=('<span class="fig">' ~ degc(era5.warmest.value) ~ '</span>') | safe, base=baseline_pi, n=era5.above_15 | length, total=era5.years | length) }}{% if era5.latest_day %} {{ t('climate.era5_day', date=date_long(era5.latest_day.x), v=degc(era5.latest_day.value)) }}{% endif %}</p>
+  {% endif %}
+  <h3 class="chart-title">{{ t('climate.era5_chart', year=era5.years[0].x.year, base=baseline_pi) }}</h3>
+  {{ chart_diverging(era5.years, 'value', label=t('climate.anomaly'), ref=1.5, ref_label=t('climate.ref15') | string, aria=t('climate.era5_chart', year=era5.years[0].x.year, base=baseline_pi)) }}
+  {{ parts.source(t('climate.era5_note')) }}
+
+  {% if compare.rows %}
+  <h3 class="chart-title" style="margin-top:2rem">{{ t('climate.cmp_title', base=baseline_common) }}</h3>
+  <p>{{ t('climate.cmp_text', n=compare.rows | length, d=(dec(compare.max_diff, 2) ~ (' °C' if lang() == 'de' else '°C'))) }}</p>
+  <table class="data compact cmp">
+    <thead><tr><th scope="col"></th><th scope="col" class="n">NASA GISTEMP</th><th scope="col" class="n">Copernicus ERA5</th><th scope="col" class="n">{{ t('climate.cmp_diff') }}</th></tr></thead>
+    <tbody>{% for r in compare.rows | reverse %}<tr><th scope="row">{{ r.year }}</th><td class="n">{{ degc(r.nasa) }}</td><td class="n">{{ degc(r.era5) }}</td><td class="n">{{ degc(r.diff) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {{ parts.source(t('climate.cmp_note', base=baseline_common, nasa_base=baseline)) }}
+  {% endif %}
+</section>
+{% endif %}
+
+{% if co2.years or sea_ice.years %}
+<div class="section pair">
+  {% if co2.years %}
+  <section id="co2" aria-labelledby="co2-h">
+    <h2 id="co2-h">{{ t('sec.co2') }}</h2>
+    <h3 class="chart-title">{{ t('climate.co2_chart', year=co2.first.x.year) }}</h3>
+    {{ chart_line(co2.years, 'value', label=t('climate.co2_label'), mode='year', fmt=fmt_ppm, floor=300, aria=t('climate.co2_chart', year=co2.first.x.year)) }}
+    {{ parts.source(t('climate.co2_note')) }}
+  </section>
+  {% endif %}
+  {% if sea_ice.years %}
+  <section id="meereis" aria-labelledby="ice-h">
+    <h2 id="ice-h">{{ t('sec.seaice') }}</h2>
+    <h3 class="chart-title">{{ t('climate.ice_chart', year=sea_ice.first.x.year) }}</h3>
+    {{ chart_line(sea_ice.years, 'value', label=t('climate.ice_label'), mode='year', fmt=fmt_mkm2, aria=t('climate.ice_chart', year=sea_ice.first.x.year)) }}
+    {% if sea_ice.loss_pct is not none %}
+    <p>{{ t('climate.ice_text', year=sea_ice.latest.x.year, value=fmt_mkm2(sea_ice.latest.value, lang()), pct=(sea_ice.loss_pct ~ (' %' if lang() == 'de' else '%')), first_year=sea_ice.first.x.year, low_year=sea_ice.lowest.year, low=fmt_mkm2(sea_ice.lowest.value, lang())) }}</p>
+    {% endif %}
+    {{ parts.source(t('climate.ice_note')) }}
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="section" id="katastrophen" aria-labelledby="dis-h">
+  <h2 id="dis-h">{{ t('sec.disasters') }}</h2>
+  {% if disasters.total %}
+  <p class="statline">{{ t('climate.dis_text', n=('<span class="fig">' ~ num(disasters.total) ~ '</span>') | safe, c=num(disasters.n_countries), o=num(disasters.ongoing)) }}</p>
+  <div class="pair">
+    <div>
+      <h3 class="chart-title">{{ t('climate.dis_by_type') }}</h3>
+      {{ chart_hbars(disasters.by_category, label=t('climate.dis_count')) }}
+    </div>
+    <div>
+      <h3 class="chart-title">{{ t('climate.dis_by_country') }}</h3>
+      {{ chart_hbars(disasters.countries, label=t('climate.dis_count')) }}
+    </div>
+  </div>
+
+  {% if has_points %}
+  <h3 class="chart-title" style="margin-top:2rem">{{ t('climate.dis_map') }}</h3>
+  <div id="map" class="map world" data-code="{{ c.slug }}" data-geo="/static/vendor/geo/welt.geojson"
+       data-lat="{{ c.map_center[0] }}" data-lon="{{ c.map_center[1] }}" data-zoom="{{ c.map_zoom }}"
+       data-labels='{{ {"flood": t("dis.flood") | string, "storm": t("dis.storm") | string, "drought": t("dis.drought") | string, "heat": t("dis.heat") | string, "fire": t("dis.fire") | string, "cold": t("dis.cold") | string, "ongoing": t("climate.dis_ongoing") | string} | tojson }}'
+       data-lang="{{ lang() }}"><p class="map-fallback meta">{{ t('events.map_fallback') }}</p></div>
+  <ul class="dis-key" aria-hidden="true">
+    {% for x in disasters.by_category %}<li><span class="k dis-{{ x.key }}"></span>{{ x.label }}</li>{% endfor %}
+  </ul>
+  <p class="note">{{ t('climate.dis_map_note') }}</p>
+  {% endif %}
+
+  <h3 class="chart-title" style="margin-top:2rem">{{ t('climate.dis_list') }}</h3>
+  <ul class="items disasters">
+    {% for d in disasters['items'] %}
+    <li>
+      <a class="t" href="{{ (d.url or '#') | safe_href }}" rel="noopener noreferrer nofollow">{{ d.name }}</a>
+      <span class="meta"><span class="dis-tag dis-{{ d.category }}">{{ t('dis.' ~ d.category) }}</span> {{ d.country or '' }}, {{ date_short(d.date) }}{% if d.status in ('alert', 'current', 'ongoing') %}, {{ t('climate.dis_ongoing') }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {{ parts.source(t('climate.dis_note')) }}
+  {% else %}
+  <p class="meta">{{ t('climate.dis_none') }}</p>
+  {% endif %}
+
+  {% if displacement['items'] %}
+  <h3 class="chart-title" style="margin-top:2rem">{{ t('climate.disp_chart', since=month(displacement.since), until=month(displacement.until)) }}</h3>
+  {{ chart_hbars(displacement['items'], label=t('climate.disp_label')) }}
+  {{ parts.source(t('climate.disp_note')) }}
+  {% endif %}
+</section>
+
+<section class="section" id="daten" aria-labelledby="daten-h">
+  <h2 id="daten-h">{{ t('sec.data') }}</h2>
+  <p><a class="btn ghost" href="{{ url('/lage/' ~ c.slug ~ '/daten.csv') }}" download>{{ t('data.csv') }}</a></p>
+  <p class="meta">{{ t('climate.data_note') }}{% if fetched %} {{ t('data.fetched', date=date_short(fetched)) }}{% endif %}</p>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if has_points %}
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/site.js?v={{ static_v }}"></script>
+{% endif %}
+{% endblock %}

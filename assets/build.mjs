@@ -42,16 +42,27 @@ const REGIONS = {
   jemen: { atlas: "countries-50m.json", focus: ["Yemen"], context: ["Saudi Arabia", "Oman", "Eritrea", "Djibouti", "Somalia", "Ethiopia"] },
   ukraine: { atlas: "countries-50m.json", focus: ["Ukraine"],
              context: ["Russia", "Belarus", "Poland", "Slovakia", "Hungary", "Romania", "Moldova"] },
+  // Klima-Seite: alle Laender, grob (110m), ohne Antarktis
+  welt: { atlas: "countries-110m.json", all: true, skip: ["Antarctica"] },
 };
+// Ringe, die ueber den 180. Laengengrad reichen (Fidschi, Tschukotka), sonst zieht Leaflet eine Linie quer
+// ueber die Karte: westliche Laengen auf > 180 verschieben.
+const ring = (r) => {
+  const lons = r.map((p) => p[0]);
+  return Math.max(...lons) - Math.min(...lons) > 180 ? r.map(([x, y]) => [x < 0 ? x + 360 : x, y]) : r;
+};
+const unwrap = (g) => g.type === "Polygon" ? { ...g, coordinates: g.coordinates.map(ring) }
+  : g.type === "MultiPolygon" ? { ...g, coordinates: g.coordinates.map((poly) => poly.map(ring)) } : g;
 const round = (c) => (typeof c[0] === "number" ? [Math.round(c[0] * 1000) / 1000, Math.round(c[1] * 1000) / 1000] : c.map(round));
 for (const [key, r] of Object.entries(REGIONS)) {
   const topo = JSON.parse(readFileSync(join(nm, "world-atlas", r.atlas), "utf8"));
   const all = feature(topo, topo.objects.countries).features;
-  const wanted = new Set([...r.focus, ...r.context]);
-  const feats = all.filter((f) => wanted.has(f.properties.name)).map((f) => ({
+  const wanted = r.all ? null : new Set([...r.focus, ...r.context]);
+  const keep = (f) => (r.all ? !(r.skip || []).includes(f.properties.name) : wanted.has(f.properties.name));
+  const feats = all.filter(keep).map((f) => ({
     type: "Feature",
-    properties: { name: f.properties.name, focus: r.focus.includes(f.properties.name) },
-    geometry: { type: f.geometry.type, coordinates: round(f.geometry.coordinates) },
+    properties: { name: f.properties.name, focus: r.all ? true : r.focus.includes(f.properties.name) },
+    geometry: (({ type, coordinates }) => ({ type, coordinates: round(coordinates) }))(r.all ? unwrap(f.geometry) : f.geometry),
   }));
   mkdirSync(join(out, "geo"), { recursive: true });
   writeFileSync(join(out, "geo", `${key}.geojson`), JSON.stringify({ type: "FeatureCollection", features: feats }));

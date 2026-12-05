@@ -5,6 +5,8 @@
 - conflict_events: ACLED-Einzelereignisse (nur, wenn ein ACLED-API-Zugang besteht; dann gibt es die Karte).
 - posts: Berichte (ReliefWeb) und Bundestagsdokumente (DIP) als Linklisten.
 - briefs: woechentliche KI-Einordnung je Konflikt und Sprache.
+- disasters: wetter- und klimabedingte Katastrophen weltweit (ReliefWeb) fuer die Klima-Seite.
+  Die globalen Klima-Messreihen stehen in humanitarian_indicators (conflict = "KLIMA").
 """
 import hashlib
 import uuid
@@ -149,3 +151,26 @@ class Brief(Base):
     model: Mapped[str] = mapped_column(String(64), default="")
     facts: Mapped[Optional[str]] = mapped_column(Text, nullable=True)   # die uebergebenen Zahlen (JSON), zur Nachpruefung
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class Disaster(Base):
+    """Wetter- bzw. klimabedingte Katastrophe aus ReliefWeb (Flut, Duerre, Sturm, Hitze, Waldbrand, Kaelte).
+
+    Ein Eintrag je ReliefWeb-Katastrophe; Ort ist der Mittelpunkt des hauptbetroffenen Landes.
+    """
+    __tablename__ = "disasters"
+    __table_args__ = (Index("ix_disasters_event_date", "event_date"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)          # ReliefWeb-ID
+    name: Mapped[str] = mapped_column(String(512))
+    glide: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    category: Mapped[str] = mapped_column(String(16))                       # flood | storm | drought | heat | fire | cold
+    types: Mapped[str] = mapped_column(String(256))                         # ReliefWeb-Typen, kommagetrennt
+    status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)  # alert | current | past
+    event_date: Mapped[date] = mapped_column(Date)
+    country: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    iso3: Mapped[Optional[str]] = mapped_column(String(3), nullable=True)
+    countries: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
+    latitude: Mapped[Optional[float]] = mapped_column(nullable=True)
+    longitude: Mapped[Optional[float]] = mapped_column(nullable=True)
+    url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
+    collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

@@ -9,8 +9,9 @@
   <dl class="tiles">
     {% for x in items %}
       <div class="tile">
-        <dd class="fig">{% if x.pct %}{{ x.value }}{{ ' %' if lang() == 'de' else '%' }}{% else %}{{ big(x.value) }}{% endif %}</dd>
-        <dt>{% if x.key == 'tile.fatalities_month' %}{{ t(x.key, month=month(x.as_of)) }}{% else %}{{ t(x.key) }}{% endif %}</dt>
+        <dd class="fig">{% if x.pct %}{{ x.value }}{{ ' %' if lang() == 'de' else '%' }}{% elif x.deg %}{{ degc(x.value) }}{% elif x.ppm %}{{ dec(x.value) }}<span class="u"> ppm</span>{% elif x.mkm2 %}{{ dec(x.value, 2) }}<span class="u"> {{ 'Mio. km²' if lang() == 'de' else 'million km²' }}</span>{% else %}{{ big(x.value) }}{% endif %}</dd>
+        <dt>{% if x.key in ('tile.fatalities_month', 'climate.tile_ytd', 'climate.tile_year', 'climate.tile_copernicus_ytd', 'climate.tile_copernicus_year') %}{{ t(x.key, month=month(x.as_of), year=x.as_of.year, day=date_short(x.as_of)) }}{% else %}{{ t(x.key) }}{% endif %}</dt>
+        {% if x.note %}<dd class="delta">{% set nv = dec(x.note[1]) if x.note[1] is number else x.note[1] %}{{ t(x.note[0], n=nv, base=nv) }}</dd>{% endif %}
         {% if x.delta %}<dd class="delta">{{ t('tile.more' if x.delta > 0 else 'tile.fewer', n=num(x.delta | abs)) }}</dd>{% endif %}
         {% if x.share %}<dd class="delta">{{ t('tile.share', p=(((x.share * 100) | round | int) ~ (' %' if lang() == 'de' else '%'))) }}</dd>{% endif %}
         <dd class="src">{{ t('tile.as_of', date=as_of(x), source=x.source) }}</dd>

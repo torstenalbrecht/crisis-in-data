@@ -1,8 +1,9 @@
 # Crisis in Data
 
 Kriege und humanitäre Krisen in Zahlen, auf Deutsch und Englisch: **Gaza/Westjordanland**, **Sudan**, **DR Kongo**,
-**Myanmar**, **Jemen** und **Ukraine**. Je Krise gemeldete Todesopfer,
-Hunger, Vertreibung, Bedarf und Finanzierung der Hilfe, als Diagramme aus offenen Daten. Dazu neue Berichte von UN und
+**Myanmar**, **Jemen** und **Ukraine**, dazu die **Klimakrise**. Je Krise gemeldete Todesopfer,
+Hunger, Vertreibung, Bedarf und Finanzierung der Hilfe, als Diagramme aus offenen Daten; für das Klima globale
+Temperatur, CO₂, Meereis und wetterbedingte Katastrophen. Dazu neue Berichte von UN und
 Hilfswerken, Vorgänge im Bundestag und eine wöchentliche, gekennzeichnete KI-Einordnung der Zahlen.
 
 - **Live:** <https://crisisindata.org> (englisch unter `/en/…`)
@@ -20,11 +21,15 @@ Hilfswerken, Vorgänge im Bundestag und eine wöchentliche, gekennzeichnete KI-E
 | ReliefWeb v2 | Neue Lageberichte von UN und Hilfswerken | `RELIEFWEB_APPNAME` (bei ReliefWeb beantragen) |
 | Bundestag (DIP) | Drucksachen, Anfragen, Plenarprotokolle mit Bezug zu einer der Krisen | `DIP_API_KEY` |
 | ACLED (optional) | Einzelereignisse für eine Karte, nur mit API-Zugang | `ACLED_EMAIL`, `ACLED_PASSWORD` |
+| NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC | Klima: globale Temperatur (NASA und Copernicus), CO₂ am Mauna Loa, arktisches Meereis | – |
+| ReliefWeb v2 (Katastrophen) | Klima: Fluten, Dürren, Stürme, Hitze, Waldbrände, Kälte weltweit | `RELIEFWEB_APPNAME` |
+| IDMC (optional) | Klima: Vertreibungen durch Katastrophen, letzte 180 Tage | `IDMC_CLIENT_ID` |
 | Anthropic Claude | Wöchentliche Einordnung aus den Zahlen der Seite | `ANTHROPIC_API_KEY` |
 
 Krisen, Ländercodes, Suchbegriffe und URL stehen zentral in `app/conflicts.py`; die Farbe als CSS-Klasse in
 `app/static/site.css`, der Kartenumriss in `assets/build.mjs`. Welche angezeigt werden, regelt
-`CONFLICTS_ENABLED` in der `.env` (leer = alle).
+`CONFLICTS_ENABLED` in der `.env` (leer = alle). Die Klimakrise ist kein Land und steht deshalb in `app/climate.py`
+(Seite `/lage/klima`, Daten `app/collectors/climate_collector.py`); abschalten mit `CLIMATE_ENABLED=false`.
 
 Dieses Repository ist die öffentliche Fassung. Sie wird aus dem privaten Arbeitsrepo erzeugt
 (`scripts/export_public.sh`); Merge Requests sind willkommen, angenommene Änderungen fließen über das Arbeitsrepo

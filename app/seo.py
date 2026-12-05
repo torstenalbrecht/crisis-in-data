@@ -27,8 +27,9 @@ STATIC_PAGES = [
 
 def crisis_pages() -> list:
     """Je beobachtete Krise eine Seite /lage/<slug> (lastmod aus den Daten)."""
-    from app import conflicts
-    return [("/lage/" + conflicts.get(c).slug, "data") for c in conflicts.enabled_codes()]
+    from app import climate, conflicts
+    pages = [("/lage/" + conflicts.get(c).slug, "data") for c in conflicts.enabled_codes()]
+    return pages + ([("/lage/" + climate.SLUG, "data")] if climate.enabled() else [])
 
 
 @dataclass(frozen=True)

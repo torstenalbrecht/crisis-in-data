@@ -2,7 +2,7 @@
 
 COMPOSE := docker compose
 # Oeffentliches Repo (bereinigte Fassung) und wo sein Klon neben diesem Repo liegt
-PUBLIC_REPO ?= git@gitlab.com:torstenalbrecht/crisis-in-data.git
+PUBLIC_REPO ?= git@gitlab.com:aktivismus/crisis-in-data.git
 PUBLIC ?= ../crisis-in-data-public
 
 help:

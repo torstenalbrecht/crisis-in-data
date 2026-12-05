@@ -5,6 +5,7 @@
   ACLED           Einzelereignisse fuer die Karte, nur mit ACLED-API-Zugang (ACLED_EMAIL/ACLED_PASSWORD)
   ReliefWeb       neue Berichte (RELIEFWEB_APPNAME)
   Bundestag DIP   neue Dokumente (DIP_API_KEY)
+  Klima           Temperatur (NASA), CO2 (NOAA), Meereis (NSIDC), Katastrophen (ReliefWeb), optional IDMC
 
     python scripts/run_data.py [--only hapi,casualties,...]
 """
@@ -53,7 +54,17 @@ def dip(db):
     return persist_items(db, DIPCollector().collect())
 
 
-STAGES = {"hapi": hapi, "casualties": casualties, "acled": acled, "reliefweb": reliefweb, "dip": dip}
+def climate(db):
+    from app.collectors.climate_collector import ClimateCollector
+    from app.config import get_settings
+    if not get_settings().climate_enabled:
+        logger.info("Klima: abgeschaltet (CLIMATE_ENABLED).")
+        return 0
+    return ClimateCollector().run(db)
+
+
+STAGES = {"hapi": hapi, "casualties": casualties, "acled": acled, "reliefweb": reliefweb, "dip": dip,
+          "climate": climate}
 
 
 def main(argv=None) -> int:

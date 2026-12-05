@@ -88,9 +88,9 @@ templates.env.globals["source_repo_url"] = _source_repo_url
 
 
 def _crises() -> list:
-    """Beobachtete Krisen in fester Reihenfolge (Navigation, Startseite)."""
-    from app import conflicts
-    return [conflicts.get(c) for c in conflicts.enabled_codes()]
+    """Beobachtete Krisen in fester Reihenfolge (Navigation), die Klimakrise zuletzt."""
+    from app import climate, conflicts
+    return [conflicts.get(c) for c in conflicts.enabled_codes()] + ([climate.META] if climate.enabled() else [])
 
 
 templates.env.globals["crises"] = _crises
@@ -387,6 +387,11 @@ templates.env.filters["markdown"] = _tc.safe_markdown
 # OEFFENTLICHE SEITEN (Deutsch und Englisch, siehe app/i18n.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 
+def _is_climate(slug: str) -> bool:
+    from app import climate
+    return slug.lower() == climate.SLUG and climate.enabled()
+
+
 def _conflict_or_404(slug: str):
     from app import conflicts
     c = conflicts.get(slug)
@@ -397,10 +402,12 @@ def _conflict_or_404(slug: str):
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    from app import data
+    from app import climate, data
     db = get_db()
     try:
         cards = data.overview(db, i18n.lang_of(request))
+        if climate.enabled():
+            cards.append(climate.card(db, i18n.lang_of(request)))
     finally:
         db.close()
     return templates.TemplateResponse(request, "home.html", {"cards": cards})
@@ -410,6 +417,8 @@ def index(request: Request):
 def crisis_page(request: Request, slug: str):
     from app import data
     from app.models import ConflictEvent
+    if _is_climate(slug):
+        return climate_page(request)
     c = _conflict_or_404(slug)
     db = get_db()
     try:
@@ -426,15 +435,25 @@ def crisis_page(request: Request, slug: str):
     return templates.TemplateResponse(request, "crisis.html", d)
 
 
+def climate_page(request: Request):
+    from app import climate
+    db = get_db()
+    try:
+        d = climate.page(db, i18n.lang_of(request))
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "climate.html", d)
+
+
 @app.get("/lage/{slug}/daten.csv")
 def crisis_csv(slug: str):
     import csv
     import io
-    from app import data
-    c = _conflict_or_404(slug)
+    from app import climate, data
+    c = climate.META if _is_climate(slug) else _conflict_or_404(slug)
     db = get_db()
     try:
-        rows = data.export_rows(db, c.code)
+        rows = climate.export_rows(db) if c is climate.META else data.export_rows(db, c.code)
     finally:
         db.close()
     buf = io.StringIO()
@@ -453,6 +472,15 @@ def crisis_points(slug: str, days: int = 30):
     """Kartenpunkte: ACLED-Einzelereignisse je Ort (nur mit ACLED-API-Zugang), sonst ACLED-Zahlen je Kreis
     aus HDX HAPI fuer die letzten drei Monate."""
     from app.lage_data import district_map, event_points
+    if _is_climate(slug):
+        from app import climate
+        db = get_db()
+        try:
+            pts = climate.disaster_points(db)
+        finally:
+            db.close()
+        return JSONResponse({"conflict": climate.CODE, "mode": "disasters", "center": list(climate.META.map_center),
+                             "zoom": climate.META.map_zoom, "attribution": "ReliefWeb (UN OCHA)", "points": pts})
     c = _conflict_or_404(slug)
     days = max(1, min(int(days), 90))
     db = get_db()
@@ -488,7 +516,7 @@ def sitemap_xml():
                     headers={"Cache-Control": "public, max-age=3600"})
 
 
-METHODIK_STAND = "November 2026"
+METHODIK_STAND = "Dezember 2026"
 
 
 @app.get("/methodik", response_class=HTMLResponse)
@@ -520,11 +548,17 @@ def healthz():
 @app.get("/feed/einordnung.rss", response_class=Response)
 def feed_briefs(lang: str = "de", region: str = ""):
     """Woechentliche Einordnung als RSS: lang=de|en, region=<slug> (leer = alle Krisen)."""
-    from app import conflicts
+    from app import climate, conflicts
     from app.models import Brief
     from app.seo import SITE
     lang = lang if lang in i18n.LANGS else "de"
-    c = conflicts.get(region) if region else None
+
+    def _crisis(key):
+        if key and key.lower() in (climate.SLUG, climate.CODE.lower()):
+            return climate.META
+        return conflicts.get(key) if key else None
+
+    c = _crisis(region)
     db = get_db()
     try:
         stmt = select(Brief).where(Brief.lang == lang).order_by(Brief.week_start.desc(), Brief.conflict).limit(30)
@@ -536,7 +570,9 @@ def feed_briefs(lang: str = "de", region: str = ""):
     base = SITE + i18n.PREFIXES[lang]
     items = ""
     for b in rows:
-        bc = conflicts.get(b.conflict)
+        bc = _crisis(b.conflict)
+        if bc is None:
+            continue
         url = f"{base}/lage/{bc.slug}#brief-h"
         title = f"{bc.text('title', lang)}: {i18n.text('brief.week', lang, date=i18n.fmt_date_long(b.week_start, lang))}"
         pub = b.week_start.strftime("%a, %d %b %Y 06:00:00 +0000")

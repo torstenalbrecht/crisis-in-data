@@ -26,6 +26,9 @@
     return tmpl.replace(/\{(\w)\}/g, function (_, k) { return vals[k] != null ? vals[k] : ""; });
   }
 
+  var world = el.classList.contains("world");
+  var labels = {};
+  try { labels = JSON.parse(el.dataset.labels || "{}"); } catch (e) { labels = {}; }
   el.innerHTML = "";
   var map = L.map(el, {
     center: [parseFloat(el.dataset.lat), parseFloat(el.dataset.lon)],
@@ -48,7 +51,7 @@
     focus.bringToBack();
     context.bringToBack();   // Reihenfolge: Nachbarn, Konfliktgebiet, Ereignisse
     var fb = focus.getBounds();
-    if (fb.isValid()) map.fitBounds(fb, { padding: [12, 12] });
+    if (fb.isValid() && !world) map.fitBounds(fb, { padding: [12, 12] });
   }).catch(function () {});
 
   fetch("/api/lage/" + encodeURIComponent(el.dataset.code) + "/points")
@@ -56,6 +59,7 @@
     .then(function (data) {
       if (data.attribution) map.attributionControl.addAttribution(esc(data.attribution));
       var pts = data.points || [];
+      if (data.mode === "disasters") { drawDisasters(pts); return; }
       var maxF = pts.reduce(function (m, p) { return Math.max(m, p.fatalities); }, 1);
       // grösste zuerst zeichnen, damit kleine Kreise oben liegen
       pts.slice().sort(function (a, b) { return b.fatalities - a.fatalities; }).forEach(function (p) {
@@ -77,4 +81,25 @@
       });
     })
     .catch(function () {});
+
+  // Klima-Seite: eine Katastrophe je Punkt, Farbe nach Art, kraeftig = noch aktuell
+  function drawDisasters(pts) {
+    var df = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "short", year: "numeric" });
+    // mehrere Katastrophen im selben Land leicht versetzen, damit sie nicht exakt uebereinander liegen
+    var seen = {};
+    pts.slice().reverse().forEach(function (p) {
+      var key = p.lat.toFixed(2) + "," + p.lon.toFixed(2);
+      var n = seen[key] = (seen[key] || 0) + 1;
+      var a = n * 2.39996, d = n > 1 ? 0.9 * Math.sqrt(n - 1) : 0;
+      var col = token("--dis-" + p.category, accent);
+      var m = L.circleMarker([p.lat + d * Math.sin(a), p.lon + d * Math.cos(a)], {
+        radius: 5.5, weight: 1, color: col, fillColor: col, fillOpacity: p.ongoing ? 0.85 : 0.3
+      }).addTo(map);
+      var html = "<strong>" + esc(p.name) + "</strong><br>" + esc(labels[p.category] || p.category) +
+        (p.country ? ", " + esc(p.country) : "") + "<br>" + esc(df.format(new Date(p.date))) +
+        (p.ongoing ? " (" + esc(labels.ongoing || "") + ")" : "");
+      if (p.url && /^https:\/\//.test(p.url)) html += '<br><a href="' + esc(p.url) + '" rel="noopener noreferrer">ReliefWeb</a>';
+      m.bindPopup(html);
+    });
+  }
 })();

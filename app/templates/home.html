@@ -14,11 +14,16 @@
     <h2 id="t-{{ c.slug }}"><a href="{{ url('/lage/' ~ c.slug) }}">{{ c.text('title', lang()) }}</a></h2>
     <p class="desc">{{ c.text('description', lang()) }}</p>
     {{ parts.tiles(card.tiles) }}
-    {% if card.violence %}
+    {% if card.climate %}
+      {% if card.temperature %}
+      <h3 class="chart-title">{{ t('climate.home_chart') }}</h3>
+      {{ chart_diverging(card.temperature, 'value', label=t('climate.anomaly'), aria=t('climate.home_chart')) }}
+      {% endif %}
+    {% elif card.violence %}
       <h3 class="chart-title">{{ t('home.chart') }}</h3>
       {{ chart_columns(card.violence, 'fatalities', label=t('violence.fatalities'), sub_key='civ_fatalities', sub_label=t('violence.civ'), aria=t('home.chart')) }}
     {% endif %}
-    <p class="more"><a href="{{ url('/lage/' ~ c.slug) }}">{{ t('home.to_detail', name=c.text('title', lang())) }}</a>{% if card.brief %}<span class="meta"> · {{ t('home.has_brief') }}</span>{% endif %}</p>
+    <p class="more"><a href="{{ url('/lage/' ~ c.slug) }}">{% if card.climate %}{{ t('climate.to_detail') }}{% else %}{{ t('home.to_detail', name=c.text('title', lang())) }}{% endif %}</a>{% if card.brief %}<span class="meta"> · {{ t('home.has_brief') }}</span>{% endif %}</p>
   </article>
 {% endfor %}
 </div>
@@ -31,11 +36,13 @@
     <div><dt>Tech for Palestine</dt><dd>Daily casualty figures for the Gaza Strip (Ministry of Health in Gaza) and the West Bank (UN OCHA), compiled as open data.</dd></div>
     <div><dt>ReliefWeb</dt><dd>Situation reports and updates from UN agencies and aid organisations, listed with links.</dd></div>
     <div><dt>{{ t('sec.parliament') }}</dt><dd>Questions, motions and plenary records on these crises from the documentation system DIP.</dd></div>
+    <div><dt>NASA, Copernicus, NOAA, NSIDC</dt><dd>Global temperature (GISTEMP and ERA5), CO₂ at Mauna Loa and Arctic sea ice for the climate crisis; disasters from ReliefWeb and, where available, displacement from IDMC.</dd></div>
     {% else %}
     <div><dt>HDX HAPI (UN OCHA)</dt><dd>Einheitlich aufbereitete humanitäre Daten: Konfliktereignisse und Todesopfer (aus ACLED, monatlich), IPC-Phasen der Ernährungslage, Binnenvertreibung (IOM), Geflüchtete (UNHCR), Menschen in Not (OCHA) und Finanzierung der UN-Hilfsaufrufe (FTS).</dd></div>
     <div><dt>Tech for Palestine</dt><dd>Tägliche Opferzahlen für den Gazastreifen (Gesundheitsministerium in Gaza) und das Westjordanland (UN OCHA), als offene Daten aufbereitet.</dd></div>
     <div><dt>ReliefWeb</dt><dd>Lageberichte und Meldungen von UN-Organisationen und Hilfswerken, verlinkt.</dd></div>
     <div><dt>{{ t('sec.parliament') }}</dt><dd>Anfragen, Anträge und Plenarprotokolle zu diesen Krisen aus dem Dokumentationssystem DIP.</dd></div>
+    <div><dt>NASA, Copernicus, NOAA, NSIDC</dt><dd>Globale Temperatur (GISTEMP und ERA5), CO₂ am Mauna Loa und arktisches Meereis für die Klimakrise; Katastrophen von ReliefWeb und, wo vorhanden, Vertreibung von IDMC.</dd></div>
     {% endif %}
   </dl>
   <p class="meta" style="margin-top:1rem"><a href="{{ url('/methodik') }}">{{ t('nav.methodology') }}</a></p>

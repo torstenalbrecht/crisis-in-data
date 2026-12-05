@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     acled_password: str = ""
     acled_lookback_days: int = 14           # ACLED ergaenzt nachtraeglich -> Zeitraum neu laden
     acled_max_pages: int = 20
+    # Klimakrise (Seite /lage/klima): globale Messreihen (NASA, NOAA, NSIDC) und Katastrophen (ReliefWeb)
+    climate_enabled: bool = True
+    climate_disaster_days: int = 365        # wie weit zurueck Katastrophen geladen werden
+    # IDMC (Vertreibung durch Katastrophen): kostenlose client_id, siehe app/collectors/climate_collector.py
+    idmc_client_id: str = ""
     # HDX HAPI: app_identifier = Base64("anwendung:email"), siehe app/collectors/hapi_collector.py
     hapi_app_identifier: str = ""
     hapi_base_url: str = "https://hapi.humdata.org/api/v2"

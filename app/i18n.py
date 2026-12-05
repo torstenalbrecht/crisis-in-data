@@ -68,8 +68,8 @@ CATALOG: dict[str, dict[str, str]] = {
     "site.name": {"de": "Crisis in Data", "en": "Crisis in Data"},
     "site.tagline": {"de": "Krisen in Zahlen", "en": "Crises in numbers"},
     "site.description": {
-        "de": "Gewalt, Opfer, Hunger, Vertreibung und Hilfe in Gaza, Sudan, DR Kongo, Myanmar, Jemen und der Ukraine: offene Daten von UN, ACLED und Gesundheitsbehörden als Diagramme, täglich aktualisiert.",
-        "en": "Violence, casualties, hunger, displacement and aid in Gaza, Sudan, DR Congo, Myanmar, Yemen and Ukraine: open data from the UN, ACLED and health authorities as charts, updated daily."},
+        "de": "Gewalt, Opfer, Hunger, Vertreibung und Hilfe in Gaza, Sudan, DR Kongo, Myanmar, Jemen und der Ukraine, dazu die Klimakrise: offene Daten von UN, NASA, NOAA, ACLED und Gesundheitsbehörden als Diagramme, täglich aktualisiert.",
+        "en": "Violence, casualties, hunger, displacement and aid in Gaza, Sudan, DR Congo, Myanmar, Yemen and Ukraine, plus the climate crisis: open data from the UN, NASA, NOAA, ACLED and health authorities as charts, updated daily."},
     "nav.overview": {"de": "Übersicht", "en": "Overview"},
     "nav.methodology": {"de": "Methodik", "en": "Methodology"},
     "nav.contact": {"de": "Kontakt", "en": "Contact"},
@@ -86,8 +86,8 @@ CATALOG: dict[str, dict[str, str]] = {
     "lang.switch_label": {"de": "This page in English", "en": "Diese Seite auf Deutsch"},
 
     "home.lede": {
-        "de": "Was offene Daten über Kriege und humanitäre Krisen zeigen: gemeldete Todesopfer, Hunger, Vertreibung und wie viel der benötigten Hilfe finanziert ist. Jede Zahl mit Quelle und Stand.",
-        "en": "What open data shows about wars and humanitarian crises: reported deaths, hunger, displacement and how much of the aid needed is funded. Every figure with its source and date."},
+        "de": "Was offene Daten über Kriege, humanitäre Krisen und die Klimakrise zeigen: gemeldete Todesopfer, Hunger, Vertreibung, wie viel der benötigten Hilfe finanziert ist und wie schnell sich die Erde erwärmt. Jede Zahl mit Quelle und Stand.",
+        "en": "What open data shows about wars, humanitarian crises and the climate crisis: reported deaths, hunger, displacement, how much of the aid needed is funded and how fast the planet is warming. Every figure with its source and date."},
     "home.sources_title": {"de": "Woher die Zahlen kommen", "en": "Where the figures come from"},
     "home.to_detail": {"de": "Alle Zahlen zu {name}", "en": "All figures for {name}"},
     "home.has_brief": {"de": "mit Einordnung der Woche", "en": "with this week in context"},
@@ -211,12 +211,97 @@ CATALOG: dict[str, dict[str, str]] = {
 
     "chart.table": {"de": "Werte als Tabelle", "en": "Values as a table"},
 
+    # ── Klimakrise ──
+    "climate.tile_ytd": {"de": "Globale Temperaturabweichung im laufenden Jahr bis {month}", "en": "Global temperature anomaly so far this year, to {month}"},
+    "climate.tile_year": {"de": "Globale Temperaturabweichung im Jahr {year}", "en": "Global temperature anomaly in {year}"},
+    "climate.tile_co2": {"de": "CO₂ in der Luft (Mauna Loa, Monatsmittel)", "en": "CO₂ in the air (Mauna Loa, monthly mean)"},
+    "climate.tile_ice": {"de": "Arktisches Meereis im September, Jahresminimum", "en": "Arctic sea ice in September, annual minimum"},
+    "climate.tile_disasters": {"de": "Wetterbedingte Katastrophen in den letzten 12 Monaten", "en": "Weather-related disasters in the last 12 months"},
+    "climate.tile_displaced": {"de": "Vertreibungen durch Katastrophen in sechs Monaten", "en": "Displacements by disasters in six months"},
+    "climate.vs_base": {"de": "gegenüber {base}", "en": "compared with {base}"},
+    "climate.co2_delta": {"de": "{n} ppm mehr als ein Jahr zuvor", "en": "{n} ppm more than a year earlier"},
+    "climate.to_detail": {"de": "Alle Zahlen zur Klimakrise", "en": "All figures on the climate crisis"},
+    "climate.home_chart": {"de": "Globale Temperaturabweichung je Jahr, letzte 75 Jahre", "en": "Global temperature anomaly per year, last 75 years"},
+
+    "sec.temperature": {"de": "Temperatur", "en": "Temperature"},
+    "climate.temp_chart": {"de": "Globale Temperaturabweichung je Jahr seit 1880, gegenüber {base}", "en": "Global temperature anomaly per year since 1880, compared with {base}"},
+    "climate.anomaly": {"de": "Abweichung", "en": "Anomaly"},
+    "climate.temp_text": {
+        "de": "Die letzten zehn Jahre lagen im Mittel {decade} über dem Durchschnitt von {base}, die Jahre 1880 bis 1909 bei {early}. Das wärmste Jahr der Messreihe war {year} mit {warmest}.",
+        "en": "The last ten years averaged {decade} above the {base} mean; the years 1880 to 1909 stood at {early}. The warmest year on record was {year} at {warmest}."},
+    "climate.temp_note": {
+        "de": "NASA GISTEMP v4: Land- und Meeresoberflächentemperatur, weltweit gemittelt, als Abweichung vom Mittel 1951–1980. Den Vergleich mit der vorindustriellen Zeit (1850–1900), auf die sich das 1,5-Grad-Ziel bezieht, zeigt der Abschnitt zu Copernicus. Der jüngste Monat kann noch korrigiert werden.",
+        "en": "NASA GISTEMP v4: land and sea surface temperature, averaged worldwide, as an anomaly from the 1951–1980 mean. The comparison with pre-industrial times (1850–1900), the baseline of the 1.5 degree goal, is in the Copernicus section. The latest month may still be revised."},
+    "sec.era5": {"de": "Gegenüber vorindustriell (Copernicus)", "en": "Compared with pre-industrial (Copernicus)"},
+    "climate.tile_copernicus_ytd": {"de": "Globale Temperatur im laufenden Jahr bis {day}", "en": "Global temperature so far this year, to {day}"},
+    "climate.tile_copernicus_year": {"de": "Globale Temperatur im Jahr {year}", "en": "Global temperature in {year}"},
+    "climate.era5_text": {
+        "de": "Nach Copernicus war {year} mit {warmest} über dem vorindustriellen Mittel ({base}) das wärmste Jahr seit 1940. Über 1,5 °C lag das Jahresmittel in {n} von {total} Jahren.",
+        "en": "According to Copernicus, {year} was the warmest year since 1940 at {warmest} above the pre-industrial mean ({base}). The annual mean was above 1.5°C in {n} of {total} years."},
+    "climate.era5_day": {"de": "Jüngster Tageswert ({date}): {v}.", "en": "Latest daily value ({date}): {v}."},
+    "climate.era5_chart": {"de": "Globale Temperaturabweichung je Jahr seit {year}, gegenüber {base}", "en": "Global temperature anomaly per year since {year}, compared with {base}"},
+    "climate.ref15": {"de": "1,5 °C", "en": "1.5°C"},
+    "climate.era5_note": {
+        "de": "Copernicus Climate Change Service (C3S/ECMWF), Reanalyse ERA5: globale Lufttemperatur in 2 m Höhe, über Climate Pulse täglich veröffentlicht. Copernicus gibt die Werte gegenüber 1991–2020 an; wir rechnen sie wie Copernicus selbst auf 1850–1900 um. Die gestrichelte Linie markiert 1,5 °C. Das Ziel des Pariser Abkommens bezieht sich auf das Mittel über rund 20 Jahre, ein einzelnes Jahr darüber heißt noch nicht, dass es verfehlt ist. Die letzten Tage sind vorläufig.",
+        "en": "Copernicus Climate Change Service (C3S/ECMWF), ERA5 reanalysis: global air temperature at 2 m, published daily via Climate Pulse. Copernicus reports values against 1991–2020; like Copernicus itself, we convert them to 1850–1900. The dashed line marks 1.5°C. The Paris Agreement goal refers to the average over about 20 years, so a single year above it does not yet mean the goal is missed. The latest days are provisional."},
+    "climate.cmp_title": {"de": "Beide Quellen im Vergleich, gegenüber {base}", "en": "Both sources compared, against {base}"},
+    "climate.cmp_text": {"de": "In den letzten {n} Jahren unterscheiden sich NASA und Copernicus um höchstens {d}.",
+                         "en": "Over the last {n} years NASA and Copernicus differ by at most {d}."},
+    "climate.cmp_diff": {"de": "Unterschied", "en": "Difference"},
+    "climate.cmp_note": {
+        "de": "Die Anbieter verwenden verschiedene Bezugszeiträume. Für den Vergleich ziehen wir von den NASA-Werten (gegenüber {nasa_base}) ihr eigenes Mittel {base} ab; Copernicus misst schon gegenüber {base}. NASA kombiniert Messstationen und Meerestemperatur, Copernicus ist eine Reanalyse aus Beobachtungen und Wettermodell; kleine Unterschiede sind deshalb normal.",
+        "en": "The providers use different baselines. For the comparison we subtract the NASA values' own {base} mean (they are reported against {nasa_base}); Copernicus already measures against {base}. NASA combines weather stations and sea temperatures, Copernicus is a reanalysis of observations and a weather model, so small differences are normal."},
+    "sec.co2": {"de": "Kohlendioxid", "en": "Carbon dioxide"},
+    "climate.co2_chart": {"de": "CO₂-Konzentration am Mauna Loa, Jahresmittel seit {year}", "en": "CO₂ concentration at Mauna Loa, annual mean since {year}"},
+    "climate.co2_label": {"de": "CO₂", "en": "CO₂"},
+    "climate.co2_note": {
+        "de": "NOAA Global Monitoring Laboratory, Messstation Mauna Loa (Hawaii), Teile pro Million (ppm). Die längste direkte Messreihe von CO₂ in der Atmosphäre. Die Achse beginnt bei 300 ppm. Im Jahresverlauf schwankt der Wert um einige ppm, deshalb vergleichen wir mit demselben Monat des Vorjahres.",
+        "en": "NOAA Global Monitoring Laboratory, Mauna Loa station (Hawaii), parts per million (ppm). The longest direct record of CO₂ in the atmosphere. The axis starts at 300 ppm. The value swings by a few ppm over the year, so we compare with the same month a year earlier."},
+    "sec.seaice": {"de": "Arktisches Meereis", "en": "Arctic sea ice"},
+    "climate.ice_chart": {"de": "Ausdehnung des arktischen Meereises im September seit {year}", "en": "Arctic sea ice extent in September since {year}"},
+    "climate.ice_label": {"de": "Ausdehnung", "en": "Extent"},
+    "climate.ice_text": {
+        "de": "Im September {year} bedeckte das Meereis {value}, {pct} weniger als {first_year}. Der niedrigste Wert war {low_year} mit {low}.",
+        "en": "In September {year} sea ice covered {value}, {pct} less than in {first_year}. The lowest value was in {low_year} at {low}."},
+    "climate.ice_note": {
+        "de": "NSIDC Sea Ice Index (Satellitendaten): Fläche mit mindestens 15 % Eisbedeckung im Monatsmittel September, wenn das Eis am kleinsten ist.",
+        "en": "NSIDC Sea Ice Index (satellite data): area with at least 15% ice cover, monthly mean for September, when the ice is at its smallest."},
+    "sec.disasters": {"de": "Katastrophen", "en": "Disasters"},
+    "climate.dis_text": {
+        "de": "ReliefWeb verzeichnet für die letzten zwölf Monate {n} wetter- und klimabedingte Katastrophen in {c} Ländern, davon {o} noch als aktuell.",
+        "en": "ReliefWeb lists {n} weather- and climate-related disasters in {c} countries over the last twelve months, {o} of them still current."},
+    "climate.dis_by_type": {"de": "Nach Art", "en": "By type"},
+    "climate.dis_by_country": {"de": "Am häufigsten betroffene Länder", "en": "Countries hit most often"},
+    "climate.dis_count": {"de": "Katastrophen", "en": "Disasters"},
+    "climate.dis_list": {"de": "Neueste Einträge", "en": "Latest entries"},
+    "climate.dis_ongoing": {"de": "aktuell", "en": "current"},
+    "climate.dis_map": {"de": "Wo Katastrophen gemeldet wurden", "en": "Where disasters were reported"},
+    "climate.dis_map_note": {
+        "de": "Jeder Punkt ist eine Katastrophe, eingetragen im Mittelpunkt des hauptbetroffenen Landes, nicht am genauen Ort. Kräftige Punkte: noch aktuell. Umrisse: Natural Earth.",
+        "en": "Each dot is one disaster, placed at the centre of the main country affected, not at the exact location. Solid dots: still current. Outlines: Natural Earth."},
+    "climate.dis_note": {
+        "de": "ReliefWeb (UN OCHA) legt eine Katastrophe an, wenn humanitäre Organisationen darüber berichten. Gezählt sind Fluten, Sturzfluten, Sturmfluten, tropische und andere Stürme, Dürren, Hitze- und Kältewellen und Waldbrände. Wetterbedingt heißt nicht, dass jede einzelne Katastrophe auf den Klimawandel zurückgeht; die Häufung solcher Ereignisse untersucht die Attributionsforschung.",
+        "en": "ReliefWeb (UN OCHA) creates a disaster entry when humanitarian organisations report on it. Counted are floods, flash floods, storm surges, tropical and other storms, droughts, heat and cold waves and wildfires. Weather-related does not mean every single disaster is caused by climate change; attribution research studies how often such events occur."},
+    "climate.dis_none": {"de": "Noch keine Katastrophen geladen (dafür braucht es eine freigegebene RELIEFWEB_APPNAME).", "en": "No disasters loaded yet (this needs an approved RELIEFWEB_APPNAME)."},
+    "climate.disp_chart": {"de": "Vertreibungen durch wetterbedingte Katastrophen nach Land, {since} bis {until}", "en": "Displacements by weather-related disasters by country, {since} to {until}"},
+    "climate.disp_note": {
+        "de": "IDMC (Internal Displacement Monitoring Centre), Internal Displacement Updates. Gezählt werden Vertreibungen, nicht Personen: Wer zweimal fliehen muss, zählt doppelt. Vorsorgliche Evakuierungen sind eingeschlossen.",
+        "en": "IDMC (Internal Displacement Monitoring Centre), Internal Displacement Updates. Displacements are counted, not people: someone who has to flee twice counts twice. Pre-emptive evacuations are included."},
+    "climate.disp_label": {"de": "Vertreibungen", "en": "Displacements"},
+    "dis.flood": {"de": "Flut", "en": "Flood"},
+    "dis.storm": {"de": "Sturm", "en": "Storm"},
+    "dis.drought": {"de": "Dürre", "en": "Drought"},
+    "dis.heat": {"de": "Hitzewelle", "en": "Heat wave"},
+    "dis.fire": {"de": "Waldbrand", "en": "Wildfire"},
+    "dis.cold": {"de": "Kältewelle", "en": "Cold wave"},
+    "climate.data_note": {"de": "Temperatur, CO₂, Meereis und Vertreibungen; die Katastrophen stehen mit Link bei ReliefWeb.", "en": "Temperature, CO₂, sea ice and displacement; the disasters are listed with links at ReliefWeb."},
+
 
     "footer.ai": {
         "de": "Die wöchentliche Einordnung entsteht mit KI aus den Zahlen der Seite und ist gekennzeichnet.",
         "en": "The weekly summary is written by AI from the figures on the page and is labelled as such."},
-    "footer.data": {"de": "Daten: HDX HAPI (UN OCHA) mit ACLED, IPC, IOM, UNHCR und FTS; Gesundheitsministerium Gaza und UN OCHA über Tech for Palestine; ReliefWeb; Deutscher Bundestag (DIP).",
-                    "en": "Data: HDX HAPI (UN OCHA) with ACLED, IPC, IOM, UNHCR and FTS; Gaza Ministry of Health and UN OCHA via Tech for Palestine; ReliefWeb; German Bundestag (DIP)."},
+    "footer.data": {"de": "Daten: HDX HAPI (UN OCHA) mit ACLED, IPC, IOM, UNHCR und FTS; Gesundheitsministerium Gaza und UN OCHA über Tech for Palestine; ReliefWeb; Deutscher Bundestag (DIP); NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC und IDMC.",
+                    "en": "Data: HDX HAPI (UN OCHA) with ACLED, IPC, IOM, UNHCR and FTS; Gaza Ministry of Health and UN OCHA via Tech for Palestine; ReliefWeb; German Bundestag (DIP); NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC and IDMC."},
 
     "err.404": {"de": "Diese Seite gibt es nicht.", "en": "This page does not exist."},
     "err.home": {"de": "Zur Übersicht", "en": "Go to the overview"},

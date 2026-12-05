@@ -33,6 +33,13 @@
   --myanmar: #6658A6;
   --jemen: #A34A35;
   --ukraine: #24877F;
+  --klima: #B4531F;
+  /* Temperaturabweichung: kalt bis warm (an die "Warming Stripes" angelehnt) */
+  --cold-3: #2C5F94; --cold-2: #5B8CC0; --cold-1: #9CB9DA;
+  --warm-1: #E7A58A; --warm-2: #D46A4A; --warm-3: #B3302A; --warm-4: #7E1620;
+  /* Katastrophenarten */
+  --dis-flood: #2F6F8F; --dis-storm: #6658A6; --dis-drought: #A8742A;
+  --dis-heat: #C0392B; --dis-fire: #D9661F; --dis-cold: #5FA3C9;
   --harm: #90286B;
   --c: var(--ink);                 /* Farbe des jeweiligen Konflikts */
   --serif: "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
@@ -54,6 +61,11 @@
     --myanmar: #A99BE0;
     --jemen: #E08B72;
     --ukraine: #6CC3BA;
+    --klima: #EE9161;
+    --cold-3: #6E9DD1; --cold-2: #8FB2DB; --cold-1: #B9CDE6;
+    --warm-1: #E9AE95; --warm-2: #E58866; --warm-3: #E0574A; --warm-4: #F07A7A;
+    --dis-flood: #6FA8C4; --dis-storm: #A99BE0; --dis-drought: #D2A15B;
+    --dis-heat: #E8665A; --dis-fire: #F0954F; --dis-cold: #8CC6E6;
     --harm: #C76B9C;
     color-scheme: dark;
   }
@@ -148,6 +160,7 @@ p { margin: 0 0 1em; }
 .myanmar { --c: var(--myanmar); }
 .jemen { --c: var(--jemen); }
 .ukraine { --c: var(--ukraine); }
+.klima { --c: var(--klima); }
 .theatre .more { font-family: var(--sans); font-stretch: 92%; margin-top: .4rem; }
 
 /* ── Abschnitte ── */
@@ -314,3 +327,31 @@ details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4re
 .toc-layout .toc .items li { padding: .35rem 0; }
 .toc-layout .toc a { font-family: var(--sans); font-stretch: 92%; }
 @media (max-width: 760px) { .toc-layout { grid-template-columns: 1fr; } .toc-layout .toc { position: static; } }
+
+/* ── Klimakrise ── */
+.diverging .plot svg rect.c0, .diverging .plot svg rect.c1 { fill: var(--cold-1); }
+.diverging .plot svg rect.c2 { fill: var(--cold-2); }
+.diverging .plot svg rect.c3, .diverging .plot svg rect.c4 { fill: var(--cold-3); }
+.diverging .plot svg rect.w0 { fill: var(--warm-1); }
+.diverging .plot svg rect.w1 { fill: var(--warm-2); }
+.diverging .plot svg rect.w2 { fill: var(--warm-3); }
+.diverging .plot svg rect.w3, .diverging .plot svg rect.w4 { fill: var(--warm-4); }
+.diverging .plot .grid span:nth-child(2) { border-bottom-color: var(--ink); }
+.diverging .plot .ref { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--ink); z-index: 2;
+  pointer-events: none; }
+.diverging .plot .ref em { position: absolute; right: 0; bottom: .15rem; font: 650 .8rem/1 var(--sans); font-style: normal;
+  font-stretch: 88%; background: var(--paper); padding: 0 .25rem; }
+.map.world { height: clamp(18rem, 50vh, 30rem); }
+.dis-key { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; flex-wrap: wrap; gap: .3rem 1rem;
+  font-family: var(--sans); font-stretch: 90%; font-size: .88rem; color: var(--muted); }
+.dis-key .k { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .35rem; vertical-align: -.05rem; }
+.dis-tag { font-weight: 620; }
+.k.dis-flood { background: var(--dis-flood); } .dis-tag.dis-flood { color: var(--dis-flood); }
+.k.dis-storm { background: var(--dis-storm); } .dis-tag.dis-storm { color: var(--dis-storm); }
+.k.dis-drought { background: var(--dis-drought); } .dis-tag.dis-drought { color: var(--dis-drought); }
+.k.dis-heat { background: var(--dis-heat); } .dis-tag.dis-heat { color: var(--dis-heat); }
+.k.dis-fire { background: var(--dis-fire); } .dis-tag.dis-fire { color: var(--dis-fire); }
+.k.dis-cold { background: var(--dis-cold); } .dis-tag.dis-cold { color: var(--dis-cold); }
+.items.disasters { columns: 2 22rem; column-gap: clamp(1.5rem, 3vw, 2.5rem); }
+.items.disasters li { break-inside: avoid; }
+.tile .fig .u { font-size: .55em; font-weight: 600; letter-spacing: 0; }

@@ -62,6 +62,12 @@ def _grid(top: float, lang: str, fmt: Callable) -> str:
     return "".join(f'<span style="bottom:{p}%"><em>{escape(fmt(top * p / 100, lang))}</em></span>' for p in (100, 50))
 
 
+def _grid_range(lo: float, hi: float, lang: str, fmt: Callable) -> str:
+    """Gitterlinien oben, Mitte und -- wenn die Achse nicht bei 0 beginnt -- unten mit Wert."""
+    marks = [(100, hi), (50, (lo + hi) / 2)] + ([(0, lo)] if lo else [])
+    return "".join(f'<span style="bottom:{p}%"><em>{escape(fmt(v, lang))}</em></span>' for p, v in marks)
+
+
 def _xaxis(points: list, mode: str, lang: str) -> str:
     n = len(points)
     spans = []
@@ -125,21 +131,23 @@ def columns(points: list, key: str, lang: str, *, label: str, sub_key: Optional[
 
 
 def line(points: list, key: str, lang: str, *, label: str, mode: str = "month", fmt: Callable = compact,
-         aria: str = "") -> Markup:
-    """Linie mit Flaeche (z. B. kumulierte Zahl oder Bestand ueber die Zeit)."""
+         aria: str = "", floor: float = 0) -> Markup:
+    """Linie mit Flaeche (z. B. kumulierte Zahl oder Bestand ueber die Zeit). floor: Wert am unteren Rand
+    (z. B. 300 ppm bei CO2, damit der Anstieg sichtbar bleibt; die Achse ist dann beschriftet)."""
     pts = [p for p in points if p.get(key) is not None]
     if len(pts) < 2:
         return Markup("")
-    top = nice_max(max(p[key] for p in pts))
+    top = floor + nice_max(max(p[key] for p in pts) - floor)
     n = len(pts)
     w = 10
-    coords = [(i * w + w / 2, 100 - 100 * p[key] / top) for i, p in enumerate(pts)]
+    span = (top - floor) or 1
+    coords = [(i * w + w / 2, 100 - 100 * (p[key] - floor) / span) for i, p in enumerate(pts)]
     path = "M" + " L".join(f"{x:.2f},{y:.3f}" for x, y in coords)
     area = f"{path} L{coords[-1][0]:.2f},100 L{coords[0][0]:.2f},100 Z"
     last = pts[-1]
     html = (f'<figure class="chart">'
             f'<div class="plot" role="img" aria-label="{escape(aria or label)}">'
-            f'<div class="grid" aria-hidden="true">{_grid(top, lang, fmt)}</div>'
+            f'<div class="grid" aria-hidden="true">{_grid_range(floor, top, lang, fmt)}</div>'
             f'<svg viewBox="0 0 {n * w} 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
             f'<path class="area" d="{area}"/><path class="ln" d="{path}" vector-effect="non-scaling-stroke"/></svg>'
             f'<span class="endlabel" style="bottom:{100 - coords[-1][1]:.1f}%">{escape(fmt(last[key], lang))}</span>'
@@ -169,6 +177,88 @@ def hbars(items: list, lang: str, *, key: str = "value", sub_key: Optional[str] 
         legend = (f'<p class="legend"><span class="k k-main"></span>{escape(label)}'
                   f'<span class="k k-sub"></span>{escape(sub_label)}</p>')
     return Markup(f'{legend}<ul class="hbars">{"".join(lis)}</ul>')
+
+
+def deg(v, lang: str, digits: int = 2) -> str:
+    """Temperaturabweichung mit Vorzeichen: +1,17 °C bzw. +1.17°C."""
+    if v is None:
+        return "–"
+    s = f"{v:+.{digits}f}".replace("-", "−")
+    return (s.replace(".", ",") + " °C") if lang == "de" else (s + "°C")
+
+
+def deg1(v, lang: str) -> str:
+    return deg(v, lang, 1)
+
+
+def diverging(points: list, key: str, lang: str, *, label: str, aria: str = "", fmt: Callable = deg,
+              step: float = 0.25, ref: Optional[float] = None, ref_label: str = "") -> Markup:
+    """Abweichung je Jahr als Saeulen ueber bzw. unter der Nulllinie. Farbe nach Staerke in festen Stufen
+    (step, bei Temperatur 0,25 °C), damit dieselbe Abweichung in jedem Ausschnitt gleich aussieht."""
+    pts = [p for p in points if p.get(key) is not None]
+    if not pts:
+        return Markup("")
+    # Achse in Schritten von step*2 (bei Temperatur 0,5 °C), damit kein Platz verschenkt wird
+    unit = 2 * step
+    vals = [p[key] for p in pts]
+    hi = max(0.0, math.ceil(max(vals) / unit - 1e-9) * unit)
+    if ref is not None and hi <= ref + 1e-9:
+        hi = (math.floor(ref / unit + 1e-9) + 1) * unit        # Luft ueber der Bezugslinie fuer ihre Beschriftung
+    lo = min(0.0, math.floor(min(vals) / unit + 1e-9) * unit)
+    if hi - lo < 1e-9:
+        hi = unit
+    span = hi - lo
+    zero = 100 * hi / span                  # Abstand der Nulllinie vom oberen Rand in %
+    n = len(pts)
+    w = 10
+    rects = []
+    for i, p in enumerate(pts):
+        v = p[key]
+        h = 100 * abs(v) / span
+        y = zero - h if v >= 0 else zero
+        lvl = min(4, int(abs(v) / step)) if step else 0
+        cls = f"{'w' if v >= 0 else 'c'}{lvl}"
+        tip = f"{x_label(p['x'], 'year', lang)}: {fmt(v, lang)}"
+        rects.append(f'<rect class="{cls}" x="{i * w + .5:.2f}" y="{y:.3f}" width="{w - 1}" height="{max(h, .4):.3f}">'
+                     f'<title>{escape(tip)}</title></rect>')
+    zero_label = "0 °C" if lang == "de" else "0°C"
+    marks = [(100, hi), (100 - zero, 0.0)] + ([(0, lo)] if lo < 0 else [])
+    grid = "".join(f'<span style="bottom:{b:.2f}%"><em>{escape(zero_label if v == 0 else fmt(v, lang))}</em></span>'
+                   for b, v in marks)
+    refline = ""
+    if ref is not None:
+        rb = 100 * (ref - lo) / span
+        refline = (f'<span class="ref" style="bottom:{rb:.2f}%" aria-hidden="true">'
+                   f'<em>{escape(ref_label or fmt(ref, lang))}</em></span>')
+    html = (f'<figure class="chart diverging">'
+            f'<div class="plot" role="img" aria-label="{escape(aria or label)}">'
+            f'<div class="grid" aria-hidden="true">{grid}</div>'
+            f'<svg viewBox="0 0 {n * w} 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+            f'{"".join(rects)}</svg>{refline}</div>{_xaxis(pts, "year", lang)}'
+            f'{_table(pts, [(key, label)], "year", lang, fmt)}</figure>')
+    return Markup(html)
+
+
+def decimal(v, lang: str, digits: int = 1) -> str:
+    if v is None:
+        return "–"
+    s = f"{v:,.{digits}f}"
+    return s.replace(",", "\u2009").replace(".", ",").replace("\u2009", ".") if lang == "de" else s
+
+
+def _unit(v, lang: str, unit_de: str, unit_en: str, digits: int = 1) -> str:
+    if v is None:
+        return "–"
+    d = 0 if abs(v - round(v)) < 1e-9 else digits
+    return f"{decimal(v, lang, d)} {unit_de if lang == 'de' else unit_en}"
+
+
+def ppm(v, lang: str) -> str:
+    return _unit(v, lang, "ppm", "ppm")
+
+
+def mkm2(v, lang: str) -> str:
+    return _unit(v, lang, "Mio. km²", "million km²", 2)
 
 
 IPC_PHASES = ("1", "2", "3", "4", "5")
@@ -237,5 +327,20 @@ def install(templates) -> None:
     def money(ctx, v):
         return usd(v, _l(ctx))
 
+    @pass_context
+    def chart_diverging(ctx, points, key, **kw):
+        return diverging(points, key, _l(ctx), **kw)
+
+    @pass_context
+    def fmt_deg_ctx(ctx, v, digits=2):
+        return deg(v, _l(ctx), digits)
+
+    @pass_context
+    def fmt_dec_ctx(ctx, v, digits=1):
+        return decimal(v, _l(ctx), digits)
+
+    templates.env.globals.update(chart_diverging=chart_diverging, degc=fmt_deg_ctx, dec=fmt_dec_ctx,
+                                 fmt_deg=deg, fmt_deg1=deg1, fmt_dec=decimal,
+                                 fmt_ppm=ppm, fmt_mkm2=mkm2)
     templates.env.globals.update(chart_columns=chart_columns, chart_line=chart_line, chart_hbars=chart_hbars,
                                  chart_ipc=chart_ipc, big=big, money=money, fmt_usd=usd, fmt_compact=compact)

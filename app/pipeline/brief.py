@@ -44,6 +44,13 @@ britisches Englisch>"}
 """
 
 
+CLIMATE_PROMPT = SYSTEM_PROMPT.replace(
+    "zu einem Krieg. Leserinnen", "zur Klimakrise (globale Messreihen und wetterbedingte Katastrophen). Leserinnen").replace(
+    "Zahlen der Konfliktparteien oder Behörden als deren Angaben kennzeichnen („nach Angaben des Gesundheitsministeriums in Gaza“).",
+    "Temperaturabweichungen immer mit Bezugszeitraum nennen. Einzelne Katastrophen nicht dem Klimawandel zuschreiben; "
+    "die Daten sagen nur, dass sie wetter- bzw. klimabedingt waren.")
+
+
 def week_start(today: Optional[date] = None) -> date:
     today = today or datetime.now(timezone.utc).date()
     return today - timedelta(days=today.weekday())
@@ -126,15 +133,17 @@ def parse(text: Optional[str]) -> Optional[dict]:
 
 
 def generate(db: Session, force: bool = False, today: Optional[date] = None) -> int:
+    from app import climate
     from app.models import Brief
     from app.upsert import upsert
     ws = week_start(today)
     todo = []
-    for code in conflicts.enabled_codes():
+    codes = list(conflicts.enabled_codes()) + ([climate.CODE] if climate.enabled() else [])
+    for code in codes:
         have = db.scalar(select(Brief.id).where(Brief.conflict == code, Brief.week_start == ws, Brief.lang == "de"))
         if have and not force:
             continue
-        fx = facts(db, code)
+        fx = climate.facts(db) if code == climate.CODE else facts(db, code)
         if len(fx) <= 2:
             logger.warning("Einordnung %s: keine Daten, uebersprungen", code)
             continue
@@ -143,7 +152,8 @@ def generate(db: Session, force: bool = False, today: Optional[date] = None) -> 
         logger.info("Einordnung: nichts zu tun (Woche ab %s)", ws)
         return 0
     results = submit_and_wait([
-        {"custom_id": f"brief-{code}", "max_tokens": 1500, "system": SYSTEM_PROMPT,
+        {"custom_id": f"brief-{code}", "max_tokens": 1500,
+         "system": CLIMATE_PROMPT if code == climate.CODE else SYSTEM_PROMPT,
          "messages": [{"role": "user", "content": json.dumps(fx, ensure_ascii=False, indent=1)}]}
         for code, fx in todo])
     model = get_settings().brief_model

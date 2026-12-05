@@ -16,7 +16,7 @@ TARGET="${1:-}"; shift || true
 MSG=""
 [ "${1:-}" = "--commit" ] && MSG="${2:?Commit-Nachricht fehlt}"
 [ -n "$TARGET" ] || { echo "Aufruf: $0 <oeffentlicher-klon> [--commit \"Nachricht\"]" >&2; exit 2; }
-[ -d "$TARGET/.git" ] || { echo "$TARGET ist kein Git-Klon (erst: git clone git@gitlab.com:torstenalbrecht/crisisindata.git ../crisisindata oder make public)" >&2; exit 2; }
+[ -d "$TARGET/.git" ] || { echo "$TARGET ist kein Git-Klon (erst: make public, legt den Klon aus PUBLIC_REPO an)" >&2; exit 2; }
 command -v gitleaks >/dev/null || { echo "gitleaks fehlt: brew install gitleaks" >&2; exit 2; }
 
 ROOT="$(git rev-parse --show-toplevel)"
