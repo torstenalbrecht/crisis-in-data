@@ -1,93 +1,95 @@
+**English** · [Deutsch](README.de.md)
+
 # Crisis in Data
 
-Kriege und humanitäre Krisen in Zahlen, auf Deutsch und Englisch: **Gaza/Westjordanland**, **Sudan**, **DR Kongo**,
-**Myanmar**, **Jemen** und **Ukraine**, dazu die **Klimakrise**. Je Krise gemeldete Todesopfer,
-Hunger, Vertreibung, Bedarf und Finanzierung der Hilfe, als Diagramme aus offenen Daten; für das Klima globale
-Temperatur, CO₂, Meereis und wetterbedingte Katastrophen. Dazu neue Berichte von UN und
-Hilfswerken, Vorgänge im Bundestag und eine wöchentliche, gekennzeichnete KI-Einordnung der Zahlen.
+Wars and humanitarian crises in numbers, in German and English: **Gaza/West Bank**, **Sudan**, **DR Congo**,
+**Myanmar**, **Yemen** and **Ukraine**, plus the **climate crisis**. For each crisis: reported deaths,
+hunger, displacement, needs and aid funding, as charts from open data; for the climate: global
+temperature, CO₂, sea ice and weather-related disasters. Plus new reports from the UN and
+aid organisations, proceedings in the Bundestag and a weekly, labelled AI assessment of the figures.
 
-- **Live:** <https://crisisindata.org> (englisch unter `/en/…`)
-- **Methodik** (Quellen, Verarbeitung, KI-Einsatz, Grenzen): <https://crisisindata.org/methodik>
-- **Lizenz:** [GNU AGPL-3.0](LICENSE). Wer den Code als Dienst betreibt, muss seine Änderungen ebenfalls veröffentlichen.
-- **Sicherheitslücken:** bitte vertraulich nach [SECURITY.md](SECURITY.md), nicht als Issue.
-- **Mitmachen:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Live:** <https://crisisindata.org> (English under `/en/…`)
+- **Methodology** (sources, processing, use of AI, limits): <https://crisisindata.org/methodik>
+- **Licence:** [GNU AGPL-3.0](LICENSE). Anyone running the code as a service must publish their changes too.
+- **Security issues:** please report confidentially as described in [SECURITY.md](SECURITY.md), not as an issue.
+- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
-## Quellen
+## Sources
 
-| Quelle | Inhalt | Zugang (`.env`) |
+| Source | Content | Access (`.env`) |
 |---|---|---|
-| HDX HAPI (UN OCHA) | Gewalt (ACLED, monatlich je Gebiet), IPC-Phasen, Binnenvertriebene (IOM), Geflüchtete (UNHCR), Menschen in Not (HNO), Finanzierung der UN-Aufrufe (FTS) | `HAPI_APP_IDENTIFIER` |
-| Tech for Palestine | Tägliche Opferzahlen Gazastreifen (Gesundheitsministerium) und Westjordanland (UN OCHA) | – |
-| ReliefWeb v2 | Neue Lageberichte von UN und Hilfswerken | `RELIEFWEB_APPNAME` (bei ReliefWeb beantragen) |
-| Bundestag (DIP) | Drucksachen, Anfragen, Plenarprotokolle mit Bezug zu einer der Krisen | `DIP_API_KEY` |
-| ACLED (optional) | Einzelereignisse für eine Karte, nur mit API-Zugang | `ACLED_EMAIL`, `ACLED_PASSWORD` |
-| NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC | Klima: globale Temperatur (NASA und Copernicus), CO₂ am Mauna Loa, arktisches Meereis | – |
-| ReliefWeb v2 (Katastrophen) | Klima: Fluten, Dürren, Stürme, Hitze, Waldbrände, Kälte weltweit | `RELIEFWEB_APPNAME` |
-| IDMC (optional) | Klima: Vertreibungen durch Katastrophen, letzte 180 Tage | `IDMC_CLIENT_ID` |
-| Anthropic Claude | Wöchentliche Einordnung aus den Zahlen der Seite | `ANTHROPIC_API_KEY` |
+| HDX HAPI (UN OCHA) | Violence (ACLED, monthly per area), IPC phases, internally displaced people (IOM), refugees (UNHCR), people in need (HNO), funding of UN appeals (FTS) | `HAPI_APP_IDENTIFIER` |
+| Tech for Palestine | Daily casualty figures for the Gaza Strip (Ministry of Health) and the West Bank (UN OCHA) | – |
+| ReliefWeb v2 | New situation reports from the UN and aid organisations | `RELIEFWEB_APPNAME` (apply at ReliefWeb) |
+| Bundestag (DIP) | Printed papers, questions, plenary minutes relating to one of the crises | `DIP_API_KEY` |
+| ACLED (optional) | Individual events for a map, only with API access | `ACLED_EMAIL`, `ACLED_PASSWORD` |
+| NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC | Climate: global temperature (NASA and Copernicus), CO₂ at Mauna Loa, Arctic sea ice | – |
+| ReliefWeb v2 (disasters) | Climate: floods, droughts, storms, heat, wildfires, cold worldwide | `RELIEFWEB_APPNAME` |
+| IDMC (optional) | Climate: displacement by disasters, last 180 days | `IDMC_CLIENT_ID` |
+| Anthropic Claude | Weekly assessment based on the figures on the page | `ANTHROPIC_API_KEY` |
 
-Krisen, Ländercodes, Suchbegriffe und URL stehen zentral in `app/conflicts.py`; die Farbe als CSS-Klasse in
-`app/static/site.css`, der Kartenumriss in `assets/build.mjs`. Welche angezeigt werden, regelt
-`CONFLICTS_ENABLED` in der `.env` (leer = alle). Die Klimakrise ist kein Land und steht deshalb in `app/climate.py`
-(Seite `/lage/klima`, Daten `app/collectors/climate_collector.py`); abschalten mit `CLIMATE_ENABLED=false`.
+Crises, country codes, search terms and URLs are defined centrally in `app/conflicts.py`; the colour as a CSS class in
+`app/static/site.css`, the map outline in `assets/build.mjs`. Which ones are shown is controlled by
+`CONFLICTS_ENABLED` in `.env` (empty = all). The climate crisis isn't a country and therefore lives in `app/climate.py`
+(page `/lage/klima`, data `app/collectors/climate_collector.py`); turn it off with `CLIMATE_ENABLED=false`.
 
-Dieses Repository ist die öffentliche Fassung. Sie wird aus dem privaten Arbeitsrepo erzeugt
-(`scripts/export_public.sh`); Merge Requests sind willkommen, angenommene Änderungen fließen über das Arbeitsrepo
-zurück. Nicht enthalten: Zugangsdaten und die gesammelten Daten.
+This repository is the public version. It is generated from the private working repo
+(`scripts/export_public.sh`); merge requests are welcome, accepted changes flow back via the working repo.
+Not included: credentials and the collected data.
 
-## Aufbau
+## Structure
 
 ```
-Quellen ──(täglich: scripts/run_data.py)──> PostgreSQL ──> Website (FastAPI, Diagramme serverseitig als SVG)
-                                               └──(montags: app/pipeline/brief.py, Claude)──> Einordnung DE/EN
+Sources ──(daily: scripts/run_data.py)──> PostgreSQL ──> website (FastAPI, charts rendered server-side as SVG)
+                                              └──(Mondays: app/pipeline/brief.py, Claude)──> assessment DE/EN
 ```
 
-- `app/collectors/`: HDX HAPI, Opferzahlen, ReliefWeb, DIP, ACLED. Kennzahlen landen in `humanitarian_indicators`
-  (ein Wert je Konflikt, Datensatz, Kennzahl, Gebiet und Zeitraum), Berichte und Dokumente in `posts`.
-- `app/lage_data.py` + `app/admin_points.py`: Bezirkskarte. ACLED-Zahlen je Kreis aus HDX HAPI (letzte drei Monate),
-  Kreismittelpunkte aus geoBoundaries in `app/refdata/admin/` (neu erzeugen: `python scripts/build_admin_points.py`).
-- `app/data.py`: Abfragen je Seite (Zeitreihen, Kacheln). `app/charts.py`: Säulen, Linien, Balken, IPC-Balken als
-  HTML + Inline-SVG, ohne JavaScript, mit Wertetabelle zum Aufklappen.
-- `app/pipeline/brief.py`: wöchentliche Einordnung. Claude bekommt nur die Zahlen der Seite; sie werden mit dem Text
-  gespeichert (`briefs.facts`), damit jede Aussage nachprüfbar bleibt.
-- `app/i18n.py`: Deutsch ohne Präfix, Englisch unter `/en/…`.
-- `app/health.py`: prüft, ob jede Quelle liefert, und meldet Ausfälle über ntfy, Telegram oder Signal (`app/notify.py`).
-- `assets/`: Schriften, Leaflet und Kartenumrisse aus npm, beim Docker-Build nach `app/static/vendor/`. Die Seite lädt
-  nichts von Dritten.
+- `app/collectors/`: HDX HAPI, casualty figures, ReliefWeb, DIP, ACLED. Indicators go into `humanitarian_indicators`
+  (one value per conflict, dataset, indicator, area and period), reports and documents into `posts`.
+- `app/lage_data.py` + `app/admin_points.py`: district map. ACLED figures per district from HDX HAPI (last three months),
+  district centroids from geoBoundaries in `app/refdata/admin/` (regenerate: `python scripts/build_admin_points.py`).
+- `app/data.py`: queries per page (time series, tiles). `app/charts.py`: columns, lines, bars, IPC bars as
+  HTML + inline SVG, without JavaScript, with an expandable value table.
+- `app/pipeline/brief.py`: weekly assessment. Claude only gets the figures on the page; they are stored with the text
+  (`briefs.facts`), so every statement remains verifiable.
+- `app/i18n.py`: German without a prefix, English under `/en/…`.
+- `app/health.py`: checks whether every source delivers and reports outages via ntfy, Telegram or Signal (`app/notify.py`).
+- `assets/`: fonts, Leaflet and map outlines from npm, copied to `app/static/vendor/` during the Docker build. The site loads
+  nothing from third parties.
 
-Seiten: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, jeweils auch unter `/en`.
-Daten: `/lage/<konflikt>/daten.csv` (alle Kennzahlen außer ACLED), Feed `/feed/einordnung.rss?lang=de|en&region=<slug>`.
+Pages: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, each also under `/en`.
+Data: `/lage/<conflict>/daten.csv` (all indicators except ACLED), feed `/feed/einordnung.rss?lang=de|en&region=<slug>`.
 
-## Lokal starten
+## Running locally
 
 ```bash
-cp .env.example .env            # POSTGRES_PASSWORD + DATABASE_URL, HAPI_APP_IDENTIFIER, lokal ADMIN_ALLOW_OPEN=1
+cp .env.example .env            # POSTGRES_PASSWORD + DATABASE_URL, HAPI_APP_IDENTIFIER, locally ADMIN_ALLOW_OPEN=1
 docker compose build app
 docker compose up -d db
 docker compose run --rm app alembic upgrade head
 docker compose up -d app        # http://localhost:3016
-make data                       # alle Quellen abrufen (einige Minuten)
-make brief                      # Einordnung (braucht ANTHROPIC_API_KEY)
+make data                       # fetch all sources (a few minutes)
+make brief                      # assessment (needs ANTHROPIC_API_KEY)
 ```
 
-Tests: `make test` (SQLite, ohne Docker). Die Postgres-Tests laufen mit `TEST_PG_URL` und in der CI.
+Tests: `make test` (SQLite, without Docker). The Postgres tests run with `TEST_PG_URL` and in CI.
 
-## Betrieb
+## Operation
 
 ```bash
 git clone <repo> /data/sites/crisisindata && cd /data/sites/crisisindata
 cp .env.example .env && chmod 600 .env
 docker compose build app && docker compose up -d db
 docker compose run --rm app alembic upgrade head && docker compose up -d app
-sudo ./deploy/install-timers.sh        # Jobs aus deploy/jobs.conf: data (täglich), brief (montags), health
+sudo ./deploy/install-timers.sh        # jobs from deploy/jobs.conf: data (daily), brief (Mondays), health
 ```
 
-Status: `systemctl list-timers 'cid-job-*'`, `/admin/health`. Updates: `make deploy` (sichert vor Migrationen die
-Datenbank). Backups: `deploy/backup-db.sh`. Optional: Onion-Dienst (`docker compose --profile tor up -d tor`) und
-Signal für Meldungen (`--profile signal`).
+Status: `systemctl list-timers 'cid-job-*'`, `/admin/health`. Updates: `make deploy` (backs up the database before
+migrations). Backups: `deploy/backup-db.sh`. Optional: onion service (`docker compose --profile tor up -d tor`) and
+Signal for notifications (`--profile signal`).
 
-## Rechtliches (Kurzfassung)
+## Legal (summary)
 
-- Nur veröffentlichte, zusammengefasste Daten; keine sozialen Medien, keine personenbezogenen Daten.
-- ACLED-Zahlen nach dessen Nutzungsbedingungen mit Quellenangabe; im CSV-Download nicht enthalten.
-- KI-generierte Texte sind nach Art. 50 EU AI Act gekennzeichnet.
+- Only published, aggregated data; no social media, no personal data.
+- ACLED figures according to its terms of use, with attribution; not included in the CSV download.
+- AI-generated texts are labelled in accordance with Art. 50 of the EU AI Act.
