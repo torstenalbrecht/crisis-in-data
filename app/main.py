@@ -9,6 +9,7 @@ from collections import defaultdict
 from typing import Optional
 
 from fastapi import FastAPI, Form, HTTPException, Request
+from jinja2 import pass_context as _pass_context
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -94,6 +95,15 @@ def _crises() -> list:
 
 
 templates.env.globals["crises"] = _crises
+
+
+@_pass_context
+def _country_name(ctx, iso3: str) -> str:
+    from app import places
+    return places.country_name(iso3, i18n.lang_of(ctx.get("request")))
+
+
+templates.env.globals["country_name"] = _country_name
 
 from app.seo import SITE as _SITE  # noqa: E402
 templates.env.globals["site_url"] = _SITE   # oeffentliche Adresse (SITE_URL) fuer canonical/og im Layout
@@ -435,6 +445,251 @@ def crisis_page(request: Request, slug: str):
     return templates.TemplateResponse(request, "crisis.html", d)
 
 
+# ─── Orte: Suche, Ortsseiten (app/places.py), Faktenblaetter und Berichte (app/pipeline/place_*.py) ────────
+
+@app.get("/suche", response_class=HTMLResponse)
+def search_page(request: Request, q: str = ""):
+    from app import places
+    lang = i18n.lang_of(request)
+    q = (q or "")[:80]
+    db = get_db()
+    try:
+        hits = places.search(db, q, lang, limit=40) if q.strip() else []
+        countries = places.countries(db, lang)
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "search.html", {"q": q, "hits": hits, "countries": countries})
+
+
+@app.get("/api/orte")
+def places_api(request: Request, q: str = "", lang: str = ""):
+    """Vorschlaege fuer das Suchfeld (klein, fuer die eigene Seite). Fuer Programme: /api/v1/orte."""
+    from app import places
+    lang = lang if lang in i18n.LANGS else i18n.lang_of(request)
+    db = get_db()
+    try:
+        hits = places.search(db, (q or "")[:80], lang, limit=10)
+    finally:
+        db.close()
+    return JSONResponse([{"name": p.name(lang), "context": ", ".join(x for x in (p.admin1 if p.level == 2 else "",
+                          places.country_name(p.iso3, lang) if p.level else "") if x),
+                          "level": p.level, "url": i18n.prefixed(p.path, lang)} for p in hits])
+
+
+def _place_or_404(db, rest: str):
+    from app import places
+    parts = [x for x in (rest or "").split("/") if x]
+    if not 1 <= len(parts) <= 3:
+        raise HTTPException(status_code=404)
+    p = places.resolve(db, *parts)
+    if p is None:
+        raise HTTPException(status_code=404)
+    return p
+
+
+# ── Offene Schnittstelle (nur lesend). Doku: /presse ──
+API_HEADERS = {"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900"}
+
+
+def _api_sheet(row, include_acled: bool) -> dict:
+    from app import places
+    import json as _json
+    sheet = _json.loads(row.facts)
+    return sheet if include_acled else places.without_acled(sheet)
+
+
+def _version_meta(row) -> dict:
+    return {"id": row.id, "valid_from": row.valid_from.isoformat() if row.valid_from else None,
+            "checked_at": row.checked_at.isoformat() if row.checked_at else None}
+
+
+def _place_json(db, p, row=None) -> dict:
+    from app.config import get_settings
+    from app.pipeline import place_facts, place_reports
+    row = row or place_facts.latest(db, p.key)
+    base = _SITE.rstrip("/")
+    out = {"place": {"key": p.key, "name": p.name("en"), "level": ("country", "area", "district")[p.level],
+                     "iso3": p.iso3, "url": base + p.path, "api": base + "/api/v1/ort/" + p.path[len("/ort/"):]},
+           "facts": None, "version": None, "reports": {}, "license": LICENSE_NOTE}
+    if row is not None:
+        out["facts"] = _api_sheet(row, get_settings().api_include_acled)
+        out["version"] = _version_meta(row)
+    for lang in ("de", "en"):
+        r = place_reports.report_for(db, p.key, lang)
+        if r is not None:
+            out["reports"][lang] = {"text": r.text, "created_at": r.created_at.isoformat() if r.created_at else None,
+                                    "model": r.model, "facts_version": r.facts_id,
+                                    "label": "AI-generated (Anthropic Claude) from the facts version given; "
+                                             "check figures against 'facts'."}
+    return out
+
+
+LICENSE_NOTE = ("Figures come from the sources named in each indicator, under their terms; cite them and "
+                "Crisis in Data with the version date. Reports are AI-generated. See /presse.")
+
+
+@app.get("/api/v1")
+def api_index():
+    base = _SITE.rstrip("/")
+    return JSONResponse({"name": "Crisis in Data API", "version": 1, "docs": base + "/presse",
+                         "endpoints": {"places": base + "/api/v1/orte?level=&iso3=&q=",
+                                       "place": base + "/api/v1/ort/{iso3}[/{area}[/{district}]]",
+                                       "history": base + "/api/v1/ort/{...}/verlauf",
+                                       "version": base + "/api/v1/ort/{...}/version/{id}"},
+                         "license": LICENSE_NOTE}, headers=API_HEADERS)
+
+
+@app.get("/api/v1/orte")
+def api_places(level: Optional[int] = None, iso3: str = "", q: str = ""):
+    from app import places
+    db = get_db()
+    try:
+        rows = places.search(db, q[:80], "en", limit=200) if q.strip() else places.index(db)
+        if level in (0, 1, 2):
+            rows = [p for p in rows if p.level == level]
+        if iso3:
+            rows = [p for p in rows if p.iso3 == iso3.upper()[:3]]
+        base = _SITE.rstrip("/")
+        data = [{"key": p.key, "name": p.name("en"), "name_de": p.name("de"),
+                 "level": ("country", "area", "district")[p.level], "iso3": p.iso3,
+                 "url": base + p.path, "api": base + "/api/v1/ort/" + p.path[len("/ort/"):]} for p in rows]
+    finally:
+        db.close()
+    return JSONResponse({"count": len(data), "places": data}, headers=API_HEADERS)
+
+
+@app.get("/api/v1/ort/{rest:path}/verlauf")
+def api_place_history(rest: str):
+    from app.models import PlaceFacts
+    db = get_db()
+    try:
+        p = _place_or_404(db, rest)
+        rows = db.scalars(select(PlaceFacts).where(PlaceFacts.place_key == p.key)
+                          .order_by(PlaceFacts.valid_from.desc(), PlaceFacts.id.desc())).all()
+        data = [_version_meta(r) for r in rows]
+    finally:
+        db.close()
+    return JSONResponse({"key": p.key, "versions": data}, headers=API_HEADERS)
+
+
+@app.get("/api/v1/ort/{rest:path}/version/{vid}")
+def api_place_version(rest: str, vid: int):
+    from app.models import PlaceFacts
+    db = get_db()
+    try:
+        p = _place_or_404(db, rest)
+        row = db.get(PlaceFacts, vid)
+        if row is None or row.place_key != p.key:
+            raise HTTPException(status_code=404)
+        out = _place_json(db, p, row)
+    finally:
+        db.close()
+    return JSONResponse(out, headers=API_HEADERS)
+
+
+@app.get("/api/v1/ort/{rest:path}")
+def api_place(rest: str):
+    db = get_db()
+    try:
+        out = _place_json(db, _place_or_404(db, rest))
+    finally:
+        db.close()
+    return JSONResponse(out, headers=API_HEADERS)
+
+
+def _csv_rows(sheet: dict) -> list:
+    """Faktenblatt flach: Kennzahl, Teil, Name, Zeitraum, Wert, Einheit, Quelle."""
+    rows = []
+    for key, ind in sheet.get("indicators", {}).items():
+        src = ind.get("source", "")
+        period = "/".join(x for x in (ind.get("period") or []) if x) or str(ind.get("as_of") or ind.get("year") or "")
+        if key == "violence":
+            for m in ind["monthly"]:
+                for f in ("events", "fatalities", "civilian_targeting_fatalities"):
+                    rows.append((key, f, "", m["month"], m[f], "count", src))
+        elif key == "violence_by_area":
+            for it in ind["items"]:
+                rows.append((key, "fatalities", it["name"], period, it["fatalities"], "people", src))
+        elif key == "food_security":
+            for f in ("population_analysed", "phase3_plus", "phase5"):
+                rows.append((key, f, "", period, ind[f], "people", src))
+            for ph, val in ind["phases"].items():
+                rows.append((key, f"phase{ph}", "", period, val, "people", src))
+        elif key in ("internally_displaced", "people_in_need", "refugees_abroad"):
+            rows.append((key, "people", "", period, ind["people"], "people", src))
+            for it in ind.get("sectors", []) + ind.get("by_country_of_asylum", []):
+                rows.append((key, "people", it["name"], period, it["people"], "people", src))
+        elif key == "appeal_funding":
+            for y in ind["years"]:
+                rows.append((key, "required_usd", "", y["year"], y["required_usd"], "USD", src))
+                rows.append((key, "funded_usd", "", y["year"], y["funded_usd"], "USD", src))
+        elif key == "weather_disasters":
+            for it in ind["items"]:
+                rows.append((key, it["type"], it["name"], it["date"], 1, "event", src))
+    return rows
+
+
+@app.get("/ort/{rest:path}/daten.json")
+def place_json_download(rest: str):
+    db = get_db()
+    try:
+        p = _place_or_404(db, rest)
+        out = _place_json(db, p)
+    finally:
+        db.close()
+    import json as _json
+    name = "crisisindata-" + p.path[len("/ort/"):].replace("/", "-") + ".json"
+    return Response(_json.dumps(out, ensure_ascii=False, indent=1), media_type="application/json; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"', **API_HEADERS})
+
+
+@app.get("/ort/{rest:path}/daten.csv")
+def place_csv_download(rest: str):
+    import csv as _csv
+    import io as _io
+    db = get_db()
+    try:
+        p = _place_or_404(db, rest)
+        out = _place_json(db, p)
+    finally:
+        db.close()
+    buf = _io.StringIO()
+    w = _csv.writer(buf)
+    ver = out["version"] or {}
+    w.writerow(["place", "indicator", "measure", "name", "period", "value", "unit", "source", "version_valid_from"])
+    for r in _csv_rows(out["facts"] or {}):
+        w.writerow([p.key, *r, ver.get("valid_from", "")])
+    if (out["facts"] or {}).get("omitted"):
+        w.writerow([p.key, "violence", "omitted", "", "", "", "", out["facts"]["omitted"]["violence"], ""])
+    name = "crisisindata-" + p.path[len("/ort/"):].replace("/", "-") + ".csv"
+    return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"', **API_HEADERS})
+
+
+@app.get("/ort/{rest:path}", response_class=HTMLResponse)
+def place_page(request: Request, rest: str):
+    from app import places
+    from app.pipeline import place_facts, place_reports
+    lang = i18n.lang_of(request)
+    db = get_db()
+    try:
+        p = _place_or_404(db, rest)
+        if p.level == 0 and p.crisis:
+            return RedirectResponse(i18n.prefixed("/lage/" + p.crisis.slug, lang), status_code=302)
+        d = places.page(db, p, lang)
+        try:
+            d["version"] = place_facts.latest(db, p.key)
+        except Exception:
+            db.rollback()
+            d["version"] = None
+        d["report"] = place_reports.report_for(db, p.key, lang)
+        d["report_outdated"] = bool(d["report"] and d["version"] and d["report"].facts_id != d["version"].id)
+        d["lang_name"] = places.country_name(p.iso3, lang)
+    finally:
+        db.close()
+    return templates.TemplateResponse(request, "place.html", d)
+
+
 def climate_page(request: Request):
     from app import climate
     db = get_db()
@@ -517,6 +772,11 @@ def sitemap_xml():
 
 
 METHODIK_STAND = "Dezember 2026"
+
+
+@app.get("/presse", response_class=HTMLResponse)
+def presse(request: Request):
+    return templates.TemplateResponse(request, "presse.html", {})
 
 
 @app.get("/methodik", response_class=HTMLResponse)

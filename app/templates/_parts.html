@@ -50,3 +50,17 @@
 {% macro source(text) %}
   <p class="note">{{ text }}</p>
 {% endmacro %}
+
+{% macro search_box(q='', big=False) %}
+<form class="placesearch{% if big %} big{% endif %}" action="{{ url('/suche') }}" method="get" role="search">
+  <label for="ps-q">{{ t('places.search_label') }}</label>
+  <div class="ps-row">
+    <input id="ps-q" name="q" type="search" value="{{ q }}" maxlength="80" autocomplete="off" spellcheck="false"
+           placeholder="{{ t('places.search_placeholder') }}" data-api="/api/orte?lang={{ lang() }}"
+           aria-describedby="ps-hint" aria-autocomplete="list" aria-controls="ps-list" aria-expanded="false">
+    <button type="submit">{{ t('places.search_button') }}</button>
+  </div>
+  <ul id="ps-list" class="ps-list" role="listbox" hidden></ul>
+  <p id="ps-hint" class="meta">{{ t('places.search_hint') }}</p>
+</form>
+{% endmacro %}

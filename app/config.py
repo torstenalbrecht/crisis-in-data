@@ -57,6 +57,14 @@ class Settings(BaseSettings):
     acled_password: str = ""
     acled_lookback_days: int = 14           # ACLED ergaenzt nachtraeglich -> Zeitraum neu laden
     acled_max_pages: int = 20
+    # Laender fuer HDX HAPI ausser den Krisen: "auto" = alle mit UN-Hilfsplan, "" = keine, oder "AFG,SOM,..."
+    hapi_countries: str = "auto"
+    # Berichte zu allen Orten, woechentlich per Batch (nur Orte mit geaenderten Zahlen); hoechstens so viele je Lauf
+    report_enabled: bool = True
+    report_model: str = "claude-haiku-5-5"
+    report_batch_max: int = 5000
+    # ACLED-Zahlen auch ueber API und Downloads weitergeben? Nur mit Erlaubnis von ACLED (Nutzungsbedingungen).
+    api_include_acled: bool = False
     # Klimakrise (Seite /lage/klima): globale Messreihen (NASA, NOAA, NSIDC) und Katastrophen (ReliefWeb)
     climate_enabled: bool = True
     climate_disaster_days: int = 365        # wie weit zurueck Katastrophen geladen werden

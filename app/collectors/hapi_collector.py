@@ -14,6 +14,10 @@ Datensaetze (HAPI_DATASETS, kommagetrennt):
   conflict-events      Ereignisse und Todesopfer je Monat und Gebiet (ACLED, von HDX aggregiert)
   funding              Bedarf und Finanzierung der Hilfsaufrufe (OCHA FTS)
 
+Laender (HAPI_COUNTRIES): die Krisen aus app/conflicts.py und -- mit "auto", dem Standard -- alle weiteren Laender
+mit UN-Hilfsplan (HAPI metadata/location, has_hrp=true). Diese Laender stehen unter ihrem ISO3-Code (z. B. "AFG")
+und erscheinen auf den Ortsseiten (/ort/afg). Leer = nur die Krisen; sonst eine Liste wie "AFG,SOM,HTI".
+
 Gespeichert wird je Konflikt/Datensatz/Kennzahl/Teilgebiet(admin1)/Zeitraum ein Wert (Upsert).
 Zeilen auf Kreisebene (admin2) werden verworfen, damit sich Werte nicht doppelt zaehlen -- ausser bei
 conflict-events: HDX liefert ACLED je nach Land nur auf Kreisebene, dort wird auf admin1 summiert.
@@ -175,6 +179,10 @@ DATASETS: dict[str, tuple[str, str, Callable]] = {
     "conflict-events": ("coordination-context/conflict-events", "location_code", map_conflict_events),
     "funding": ("coordination-context/funding", "location_code", map_funding),
 }
+# Rueckfall, falls HAPI die Laenderliste nicht liefert: Laender mit UN-Hilfsplan (Global Humanitarian Overview)
+FALLBACK_HRP = ("AFG", "BFA", "CAF", "CMR", "COD", "COL", "ETH", "GTM", "HND", "HTI", "MLI", "MMR", "MOZ", "NER",
+                "NGA", "PSE", "SDN", "SLV", "SOM", "SSD", "SYR", "TCD", "UKR", "VEN", "YEM")
+
 # Werte mehrerer Rohzeilen derselben Kennzahl/Gebiet/Zeitraum werden addiert (Kreise -> Gebiet)
 SUMMED = {"conflict-events"}
 
@@ -202,6 +210,32 @@ class HapiCollector:
                 break
         return out
 
+    def hrp_locations(self, client: httpx.Client) -> list:
+        """ISO3-Codes aller Laender mit UN-Hilfsplan laut HAPI; bei einem Fehler die feste Liste."""
+        url = f"{self.settings.hapi_base_url.rstrip('/')}/metadata/location"
+        try:
+            resp = client.get(url, params={"app_identifier": self.settings.hapi_app_identifier, "has_hrp": "true",
+                                           "output_format": "json", "limit": 1000})
+            resp.raise_for_status()
+            codes = sorted({str(r.get("code") or "").upper() for r in resp.json().get("data") or []} - {""})
+            if codes:
+                return codes
+            logger.warning("HAPI: leere Laenderliste -- nehme die feste Liste")
+        except Exception:
+            logger.exception("HAPI: Laenderliste nicht abrufbar -- nehme die feste Liste")
+        return list(FALLBACK_HRP)
+
+    def country_codes(self, client: httpx.Client) -> list:
+        """[(code, iso3)]: zuerst die Krisen, dann weitere Laender (HAPI_COUNTRIES) unter ihrem ISO3-Code."""
+        crises = [(c, conflicts.get(c).iso3) for c in conflicts.enabled_codes()]
+        setting = (getattr(self.settings, "hapi_countries", "") or "").strip()
+        if not setting:
+            return crises
+        extra = self.hrp_locations(client) if setting.lower() == "auto" else \
+            [x.strip().upper() for x in setting.split(",") if x.strip()]
+        covered = {iso for _, iso in crises}
+        return crises + [(iso, iso) for iso in extra if len(iso) == 3 and iso.isalpha() and iso not in covered]
+
     def rows_for(self, dataset: str, raw_rows: list, code: str) -> list:
         mapper = DATASETS[dataset][2]
         rows = {}
@@ -225,8 +259,7 @@ class HapiCollector:
         client = self._client or httpx.Client(timeout=60)
         total = 0
         try:
-            for code in conflicts.enabled_codes():
-                iso3 = conflicts.get(code).iso3
+            for code, iso3 in self.country_codes(client):
                 for dataset in self.settings.hapi_dataset_list:
                     if dataset not in DATASETS:
                         logger.warning("Unbekannter HAPI-Datensatz %r -- uebersprungen", dataset)

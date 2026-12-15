@@ -7,6 +7,9 @@ Wars and humanitarian crises in numbers, in German and English: **Gaza/West Bank
 hunger, displacement, needs and aid funding, as charts from open data; for the climate: global
 temperature, CO₂, sea ice and weather-related disasters. Plus new reports from the UN and
 aid organisations, proceedings in the Bundestag and a weekly, labelled AI assessment of the figures.
+The place search (`/suche`) also covers every other country with a UN response plan, its provinces and districts.
+Each place has a fact sheet with an as-of date (CSV/JSON; earlier versions are kept), a weekly report by Claude and an
+open, read-only API under `/api/v1` (docs: `/presse`).
 
 - **Live:** <https://crisisindata.org> (English under `/en/…`)
 - **Methodology** (sources, processing, use of AI, limits): <https://crisisindata.org/methodik>
@@ -32,10 +35,6 @@ Crises, country codes, search terms and URLs are defined centrally in `app/confl
 `app/static/site.css`, the map outline in `assets/build.mjs`. Which ones are shown is controlled by
 `CONFLICTS_ENABLED` in `.env` (empty = all). The climate crisis isn't a country and therefore lives in `app/climate.py`
 (page `/lage/klima`, data `app/collectors/climate_collector.py`); turn it off with `CLIMATE_ENABLED=false`.
-
-This repository is the public version. It is generated from the private working repo
-(`scripts/export_public.sh`); merge requests are welcome, accepted changes flow back via the working repo.
-Not included: credentials and the collected data.
 
 ## Structure
 

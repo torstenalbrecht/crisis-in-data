@@ -5,7 +5,7 @@ Keine Web-Abhaengigkeiten; jede Funktion liefert einfache dicts/listen.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
@@ -15,18 +15,25 @@ from sqlalchemy.orm import Session
 from app import conflicts
 
 PV, CIV = "political_violence", "civilian_targeting"
+_R = namedtuple("_R", "indicator admin1 value period_start")
 
 
 def _today() -> date:
     return datetime.now(timezone.utc).date()
 
 
-def _rows(db: Session, code: str, dataset: str, like: Optional[str] = None) -> list:
+def _rows(db: Session, code: str, dataset: str, like: Optional[str] = None, admin1: Optional[str] = None,
+          admin1_prefix: Optional[str] = None) -> list:
+    """admin1: nur dieses Teilgebiet (Ortsseiten); admin1_prefix: alle Kreise eines Gebiets ("Provinz|")."""
     from app.models import HumanitarianIndicator as H
     stmt = select(H.indicator, H.admin1, H.value, H.period_start, H.period_end, H.source, H.collected_at).where(
         H.conflict == code, H.dataset == dataset, H.value.is_not(None))
     if like:
         stmt = stmt.where(H.indicator.like(like))
+    if admin1 is not None:
+        stmt = stmt.where(H.admin1 == admin1)
+    if admin1_prefix is not None:
+        stmt = stmt.where(H.admin1.startswith(admin1_prefix, autoescape=True))
     return db.execute(stmt).all()
 
 
@@ -41,11 +48,12 @@ def _add_months(d: date, n: int) -> date:
 
 # ── Gewalt (ACLED, von HDX monatlich aggregiert) ───────────────────────────────────────────────
 
-def violence_monthly(db: Session, code: str, months: int = 24) -> list:
+def violence_monthly(db: Session, code: str, months: int = 24, admin1: Optional[str] = None,
+                     dataset: str = "conflict-events") -> list:
     """Je Monat: Ereignisse und Todesopfer politischer Gewalt, davon gezielt gegen Zivilisten.
     Aelteste zuerst, bis zum juengsten Monat mit Daten; fehlende Monate dazwischen mit 0."""
     acc: dict = defaultdict(lambda: {"events": 0.0, "fatalities": 0.0, "civ_events": 0.0, "civ_fatalities": 0.0})
-    for ind, _adm, val, start, *_ in _rows(db, code, "conflict-events"):
+    for ind, _adm, val, start, *_ in _rows(db, code, dataset, admin1=admin1):
         if not start:
             continue
         kind, _, etype = ind.partition(" · ")
@@ -65,9 +73,14 @@ def violence_monthly(db: Session, code: str, months: int = 24) -> list:
     return out
 
 
-def violence_regions(db: Session, code: str, months: int = 3, limit: int = 12) -> dict:
-    """Todesopfer und Ereignisse je Gebiet (admin1) in den letzten `months` Monaten mit Daten."""
-    rows = [r for r in _rows(db, code, "conflict-events") if r.period_start]
+def violence_regions(db: Session, code: str, months: int = 3, limit: int = 12, admin1: Optional[str] = None) -> dict:
+    """Todesopfer und Ereignisse je Gebiet (admin1) in den letzten `months` Monaten mit Daten. Mit admin1: je Kreis
+    innerhalb dieses Gebiets (aus den Kreiswerten der letzten 13 Monate)."""
+    if admin1:
+        rows = [_R(r.indicator, r.admin1.split("|", 1)[1], r.value, r.period_start)
+                for r in _rows(db, code, "conflict-events-adm2", admin1_prefix=f"{admin1}|") if r.period_start]
+    else:
+        rows = [r for r in _rows(db, code, "conflict-events") if r.period_start]
     if not rows:
         return {"items": [], "since": None, "until": None}
     last = max(_month(r.period_start) for r in rows)
@@ -119,10 +132,10 @@ def _national(rows: list) -> list:
     return nat or rows
 
 
-def ipc(db: Session, code: str) -> Optional[dict]:
+def ipc(db: Session, code: str, admin1: Optional[str] = None) -> Optional[dict]:
     """Juengste aktuelle IPC-Analyse: Menschen je Phase (landesweit oder ueber Gebiete summiert),
-    dazu die juengste Projektion und der Verlauf von Phase 3+ ueber alle Analysen."""
-    rows = _rows(db, code, "food-security")
+    dazu die juengste Projektion und der Verlauf von Phase 3+ ueber alle Analysen. Mit admin1: nur dieses Gebiet."""
+    rows = _rows(db, code, "food-security", admin1=admin1)
     if not rows:
         return None
 
@@ -160,12 +173,12 @@ def ipc(db: Session, code: str) -> Optional[dict]:
 
 # ── Vertreibung ───────────────────────────────────────────────────────────────────────────────
 
-def idps(db: Session, code: str, points: int = 36) -> dict:
+def idps(db: Session, code: str, points: int = 36, admin1: Optional[str] = None) -> dict:
     """Binnenvertriebene je Erhebungszeitpunkt. Mehrere Erhebungsarten im selben Zeitraum werden nicht
     addiert: es zaehlt die groesste Reihe (je Reihe ueber Gebiete summiert)."""
     per: dict = defaultdict(lambda: defaultdict(float))
     src = ""
-    for ind, adm, val, start, _e, source, _c in _rows(db, code, "idps"):
+    for ind, adm, val, start, _e, source, _c in _rows(db, code, "idps", admin1=admin1):
         if start:
             per[start][ind] += val
             src = source
@@ -195,9 +208,9 @@ def refugees(db: Session, code: str, limit: int = 10) -> dict:
 
 # ── Bedarf und Finanzierung ───────────────────────────────────────────────────────────────────
 
-def needs(db: Session, code: str, limit: int = 8) -> dict:
+def needs(db: Session, code: str, limit: int = 8, admin1: Optional[str] = None) -> dict:
     """Menschen in Not: juengste Erhebung, sektoruebergreifend (groesster Wert) und je Sektor."""
-    rows = [r for r in _rows(db, code, "humanitarian-needs", "Menschen in Not%") if r.period_start]
+    rows = [r for r in _rows(db, code, "humanitarian-needs", "Menschen in Not%", admin1=admin1) if r.period_start]
     if not rows:
         return {"total": None, "sectors": [], "as_of": None, "source": ""}
     latest = max(r.period_start for r in rows)

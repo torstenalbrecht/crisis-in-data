@@ -10,7 +10,7 @@
 """
 import hashlib
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from sqlalchemy import Boolean, Date, DateTime, Index, Integer, String, Text, UniqueConstraint
@@ -174,3 +174,40 @@ class Disaster(Base):
     longitude: Mapped[Optional[float]] = mapped_column(nullable=True)
     url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class PlaceReport(Base):
+    """Bericht zu einem Ort (/ort/...): KI-Text aus dem Faktenblatt des Ortes, je Sprache.
+
+    place_key = "ISO3[/Gebiet[/Kreis]]". Entsteht woechentlich per Batch (app/pipeline/place_reports.py), und nur,
+    wenn sich das Faktenblatt seit dem letzten Bericht geaendert hat.
+    """
+    __tablename__ = "place_reports"
+    __table_args__ = (Index("ix_place_reports_key_lang_created", "place_key", "lang", "created_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    place_key: Mapped[str] = mapped_column(String(600))
+    lang: Mapped[str] = mapped_column(String(2))
+    text: Mapped[str] = mapped_column(Text)
+    facts: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    model: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    facts_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)    # place_facts.id, aus dem er entstand
+
+
+class PlaceFacts(Base):
+    """Faktenblatt eines Ortes: alle Zahlen der Ortsseite mit Quelle und Zeitraum, als JSON.
+
+    Eine neue Zeile entsteht nur, wenn sich die Zahlen geaendert haben (gleicher hash = gleiche Zahlen);
+    valid_from ist dann der "Stand". checked_at haelt fest, wann der Datenlauf das Blatt zuletzt bestaetigt hat.
+    So bleibt jede fruehere Fassung abrufbar (/api/v1/ort/.../verlauf).
+    """
+    __tablename__ = "place_facts"
+    __table_args__ = (Index("ix_place_facts_key_valid", "place_key", "valid_from"),)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    place_key: Mapped[str] = mapped_column(String(600))
+    level: Mapped[int] = mapped_column(Integer)
+    iso3: Mapped[str] = mapped_column(String(3))
+    facts: Mapped[str] = mapped_column(Text)
+    hash: Mapped[str] = mapped_column(String(64))
+    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

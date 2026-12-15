@@ -21,7 +21,7 @@ LANG_PREFIXES = ("", "/en")   # Deutsch ohne Praefix, Englisch unter /en
 
 # Oeffentliche Bereichsseiten. Zweiter Wert: Name der lastmod-Quelle (siehe collect_entries).
 STATIC_PAGES = [
-    ("/", "data"), ("/methodik", None), ("/kontakt", None), ("/impressum", None), ("/datenschutz", None),
+    ("/", "data"), ("/methodik", None), ("/presse", None), ("/kontakt", None), ("/impressum", None), ("/datenschutz", None),
 ]
 
 
@@ -74,7 +74,14 @@ def collect_entries(db: Session) -> list:
     from app.models import HumanitarianIndicator
     lastmods = {"data": _as_date(_safe(db, lambda: db.scalar(select(func.max(HumanitarianIndicator.collected_at)))))}
     entries = []
+    pages = STATIC_PAGES + crisis_pages() + [("/suche", None)] + (_safe(db, lambda: place_pages(db)) or [])
     for prefix in LANG_PREFIXES:
         entries += [Entry((prefix + path).rstrip("/") or "/", lastmods.get(src) if src else None)
-                    for path, src in STATIC_PAGES + crisis_pages()]
+                    for path, src in pages]
     return entries
+
+
+def place_pages(db: Session) -> list:
+    """Ortsseiten fuer Laender (ohne die mit Krisenseite) und Gebiete; Kreise nicht, die waeren zu viele."""
+    from app import places
+    return [(p.path, "data") for p in places.index(db) if p.level == 1 or (p.level == 0 and not p.crisis)]

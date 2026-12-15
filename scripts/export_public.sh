@@ -6,7 +6,8 @@
 # Ablauf:
 #   1. Nimmt den committeten Stand (git archive HEAD) -- nie ungesicherte oder ignorierte Dateien.
 #   2. Entfernt alles, was in .public-exclude steht (Kanallisten, Betriebsnotizen, Sessions ...).
-#   3. Legt die Dateien aus public/ darueber (README, Beispiel-Seeds).
+#   3. Legt die Dateien aus public/ darueber, falls es den Ordner gibt (Ersatzdateien nur fuer die oeffentliche
+#      Fassung). Derzeit gibt es keine: beide Repos haben dieselben READMEs (README.md, README.de.md).
 #   4. Sucht mit gitleaks nach Geheimnissen und bricht bei einem Fund ab.
 #   5. Spiegelt das Ergebnis in den oeffentlichen Klon (alles ausser .git wird ersetzt) und committet dort
 #      nur mit --commit. Gepusht wird nie automatisch.
@@ -20,6 +21,12 @@ MSG=""
 command -v gitleaks >/dev/null || { echo "gitleaks fehlt: brew install gitleaks" >&2; exit 2; }
 
 ROOT="$(git rev-parse --show-toplevel)"
+TARGET="$(cd "$TARGET" && pwd -P)"
+# Sicherheitsnetz: Der Export ersetzt im Ziel alles ausser .git. Nie ins private Repo selbst spiegeln.
+[ "$TARGET" != "$(cd "$ROOT" && pwd -P)" ] || { echo "ABBRUCH: $TARGET ist das private Repo selbst." >&2; exit 2; }
+case "$(git -C "$TARGET" remote get-url origin 2>/dev/null)" in
+  *-private.git|*-private) echo "ABBRUCH: $TARGET zeigt auf ein privates Repo ($(git -C "$TARGET" remote get-url origin))." >&2; exit 2;;
+esac
 cd "$ROOT"
 [ -z "$(git status --porcelain)" ] || echo "HINWEIS: ungespeicherte Aenderungen werden NICHT exportiert (nur HEAD)."
 
@@ -39,7 +46,7 @@ done < .public-exclude
 rm -rf "$STAGE/public" "$STAGE/.public-exclude"
 
 # 3. Oeffentliche Ersatzdateien
-[ -d public ] && cp -R public/. "$STAGE/"
+if [ -d public ]; then cp -R public/. "$STAGE/"; fi
 
 # Sicherheitsnetz: diese Dateiarten haben in einem oeffentlichen Repo nie etwas verloren
 bad="$(cd "$STAGE" && find . \( -name '*.session' -o -name '*.session-journal' -o -name '.env' -o -name '*.pem' \

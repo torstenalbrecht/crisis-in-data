@@ -41,6 +41,7 @@
     {% for cr in crises() %}{% set p = '/lage/' ~ cr.slug %}
     <a class="crisis {{ cr.slug }}" href="{{ url(p) }}" {% if path == p %}aria-current="page"{% endif %}>{{ cr.text('label', lang()) }}</a>
     {% endfor %}
+    <a href="{{ url('/suche') }}" {% if path == '/suche' or path.startswith('/ort/') %}aria-current="page"{% endif %}>{{ t('nav.places') }}</a>
     <a href="{{ url('/methodik') }}" {% if path == '/methodik' %}aria-current="page"{% endif %}>{{ t('nav.methodology') }}</a>
     {% set other = 'en' if lang() == 'de' else 'de' %}
     <a class="lang" href="{{ alt_url(other) }}" hreflang="{{ other }}" lang="{{ other }}" title="{{ t('lang.switch_label') }}">{{ t('lang.switch') }}</a>
@@ -71,6 +72,7 @@
       <nav aria-label="Footer">
         <a href="{{ url('/kontakt') }}">{{ t('nav.contact') }}</a>
         {% if leaks().on %}<a href="{{ url('/hinweis') }}">{{ t('nav.tip') }}</a>{% endif %}
+        <a href="{{ url('/presse') }}">{{ t('nav.press') }}</a>
         <a href="{{ url('/methodik') }}">{{ t('nav.methodology') }}</a>
         <a href="{{ url('/impressum') }}">{{ t('nav.imprint') }}</a>
         <a href="{{ url('/datenschutz') }}">{{ t('nav.privacy') }}</a>

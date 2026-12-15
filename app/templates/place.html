@@ -1,0 +1,156 @@
+{% extends "site.html" %}
+{% import "_parts.html" as parts with context %}
+{% set p = place %}
+{% block title %}{{ p.full_name(lang()) }}: {{ t('places.page_title') }} | {{ t('site.name') }}{% endblock %}
+{% block description %}{{ t('places.page_desc', name=p.full_name(lang())) }}{% endblock %}
+{% block content %}
+<div class="detail place{% if p.crisis %} {{ p.crisis.slug }}{% endif %}">
+<header class="pagehead">
+  <p class="crumbs">
+    <a href="{{ url('/suche') }}">{{ t('places.title') }}</a>
+    {% if p.level >= 1 %} › {% if p.crisis %}<a href="{{ url('/lage/' ~ p.crisis.slug) }}">{{ lang_name }}</a>{% else %}<a href="{{ url('/ort/' ~ p.iso3.lower()) }}">{{ lang_name }}</a>{% endif %}{% endif %}
+    {% if p.level == 2 and parent %} › <a href="{{ url(parent.path) }}">{{ parent.admin1 }}</a>{% endif %}
+  </p>
+  <div class="conflict-head">
+    <h1>{{ p.name(lang()) }}</h1>
+    <p class="lede">{{ t('places.level' ~ p.level) }}{% if p.level %} · {% if p.level == 2 %}{{ p.admin1 }}, {% endif %}{{ lang_name }}{% endif %}{% if p.crisis %} · <a href="{{ url('/lage/' ~ p.crisis.slug) }}">{{ t('places.crisis_link', name=p.crisis.text('title', lang())) }}</a>{% endif %}</p>
+  </div>
+</header>
+
+{{ parts.tiles(tiles) }}
+
+<section class="section brief-box" id="bericht" aria-labelledby="bericht-h">
+  <h2 id="bericht-h">{{ t('places.report_title') }}</h2>
+  {% if report %}
+    <div class="prose brief">{{ report.text | markdown }}</div>
+    <p class="meta">{{ t('places.report_made', date=date_short(report.created_at)) }}{% if report_outdated %} {{ t('places.report_outdated') }}{% endif %}</p>
+    {{ parts.ai_note() }}
+  {% elif has_data %}
+    <p class="meta">{{ t('places.report_pending') }}</p>
+  {% else %}
+    <p class="meta">{{ t('places.no_data') }}</p>
+  {% endif %}
+</section>
+
+{% if violence %}
+<section class="section" id="gewalt" aria-labelledby="gewalt-h">
+  <h2 id="gewalt-h">{{ t('sec.violence') }}</h2>
+  <div class="pair">
+    <div>
+      <h3 class="chart-title">{{ t('violence.chart') }}</h3>
+      {{ chart_columns(violence, 'fatalities', label=t('violence.fatalities'), sub_key='civ_fatalities', sub_label=t('violence.civ'), aria=t('violence.chart')) }}
+    </div>
+    <div>
+      {% if regions['items'] %}
+      <h3 class="chart-title">{{ t('places.regions_' ~ ('districts' if p.level == 1 else 'areas'), since=month(regions.since), until=month(regions.until)) }}</h3>
+      {{ chart_hbars(regions['items'], key='fatalities', sub_key='civ_fatalities', label=t('violence.fatalities'), sub_label=t('violence.civ')) }}
+      {% endif %}
+    </div>
+  </div>
+  {{ parts.source(t('violence.note') ~ (' ' ~ t('places.adm2_note') if p.level == 2 else '')) }}
+</section>
+{% endif %}
+
+{% if food %}
+<section class="section" id="hunger" aria-labelledby="hunger-h">
+  <h2 id="hunger-h">{{ t('sec.food') }}</h2>
+  {% set cur = food.current %}
+  <h3 class="chart-title">{{ t('food.current', start=month(cur.period_start), end=month(cur.period_end) if cur.period_end else '…') }}</h3>
+  {{ chart_ipc(cur.phases) }}
+  {% if food.trend | length > 2 %}
+    <h3 class="chart-title" style="margin-top:1.5rem">{{ t('food.trend') }}</h3>
+    {{ chart_columns(food.trend, 'p3plus', label=t('food.p3'), sub_key='p5', sub_label=t('ipc.5'), aria=t('food.trend')) }}
+  {% endif %}
+  {{ parts.source(t('food.note') ~ ' ' ~ cur.source ~ '.') }}
+</section>
+{% endif %}
+
+{% if displacement.series or refugees['items'] %}
+<section class="section" id="vertreibung" aria-labelledby="vert-h">
+  <h2 id="vert-h">{{ t('sec.displacement') }}</h2>
+  <div class="pair">
+    <div>
+      {% if displacement.series | length > 1 %}
+        <h3 class="chart-title">{{ t('disp.idps') }}</h3>
+        {{ chart_line(displacement.series, 'value', label=t('disp.people'), aria=t('disp.idps')) }}
+      {% elif displacement.latest %}
+        <h3 class="chart-title">{{ t('tile.idps') }}</h3>
+        <p class="fig big">{{ big(displacement.latest.value) }}</p>
+      {% endif %}
+    </div>
+    <div>
+      {% if refugees['items'] %}
+        <h3 class="chart-title">{{ t('disp.refugees', date=refugees.as_of.year) }}</h3>
+        {{ chart_hbars(refugees['items'], label=t('disp.people')) }}
+        <p class="meta">{{ t('disp.refugees_total', n=big(refugees.total), others=big(refugees.others)) }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {{ parts.source(t('disp.note')) }}
+</section>
+{% endif %}
+
+{% if needs.total or funding %}
+<section class="section" id="bedarf" aria-labelledby="bedarf-h">
+  <h2 id="bedarf-h">{{ t('sec.needs') }}</h2>
+  {% if needs.total %}<p class="statline">{{ t('needs.total', n=('<span class="fig">' ~ big(needs.total) ~ '</span>') | safe, year=needs.as_of.year) }}</p>{% endif %}
+  <div class="pair">
+    <div>
+      {% if funding %}
+        <h3 class="chart-title">{{ t('fund.chart') }}</h3>
+        {{ chart_columns(funding, 'required', label=t('fund.required'), sub_key='funded', sub_label=t('fund.funded'), mode='year', fmt=fmt_usd, back=True, aria=t('fund.chart'), table=False) }}
+        <table class="data compact">
+          <thead><tr><th scope="col"></th><th scope="col" class="n">{{ t('fund.required') }}</th><th scope="col" class="n">{{ t('fund.funded') }}</th><th scope="col" class="n">{{ t('fund.pct') }}</th></tr></thead>
+          <tbody>{% for f in funding | reverse %}<tr><th scope="row">{{ f.year }}</th><td class="n">{{ money(f.required) }}</td><td class="n">{{ money(f.funded) }}</td><td class="n">{% if f.pct is not none %}{{ f.pct }}{{ ' %' if lang() == 'de' else '%' }}{% else %}–{% endif %}</td></tr>{% endfor %}</tbody>
+        </table>
+      {% endif %}
+    </div>
+    <div>
+      {% if needs.sectors %}
+        <h3 class="chart-title">{{ t('needs.sectors') }}</h3>
+        {{ chart_hbars(needs.sectors, label=t('disp.people')) }}
+        <p class="meta">{{ needs.source }}</p>
+      {% endif %}
+    </div>
+  </div>
+  {{ parts.source(t('fund.note')) }}
+</section>
+{% endif %}
+
+{% if disasters['items'] %}
+<section class="section" id="katastrophen" aria-labelledby="dis-h">
+  <h2 id="dis-h">{{ t('places.disasters') }}</h2>
+  <ul class="items disasters">
+    {% for d in disasters['items'] %}
+    <li><a class="t" href="{{ (d.url or '#') | safe_href }}" rel="noopener noreferrer nofollow">{{ d.name }}</a>
+      <span class="meta"><span class="dis-tag dis-{{ d.category }}">{{ t('dis.' ~ d.category) }}</span> {{ date_short(d.date) }}</span></li>
+    {% endfor %}
+  </ul>
+  {{ parts.source(t('places.disasters_note')) }}
+</section>
+{% endif %}
+
+{% if children %}
+<section class="section" id="teilgebiete" aria-labelledby="kids-h">
+  <h2 id="kids-h">{{ t('places.children' ~ p.level) }}</h2>
+  <ul class="countrylist">
+    {% for k in children %}<li><a href="{{ url(k.path) }}">{{ k.name(lang()) }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="section" id="daten" aria-labelledby="daten-h">
+  <h2 id="daten-h">{{ t('sec.data') }}</h2>
+  {% if version %}
+  <p class="statline">{{ t('places.version', date=date_short(version.valid_from), checked=date_short(version.checked_at)) }}</p>
+  <p><a class="btn ghost" href="{{ url(p.path ~ '/daten.csv') }}" download>{{ t('places.csv') }}</a>
+     <a class="btn ghost" href="{{ url(p.path ~ '/daten.json') }}" download>{{ t('places.json') }}</a></p>
+  <p class="meta">{{ t('places.data_note', api='/api/v1/ort/' ~ p.path[5:]) }} <a href="{{ url('/presse') }}">{{ t('places.press_link') }}</a></p>
+  {% else %}
+  <p class="meta">{{ t('places.version_none') }}</p>
+  {% endif %}
+  <p><a href="https://reliefweb.int/country/{{ p.iso3.lower() }}" rel="noopener noreferrer">{{ t('places.reliefweb', name=lang_name) }}</a></p>
+</section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/search.js?v={{ static_v }}" defer></script>{% endblock %}

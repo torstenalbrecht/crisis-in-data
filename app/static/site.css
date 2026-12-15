@@ -355,3 +355,25 @@ details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4re
 .items.disasters { columns: 2 22rem; column-gap: clamp(1.5rem, 3vw, 2.5rem); }
 .items.disasters li { break-inside: avoid; }
 .tile .fig .u { font-size: .55em; font-weight: 600; letter-spacing: 0; }
+
+/* ── Orte: Suche und Ortsseiten ── */
+.placesearch { position: relative; max-width: 36rem; margin: 0 0 1rem; font-family: var(--sans); }
+.placesearch label { display: block; font-weight: 650; font-stretch: 90%; margin-bottom: .35rem; }
+.placesearch .ps-row { display: flex; gap: .5rem; }
+.placesearch input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: .55rem .7rem; border: 1px solid var(--muted);
+  border-radius: 2px; background: var(--paper); color: var(--ink); }
+.placesearch input:focus-visible, .placesearch button:focus-visible, .ps-list a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.placesearch button { font: inherit; font-family: var(--sans); font-weight: 650; font-stretch: 90%; padding: .55rem 1rem; border: 1px solid var(--ink);
+  background: var(--ink); color: var(--paper); border-radius: 2px; cursor: pointer; }
+.placesearch.big input { font-size: 1.2rem; padding: .7rem .85rem; }
+.placesearch .meta { margin: .4rem 0 0; }
+.ps-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% - 1.6rem); list-style: none; margin: 0; padding: .25rem 0;
+  background: var(--paper); border: 1px solid var(--muted); box-shadow: 0 6px 18px rgba(0, 0, 0, .12); max-height: 22rem; overflow-y: auto; }
+.ps-list a { display: block; padding: .45rem .7rem; text-decoration: none; color: var(--ink); font-weight: 600; }
+.ps-list a .meta { font-weight: 400; display: inline; }
+.ps-list a:hover, .ps-list a[aria-selected="true"] { background: var(--raise); }
+.home-search { margin: 0 0 2.5rem; }
+.countrylist { list-style: none; padding: 0; margin: 0; columns: 3 13rem; column-gap: 2rem; font-family: var(--sans); }
+.countrylist li { break-inside: avoid; padding: .3rem 0; }
+.crisis-tag { font-size: .8rem; font-weight: 650; color: var(--c); }
+.btn + .btn { margin-left: .5rem; }

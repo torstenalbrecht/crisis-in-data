@@ -1,9 +1,9 @@
-.PHONY: help build up down restart logs ps migrate shell data brief health deploy test secrets public public-push assets images
+.PHONY: help build up down restart logs ps migrate shell data brief reports health deploy test secrets public public-push assets images
 
 COMPOSE := docker compose
 # Oeffentliches Repo (bereinigte Fassung) und wo sein Klon neben diesem Repo liegt
-PUBLIC_REPO ?= git@gitlab.com:aktivismus/crisis-in-data.git
-PUBLIC ?= ../crisis-in-data-public
+PUBLIC_REPO ?= git@gitlab.com:powertothepeople/crisis-in-data.git
+PUBLIC ?= ../crisis-in-data
 
 help:
 	@echo "Lokal:"
@@ -17,6 +17,7 @@ help:
 	@echo "Daten:"
 	@echo "  make data       Alle Quellen abrufen (HAPI, Opferzahlen, ReliefWeb, Bundestag)"
 	@echo "  make brief      Woechentliche Einordnung schreiben (Claude)"
+	@echo "  make reports    Berichte zu allen Orten mit geaenderten Zahlen schreiben (Claude, Batch)"
 	@echo "  make health     Pruefen, ob alle Quellen liefern"
 	@echo ""
 	@echo "  make deploy [REF=branch-oder-tag]   auf den Server ausrollen"
@@ -55,6 +56,9 @@ data:
 
 brief:
 	$(COMPOSE) run --rm app python -m app.pipeline.brief $(if $(FORCE),--force)
+
+reports:
+	$(COMPOSE) run --rm app python -m app.pipeline.place_reports $(if $(LIMIT),--limit $(LIMIT))
 
 health:
 	$(COMPOSE) run --rm app python -m app.health --no-notify

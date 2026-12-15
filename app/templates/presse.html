@@ -1,0 +1,134 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% set base = site_url.rstrip('/') %}
+{% block title %}{% if en %}For journalists{% else %}Für Journalist:innen{% endif %} | {{ t('site.name') }}{% endblock %}
+{% block description %}{% if en %}How to use Crisis in Data in reporting: fact sheets with dates, citing, licences of the sources and the open API.{% else %}Wie sich Crisis in Data für die Berichterstattung nutzen lässt: Faktenblätter mit Stand, Zitieren, Lizenzen der Quellen und die offene Schnittstelle.{% endif %}{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <h1>{% if en %}For journalists{% else %}Für Journalist:innen{% endif %}</h1>
+  <p class="lede">{% if en %}Every country, area and district with figures has a fact sheet: each figure with its source, period and the date it was last updated. You can download it, cite it and query it from your own tools.{% else %}Jedes Land, jedes Gebiet und jeder Kreis mit Zahlen hat ein Faktenblatt: jede Zahl mit Quelle, Zeitraum und dem Datum, an dem sie zuletzt aktualisiert wurde. Es lässt sich herunterladen, zitieren und aus eigenen Werkzeugen abfragen.{% endif %}</p>
+</header>
+
+<div class="toc-layout">
+<nav aria-label="{% if en %}Contents{% else %}Inhalt{% endif %}" class="toc">
+  <ul class="items">
+    <li><a href="#faktenblatt">{% if en %}Fact sheets{% else %}Faktenblätter{% endif %}</a></li>
+    <li><a href="#zitieren">{% if en %}Citing{% else %}Zitieren{% endif %}</a></li>
+    <li><a href="#lizenzen">{% if en %}Licences{% else %}Lizenzen{% endif %}</a></li>
+    <li><a href="#api">{% if en %}API{% else %}Schnittstelle{% endif %}</a></li>
+    <li><a href="#berichte">{% if en %}AI reports{% else %}KI-Berichte{% endif %}</a></li>
+    <li><a href="#grenzen">{% if en %}Limits{% else %}Grenzen{% endif %}</a></li>
+  </ul>
+</nav>
+
+<div class="prose">
+{% if en %}
+  <section id="faktenblatt">
+    <h2>Fact sheets</h2>
+    <p>Find a place via <a href="{{ url('/suche') }}">Places</a>. At the bottom of each place page you can download its figures as CSV or the full fact sheet as JSON.</p>
+    <p>The fact sheet is rebuilt after every daily data run. A new <strong>version</strong> is created only when a figure has changed; its date is the “as of” date. “Last checked” shows when the data run last confirmed the figures. Older versions remain available, so a figure you quoted can always be traced back.</p>
+  </section>
+  <section id="zitieren">
+    <h2>Citing</h2>
+    <p>Name the original source first and Crisis in Data as the place where you found it, with the as-of date:</p>
+    <blockquote>Source: IPC via HDX HAPI, compiled by Crisis in Data (crisisindata.org), figures as of 14 December 2026.</blockquote>
+    <p>For a figure you want to be able to prove later, add the link to the fact sheet version (API, <code>…/version/&lt;id&gt;</code>).</p>
+  </section>
+  <section id="lizenzen">
+    <h2>Licences of the sources</h2>
+    <p>We pass on figures under the terms of their sources. Please check them before publishing data sets:</p>
+    <ul>
+      <li><strong>HDX HAPI</strong> (UN OCHA) with IPC, IOM DTM, UNHCR, OCHA HNO and FTS: licence per data set, given on <a href="https://data.humdata.org/hapi" rel="noopener noreferrer">HDX</a>.</li>
+      <li><strong>ACLED</strong> (violence): shown on the website with attribution. ACLED restricts redistribution, so the API and downloads leave these figures out unless ACLED has allowed it. Get them from <a href="https://data.humdata.org/hapi" rel="noopener noreferrer">HDX</a> or <a href="https://acleddata.com/" rel="noopener noreferrer">ACLED</a>.</li>
+      <li><strong>ReliefWeb</strong> (UN OCHA): disaster entries with links to ReliefWeb.</li>
+      <li><strong>Climate</strong>: NASA GISTEMP, Copernicus Climate Change Service (ERA5), NOAA GML and NSIDC, each under its own terms; Copernicus asks for a reference to the Copernicus Climate Change Service.</li>
+      <li><strong>Gaza casualties</strong>: Ministry of Health in Gaza and UN OCHA, compiled by Tech for Palestine.</li>
+    </ul>
+    <p>Our own texts, charts and the fact sheets as a compilation may be used with attribution (“Crisis in Data, crisisindata.org”).</p>
+  </section>
+  <section id="api">
+    <h2>API</h2>
+    <p>Open, read-only, no key needed, JSON. Limit: 60 requests per minute per address.</p>
+    <table class="data compact">
+      <thead><tr><th scope="col">Endpoint</th><th scope="col">Returns</th></tr></thead>
+      <tbody>
+        <tr><td><code>/api/v1</code></td><td>Overview of the endpoints</td></tr>
+        <tr><td><code>/api/v1/orte?level=0|1|2&amp;iso3=SDN&amp;q=darfur</code></td><td>Places (country, area, district) with links</td></tr>
+        <tr><td><code>/api/v1/ort/sdn/north-darfur</code></td><td>Latest fact sheet, its version and the reports (German and English)</td></tr>
+        <tr><td><code>/api/v1/ort/…/verlauf</code></td><td>All versions of a fact sheet with their dates</td></tr>
+        <tr><td><code>/api/v1/ort/…/version/&lt;id&gt;</code></td><td>A specific version</td></tr>
+      </tbody>
+    </table>
+    <pre><code>curl {{ base }}/api/v1/orte?iso3=AFG&amp;level=1</code></pre>
+    <p>Indicators in a fact sheet: <code>violence</code>, <code>violence_by_area</code> (both only with ACLED permission), <code>food_security</code>, <code>internally_displaced</code>, <code>people_in_need</code>, <code>appeal_funding</code>, <code>refugees_abroad</code>, <code>weather_disasters</code>. Each has <code>source</code>, <code>source_url</code> and a period or as-of date.</p>
+  </section>
+  <section id="berichte">
+    <h2>AI reports</h2>
+    <p>Anthropic Claude writes a short report for each place every week, but only if its figures have changed. It uses nothing but the fact sheet and names source and period for each figure. Each report states which fact sheet version it is based on. The reports are labelled as AI-generated and not edited; the fact sheet is what counts.</p>
+  </section>
+  <section id="grenzen">
+    <h2>Limits</h2>
+    <ul>
+      <li>Place names are those of the sources, mostly in English.</li>
+      <li>Districts only have violence figures, for the last twelve months or so.</li>
+      <li>The sources publish with a delay; the latest month may be incomplete.</li>
+      <li>More on sources and processing: <a href="{{ url('/methodik') }}">Methodology</a>. Questions: <a href="{{ url('/kontakt') }}">Contact</a>.</li>
+    </ul>
+  </section>
+{% else %}
+  <section id="faktenblatt">
+    <h2>Faktenblätter</h2>
+    <p>Orte findest du über <a href="{{ url('/suche') }}">Orte</a>. Unten auf jeder Ortsseite gibt es die Zahlen als CSV und das vollständige Faktenblatt als JSON zum Herunterladen.</p>
+    <p>Das Faktenblatt entsteht nach jedem täglichen Datenlauf neu. Eine neue <strong>Fassung</strong> gibt es nur, wenn sich eine Zahl geändert hat; ihr Datum ist der „Stand“. „Zuletzt geprüft“ zeigt, wann der Datenlauf die Zahlen zuletzt bestätigt hat. Frühere Fassungen bleiben abrufbar, so lässt sich eine zitierte Zahl immer nachvollziehen.</p>
+  </section>
+  <section id="zitieren">
+    <h2>Zitieren</h2>
+    <p>Nenne zuerst die Originalquelle und Crisis in Data als Fundstelle, mit dem Stand:</p>
+    <blockquote>Quelle: IPC über HDX HAPI, zusammengestellt von Crisis in Data (crisisindata.org), Stand 14. Dezember 2026.</blockquote>
+    <p>Für eine Zahl, die du später belegen können willst, den Link zur Fassung des Faktenblatts dazunehmen (Schnittstelle, <code>…/version/&lt;id&gt;</code>).</p>
+  </section>
+  <section id="lizenzen">
+    <h2>Lizenzen der Quellen</h2>
+    <p>Wir geben Zahlen zu den Bedingungen ihrer Quellen weiter. Bitte vor der Veröffentlichung von Datensätzen prüfen:</p>
+    <ul>
+      <li><strong>HDX HAPI</strong> (UN OCHA) mit IPC, IOM DTM, UNHCR, OCHA HNO und FTS: Lizenz je Datensatz, angegeben bei <a href="https://data.humdata.org/hapi" rel="noopener noreferrer">HDX</a>.</li>
+      <li><strong>ACLED</strong> (Gewalt): auf der Website mit Quellenangabe gezeigt. ACLED beschränkt die Weitergabe; Schnittstelle und Downloads lassen diese Zahlen deshalb weg, solange ACLED es nicht erlaubt hat. Es gibt sie bei <a href="https://data.humdata.org/hapi" rel="noopener noreferrer">HDX</a> oder <a href="https://acleddata.com/" rel="noopener noreferrer">ACLED</a>.</li>
+      <li><strong>ReliefWeb</strong> (UN OCHA): Katastrophen mit Links zu ReliefWeb.</li>
+      <li><strong>Klima</strong>: NASA GISTEMP, Copernicus Climate Change Service (ERA5), NOAA GML und NSIDC, jeweils zu eigenen Bedingungen; Copernicus bittet um einen Hinweis auf den Copernicus Climate Change Service.</li>
+      <li><strong>Opferzahlen Gaza</strong>: Gesundheitsministerium in Gaza und UN OCHA, zusammengestellt von Tech for Palestine.</li>
+    </ul>
+    <p>Unsere eigenen Texte, Diagramme und die Faktenblätter als Zusammenstellung dürfen mit Quellenangabe („Crisis in Data, crisisindata.org“) verwendet werden.</p>
+  </section>
+  <section id="api">
+    <h2>Schnittstelle</h2>
+    <p>Offen, nur lesend, ohne Schlüssel, JSON. Grenze: 60 Abfragen pro Minute und Adresse.</p>
+    <table class="data compact">
+      <thead><tr><th scope="col">Adresse</th><th scope="col">Liefert</th></tr></thead>
+      <tbody>
+        <tr><td><code>/api/v1</code></td><td>Überblick über die Adressen</td></tr>
+        <tr><td><code>/api/v1/orte?level=0|1|2&amp;iso3=SDN&amp;q=darfur</code></td><td>Orte (Land, Gebiet, Kreis) mit Links</td></tr>
+        <tr><td><code>/api/v1/ort/sdn/north-darfur</code></td><td>Jüngstes Faktenblatt, seine Fassung und die Berichte (Deutsch und Englisch)</td></tr>
+        <tr><td><code>/api/v1/ort/…/verlauf</code></td><td>Alle Fassungen eines Faktenblatts mit Datum</td></tr>
+        <tr><td><code>/api/v1/ort/…/version/&lt;id&gt;</code></td><td>Eine bestimmte Fassung</td></tr>
+      </tbody>
+    </table>
+    <pre><code>curl {{ base }}/api/v1/orte?iso3=AFG&amp;level=1</code></pre>
+    <p>Kennzahlen im Faktenblatt (Schlüssel auf Englisch): <code>violence</code>, <code>violence_by_area</code> (beide nur mit Erlaubnis von ACLED), <code>food_security</code>, <code>internally_displaced</code>, <code>people_in_need</code>, <code>appeal_funding</code>, <code>refugees_abroad</code>, <code>weather_disasters</code>. Jede hat <code>source</code>, <code>source_url</code> und einen Zeitraum oder Stand.</p>
+  </section>
+  <section id="berichte">
+    <h2>KI-Berichte</h2>
+    <p>Anthropic Claude schreibt jede Woche zu jedem Ort einen kurzen Bericht, aber nur, wenn sich seine Zahlen geändert haben. Grundlage ist ausschließlich das Faktenblatt; zu jeder Zahl nennt der Bericht Quelle und Zeitraum. Jeder Bericht hält fest, aus welcher Fassung des Faktenblatts er entstand. Die Berichte sind als KI-Text gekennzeichnet und nicht redaktionell bearbeitet; maßgeblich ist das Faktenblatt.</p>
+  </section>
+  <section id="grenzen">
+    <h2>Grenzen</h2>
+    <ul>
+      <li>Ortsnamen sind die der Quellen, meist auf Englisch.</li>
+      <li>Für Kreise gibt es nur Zahlen zur Gewalt, für die letzten gut zwölf Monate.</li>
+      <li>Die Quellen veröffentlichen mit Verzögerung; der jüngste Monat kann unvollständig sein.</li>
+      <li>Mehr zu Quellen und Verarbeitung: <a href="{{ url('/methodik') }}">Methodik</a>. Fragen: <a href="{{ url('/kontakt') }}">Kontakt</a>.</li>
+    </ul>
+  </section>
+{% endif %}
+</div>
+</div>
+{% endblock %}

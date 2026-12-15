@@ -1,0 +1,44 @@
+{% extends "site.html" %}
+{% import "_parts.html" as parts with context %}
+{% block title %}{{ t('places.title') }} | {{ t('site.name') }}{% endblock %}
+{% block description %}{{ t('places.lede') }}{% endblock %}
+{% block content %}
+<header class="pagehead">
+  <p class="crumbs"><a href="{{ url('/') }}">{{ t('nav.overview') }}</a></p>
+  <h1>{{ t('places.title') }}</h1>
+  <p class="lede">{{ t('places.lede') }}</p>
+</header>
+
+{{ parts.search_box(q, big=True) }}
+
+{% if q %}
+<section class="section" aria-labelledby="hits-h">
+  <h2 id="hits-h">{{ t('places.hits', q=q) }}</h2>
+  {% if hits %}
+  <ul class="items places">
+    {% for p in hits %}
+    <li><a class="t" href="{{ url(p.path) }}">{{ p.name(lang()) }}</a>
+      <span class="meta">{{ t('places.level' ~ p.level) }}{% if p.level %} · {% if p.level == 2 %}{{ p.admin1 }}, {% endif %}{{ country_name(p.iso3) }}{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>{{ t('places.none', q=q) }}</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="section" aria-labelledby="countries-h">
+  <h2 id="countries-h">{{ t('places.countries') }}</h2>
+  {% if countries %}
+  <ul class="countrylist">
+    {% for p in countries %}
+    <li><a href="{{ url(p.path) }}">{{ country_name(p.iso3) }}</a>{% if p.crisis %} <span class="crisis-tag {{ p.crisis.slug }}">{{ t('places.is_crisis') }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {{ parts.source(t('places.countries_note')) }}
+  {% else %}
+  <p class="meta">{{ t('places.empty') }}</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="/static/search.js?v={{ static_v }}" defer></script>{% endblock %}

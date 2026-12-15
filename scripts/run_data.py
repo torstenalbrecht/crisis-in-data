@@ -6,6 +6,7 @@
   ReliefWeb       neue Berichte (RELIEFWEB_APPNAME)
   Bundestag DIP   neue Dokumente (DIP_API_KEY)
   Klima           Temperatur (NASA), CO2 (NOAA), Meereis (NSIDC), Katastrophen (ReliefWeb), optional IDMC
+  Orte            zuletzt: Faktenblaetter aller Orte (neue Fassung nur bei geaenderten Zahlen)
 
     python scripts/run_data.py [--only hapi,casualties,...]
 """
@@ -63,8 +64,15 @@ def climate(db):
     return ClimateCollector().run(db)
 
 
+def places(db):
+    """Zuletzt: Faktenblaetter aller Orte aus den eben geladenen Zahlen (app/pipeline/place_facts.py)."""
+    from app.pipeline.place_facts import refresh
+    st = refresh(db)
+    return st["new"] + st["changed"]
+
+
 STAGES = {"hapi": hapi, "casualties": casualties, "acled": acled, "reliefweb": reliefweb, "dip": dip,
-          "climate": climate}
+          "climate": climate, "places": places}
 
 
 def main(argv=None) -> int:

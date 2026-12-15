@@ -7,6 +7,9 @@ Kriege und humanitäre Krisen in Zahlen, auf Deutsch und Englisch: **Gaza/Westjo
 Hunger, Vertreibung, Bedarf und Finanzierung der Hilfe, als Diagramme aus offenen Daten; für das Klima globale
 Temperatur, CO₂, Meereis und wetterbedingte Katastrophen. Dazu neue Berichte von UN und
 Hilfswerken, Vorgänge im Bundestag und eine wöchentliche, gekennzeichnete KI-Einordnung der Zahlen.
+Über die Ortssuche (`/suche`) gibt es Zahlen auch zu allen anderen Ländern mit UN-Hilfsplan, ihren Provinzen und
+Kreisen. Jeder Ort hat ein Faktenblatt mit Stand (CSV/JSON, frühere Fassungen bleiben erhalten), einen wöchentlichen
+Bericht von Claude und eine offene, nur lesende Schnittstelle unter `/api/v1` (Doku: `/presse`).
 
 - **Live:** <https://crisisindata.org> (englisch unter `/en/…`)
 - **Methodik** (Quellen, Verarbeitung, KI-Einsatz, Grenzen): <https://crisisindata.org/methodik>
@@ -32,10 +35,6 @@ Krisen, Ländercodes, Suchbegriffe und URL stehen zentral in `app/conflicts.py`;
 `app/static/site.css`, der Kartenumriss in `assets/build.mjs`. Welche angezeigt werden, regelt
 `CONFLICTS_ENABLED` in der `.env` (leer = alle). Die Klimakrise ist kein Land und steht deshalb in `app/climate.py`
 (Seite `/lage/klima`, Daten `app/collectors/climate_collector.py`); abschalten mit `CLIMATE_ENABLED=false`.
-
-Dieses Repository ist die öffentliche Fassung. Sie wird aus dem privaten Arbeitsrepo erzeugt
-(`scripts/export_public.sh`); Merge Requests sind willkommen, angenommene Änderungen fließen über das Arbeitsrepo
-zurück. Nicht enthalten: Zugangsdaten und die gesammelten Daten.
 
 ## Aufbau
 

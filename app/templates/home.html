@@ -7,6 +7,10 @@
   <p class="lede">{{ t('home.lede') }}</p>
 </header>
 
+<section class="home-search" aria-label="{{ t('home.search_title') }}">
+  {{ parts.search_box() }}
+</section>
+
 <div class="theatres">
 {% for card in cards %}
   {% set c = card.conflict %}
@@ -48,3 +52,5 @@
   <p class="meta" style="margin-top:1rem"><a href="{{ url('/methodik') }}">{{ t('nav.methodology') }}</a></p>
 </section>
 {% endblock %}
+
+{% block scripts %}<script src="/static/search.js?v={{ static_v }}" defer></script>{% endblock %}
