@@ -16,7 +16,7 @@
     <li><a href="#zitieren">{% if en %}Citing{% else %}Zitieren{% endif %}</a></li>
     <li><a href="#lizenzen">{% if en %}Licences{% else %}Lizenzen{% endif %}</a></li>
     <li><a href="#api">{% if en %}API{% else %}Schnittstelle{% endif %}</a></li>
-    <li><a href="#berichte">{% if en %}AI reports{% else %}KI-Berichte{% endif %}</a></li>
+    {% if ai_texts() %}<li><a href="#berichte">{% if en %}AI reports{% else %}KI-Berichte{% endif %}</a></li>{% endif %}
     <li><a href="#grenzen">{% if en %}Limits{% else %}Grenzen{% endif %}</a></li>
   </ul>
 </nav>
@@ -44,7 +44,7 @@
       <li><strong>Climate</strong>: NASA GISTEMP, Copernicus Climate Change Service (ERA5), NOAA GML and NSIDC, each under its own terms; Copernicus asks for a reference to the Copernicus Climate Change Service.</li>
       <li><strong>Gaza casualties</strong>: Ministry of Health in Gaza and UN OCHA, compiled by Tech for Palestine.</li>
     </ul>
-    <p>Our own texts, charts and the fact sheets as a compilation may be used with attribution (“Crisis in Data, crisisindata.org”).</p>
+    <p>Our own texts, charts and the fact sheets as a compilation are licensed under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener noreferrer">CC BY 4.0</a>. Credit “Crisis in Data, crisisindata.org” and link to the licence. The figures themselves stay under the terms of their sources listed above.</p>
   </section>
   <section id="api">
     <h2>API</h2>
@@ -54,7 +54,7 @@
       <tbody>
         <tr><td><code>/api/v1</code></td><td>Overview of the endpoints</td></tr>
         <tr><td><code>/api/v1/orte?level=0|1|2&amp;iso3=SDN&amp;q=darfur</code></td><td>Places (country, area, district) with links</td></tr>
-        <tr><td><code>/api/v1/ort/sdn/north-darfur</code></td><td>Latest fact sheet, its version and the reports (German and English)</td></tr>
+        <tr><td><code>/api/v1/ort/sdn/north-darfur</code></td><td>Latest fact sheet and its version{% if ai_texts() %}, plus the reports (German and English){% endif %}</td></tr>
         <tr><td><code>/api/v1/ort/…/verlauf</code></td><td>All versions of a fact sheet with their dates</td></tr>
         <tr><td><code>/api/v1/ort/…/version/&lt;id&gt;</code></td><td>A specific version</td></tr>
       </tbody>
@@ -62,10 +62,12 @@
     <pre><code>curl {{ base }}/api/v1/orte?iso3=AFG&amp;level=1</code></pre>
     <p>Indicators in a fact sheet: <code>violence</code>, <code>violence_by_area</code> (both only with ACLED permission), <code>food_security</code>, <code>internally_displaced</code>, <code>people_in_need</code>, <code>appeal_funding</code>, <code>refugees_abroad</code>, <code>weather_disasters</code>. Each has <code>source</code>, <code>source_url</code> and a period or as-of date.</p>
   </section>
+{% if ai_texts() %}
   <section id="berichte">
     <h2>AI reports</h2>
     <p>Anthropic Claude writes a short report for each place every week, but only if its figures have changed. It uses nothing but the fact sheet and names source and period for each figure. Each report states which fact sheet version it is based on. The reports are labelled as AI-generated and not edited; the fact sheet is what counts.</p>
   </section>
+{% endif %}
   <section id="grenzen">
     <h2>Limits</h2>
     <ul>
@@ -97,7 +99,7 @@
       <li><strong>Klima</strong>: NASA GISTEMP, Copernicus Climate Change Service (ERA5), NOAA GML und NSIDC, jeweils zu eigenen Bedingungen; Copernicus bittet um einen Hinweis auf den Copernicus Climate Change Service.</li>
       <li><strong>Opferzahlen Gaza</strong>: Gesundheitsministerium in Gaza und UN OCHA, zusammengestellt von Tech for Palestine.</li>
     </ul>
-    <p>Unsere eigenen Texte, Diagramme und die Faktenblätter als Zusammenstellung dürfen mit Quellenangabe („Crisis in Data, crisisindata.org“) verwendet werden.</p>
+    <p>Unsere eigenen Texte, Diagramme und die Faktenblätter als Zusammenstellung stehen unter <a href="https://creativecommons.org/licenses/by/4.0/deed.de" rel="license noopener noreferrer">CC BY 4.0</a>. Nenne „Crisis in Data, crisisindata.org“ und verlinke die Lizenz. Die Zahlen selbst bleiben unter den Bedingungen ihrer oben genannten Quellen.</p>
   </section>
   <section id="api">
     <h2>Schnittstelle</h2>
@@ -107,7 +109,7 @@
       <tbody>
         <tr><td><code>/api/v1</code></td><td>Überblick über die Adressen</td></tr>
         <tr><td><code>/api/v1/orte?level=0|1|2&amp;iso3=SDN&amp;q=darfur</code></td><td>Orte (Land, Gebiet, Kreis) mit Links</td></tr>
-        <tr><td><code>/api/v1/ort/sdn/north-darfur</code></td><td>Jüngstes Faktenblatt, seine Fassung und die Berichte (Deutsch und Englisch)</td></tr>
+        <tr><td><code>/api/v1/ort/sdn/north-darfur</code></td><td>Jüngstes Faktenblatt und seine Fassung{% if ai_texts() %}, dazu die Berichte (Deutsch und Englisch){% endif %}</td></tr>
         <tr><td><code>/api/v1/ort/…/verlauf</code></td><td>Alle Fassungen eines Faktenblatts mit Datum</td></tr>
         <tr><td><code>/api/v1/ort/…/version/&lt;id&gt;</code></td><td>Eine bestimmte Fassung</td></tr>
       </tbody>
@@ -115,10 +117,12 @@
     <pre><code>curl {{ base }}/api/v1/orte?iso3=AFG&amp;level=1</code></pre>
     <p>Kennzahlen im Faktenblatt (Schlüssel auf Englisch): <code>violence</code>, <code>violence_by_area</code> (beide nur mit Erlaubnis von ACLED), <code>food_security</code>, <code>internally_displaced</code>, <code>people_in_need</code>, <code>appeal_funding</code>, <code>refugees_abroad</code>, <code>weather_disasters</code>. Jede hat <code>source</code>, <code>source_url</code> und einen Zeitraum oder Stand.</p>
   </section>
+{% if ai_texts() %}
   <section id="berichte">
     <h2>KI-Berichte</h2>
     <p>Anthropic Claude schreibt jede Woche zu jedem Ort einen kurzen Bericht, aber nur, wenn sich seine Zahlen geändert haben. Grundlage ist ausschließlich das Faktenblatt; zu jeder Zahl nennt der Bericht Quelle und Zeitraum. Jeder Bericht hält fest, aus welcher Fassung des Faktenblatts er entstand. Die Berichte sind als KI-Text gekennzeichnet und nicht redaktionell bearbeitet; maßgeblich ist das Faktenblatt.</p>
   </section>
+{% endif %}
   <section id="grenzen">
     <h2>Grenzen</h2>
     <ul>

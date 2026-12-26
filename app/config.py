@@ -59,8 +59,10 @@ class Settings(BaseSettings):
     acled_max_pages: int = 20
     # Laender fuer HDX HAPI ausser den Krisen: "auto" = alle mit UN-Hilfsplan, "" = keine, oder "AFG,SOM,..."
     hapi_countries: str = "auto"
+    # KI-Texte (woechentliche Einordnung je Krise, Berichte zu Orten). Aus: die Seite zeigt nur Zahlen und Grafiken,
+    # die Jobs "brief" und "reports" tun nichts, Feed und API liefern keine Texte.
+    ai_texts: bool = False
     # Berichte zu allen Orten, woechentlich per Batch (nur Orte mit geaenderten Zahlen); hoechstens so viele je Lauf
-    report_enabled: bool = True
     report_model: str = "claude-haiku-5-5"
     report_batch_max: int = 5000
     # ACLED-Zahlen auch ueber API und Downloads weitergeben? Nur mit Erlaubnis von ACLED (Nutzungsbedingungen).

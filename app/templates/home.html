@@ -1,36 +1,56 @@
 {% extends "site.html" %}
 {% import "_parts.html" as parts with context %}
 {% block content %}
-<header class="pagehead">
-  <p class="dateline">{{ date_long(now_date(), weekday=True) }}</p>
-  <h1>{{ t('site.tagline') }}</h1>
-  <p class="lede">{{ t('home.lede') }}</p>
-</header>
-
-<section class="home-search" aria-label="{{ t('home.search_title') }}">
-  {{ parts.search_box() }}
+<section class="home-hero" aria-labelledby="hero-h">
+  <h1 id="hero-h">{{ t('home.hero_title') }}</h1>
+  <p class="lede">{{ t('home.hero_lede') }}</p>
+  {{ parts.search_box(big=True) }}
 </section>
 
-<div class="theatres">
-{% for card in cards %}
-  {% set c = card.conflict %}
-  <article class="theatre {{ c.slug }}" aria-labelledby="t-{{ c.slug }}">
-    <h2 id="t-{{ c.slug }}"><a href="{{ url('/lage/' ~ c.slug) }}">{{ c.text('title', lang()) }}</a></h2>
-    <p class="desc">{{ c.text('description', lang()) }}</p>
-    {{ parts.tiles(card.tiles) }}
-    {% if card.climate %}
-      {% if card.temperature %}
-      <h3 class="chart-title">{{ t('climate.home_chart') }}</h3>
-      {{ chart_diverging(card.temperature, 'value', label=t('climate.anomaly'), aria=t('climate.home_chart')) }}
+<section class="home-crises" id="krisen" aria-labelledby="crises-h">
+  <div class="home-crises-head">
+    <h2 id="crises-h">{{ t('home.crises_title') }}</h2>
+    <p class="meta">{{ t('home.order_note', url=watchlist_url, year=watchlist_year)|safe }}</p>
+  </div>
+  <div class="ccards">
+  {% for card in cards %}
+    {% set c = card.conflict %}{% set x = card.lead %}
+    <article class="ccard {{ c.slug }}" aria-labelledby="t-{{ c.slug }}">
+      {% if c.watchlist_rank %}<p class="rank">{{ t('home.watchlist', year=watchlist_year, rank=c.watchlist_rank) }}</p>{% endif %}
+      <h3 id="t-{{ c.slug }}"><a href="{{ url('/lage/' ~ c.slug) }}">{{ c.text('title', lang()) }}</a></h3>
+      {% if x %}
+      <p class="lead"><span class="fig">{{ parts.tile_value(x) }}</span><span class="lbl">{{ parts.tile_label(x) }}</span></p>
+      {% else %}
+      <p class="meta">{{ t('tile.none') }}</p>
       {% endif %}
-    {% elif card.violence %}
-      <h3 class="chart-title">{{ t('home.chart') }}</h3>
-      {{ chart_columns(card.violence, 'fatalities', label=t('violence.fatalities'), sub_key='civ_fatalities', sub_label=t('violence.civ'), aria=t('home.chart')) }}
-    {% endif %}
-    <p class="more"><a href="{{ url('/lage/' ~ c.slug) }}">{% if card.climate %}{{ t('climate.to_detail') }}{% else %}{{ t('home.to_detail', name=c.text('title', lang())) }}{% endif %}</a>{% if card.brief %}<span class="meta"> · {{ t('home.has_brief') }}</span>{% endif %}</p>
-  </article>
-{% endfor %}
-</div>
+      {% if card.spark %}
+      <div class="spark" aria-hidden="true">{% for b in card.spark %}<span class="{{ 'last' if b.last }}" style="height:{{ b.h }}%"></span>{% endfor %}</div>
+      {% endif %}
+      {% if x %}<p class="src">{{ t('tile.as_of', date=parts.as_of(x), source=x.source) }}</p>{% endif %}
+      <p class="more"><a href="{{ url('/lage/' ~ c.slug) }}">{% if card.climate %}{{ t('climate.to_detail') }}{% else %}{{ t('home.to_detail', name=c.text('title', lang())) }}{% endif %}</a></p>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="home-bz" aria-labelledby="bz-h">
+  <div class="bz-pic" aria-hidden="true"><span class="b"></span><span class="a"></span><span class="line"></span>
+    <span class="tag l">{{ 'Vorher' if lang() == 'de' else 'Before' }}</span><span class="tag r">{{ 'Nachher' if lang() == 'de' else 'After' }}</span></div>
+  <div class="bz-txt">
+    <h2 id="bz-h">{{ t('nav.satellite') }}: {{ t('home.bz_title') }}</h2>
+    <p>{{ t('home.bz_text') }}</p>
+    <a class="btn" href="{{ url('/bildzeuge') }}">{{ t('home.bz_button') }}</a>
+  </div>
+</section>
+
+<section class="home-press" aria-labelledby="press-h">
+  <div class="txt">
+    <h2 id="press-h">{{ t('home.press_title') }}</h2>
+    <p>{{ t('home.press_text') }}</p>
+  </div>
+  <p class="btns"><a class="btn inv" href="{{ url('/presse') }}#lizenzen">{{ t('home.press_cite') }}</a>
+     <a class="btn inv ghost" href="{{ url('/presse') }}#api">{{ t('home.press_api') }}</a></p>
+</section>
 
 <section class="section provenance" aria-labelledby="prov">
   <h2 id="prov">{{ t('home.sources_title') }}</h2>

@@ -94,15 +94,15 @@ def test_search_page_api_and_nav(world):
     home = c.get("/").text
     assert 'href="/suche"' in home and 'id="ps-q"' in home and "search.js" in home
     page = c.get("/suche?q=kabul").text
-    assert "Treffer für „kabul“" in page and 'href="/ort/afg/kabul"' in page and 'href="/ort/afg/kabul/kabul-city"' in page
-    assert "Alle Länder" in page and ">Afghanistan</a>" in page and "Krisenseite" in page
-    assert "Kein Ort gefunden" in c.get("/suche?q=atlantis").text
+    assert "Results for “kabul”" in page and 'href="/ort/afg/kabul"' in page and 'href="/ort/afg/kabul/kabul-city"' in page
+    assert "All countries" in page and ">Afghanistan</a>" in page and "crisis page" in page
+    assert "No place found" in c.get("/suche?q=atlantis").text
     api = c.get("/api/orte?q=kab").json()
     assert api[0] == {"name": "Kabul", "context": "Afghanistan", "level": 1, "url": "/ort/afg/kabul"}
     assert api[1]["context"] == "Kabul, Afghanistan"
-    assert 'data-api="/api/orte?lang=de"' in home
+    assert 'data-api="/api/orte?lang=en"' in home
     en = c.get("/api/orte?q=pal&lang=en").json()
-    assert en[0]["name"] == "Palestine" and en[0]["url"] == "/en/ort/pse"
+    assert en[0]["name"] == "Palestine" and en[0]["url"] == "/ort/pse"
     assert c.get("/api/orte?q=" + "x" * 500).status_code == 200
 
 
@@ -111,23 +111,23 @@ def test_country_area_district_pages(world):
     r = c.get("/ort/afg")
     assert r.status_code == 200
     t = r.text
-    assert "<h1>Afghanistan</h1>" in t and "Todesopfer nach Gebiet" in t and "Hilfsaufrufe der UN" in t
-    assert "brauchen humanitäre Hilfe" in t and 'id="vertreibung"' in t
+    assert "<h1>Afghanistan</h1>" in t and "Deaths by area" in t and "UN appeals" in t
+    assert "need humanitarian aid" in t and 'id="vertreibung"' in t
     assert 'href="/ort/afg/kabul"' in t and "Afghanistan: Floods - May 2026" in t
     assert "reliefweb.int/country/afg" in t
     area = c.get("/ort/afg/kabul").text
-    assert "<h1>Kabul</h1>" in area and "Todesopfer nach Kreis" in area and "Kabul City" in area
+    assert "<h1>Kabul</h1>" in area and "Deaths by district" in area and "Kabul City" in area
     assert 'href="/ort/afg/kabul/paghman"' in area and "Afghanistan: Floods" not in area
     dist = c.get("/ort/afg/kabul/kabul-city").text
-    assert "<h1>Kabul City</h1>" in dist and "gut zwölf Monate" in dist and 'href="/ort/afg/kabul"' in dist
+    assert "<h1>Kabul City</h1>" in dist and "twelve months or so" in dist and 'href="/ort/afg/kabul"' in dist
     assert c.get("/ort/afg/nowhere").status_code == 404 and c.get("/ort/").status_code == 404
     assert c.get("/ort/a/b/c/d").status_code == 404
     red = c.get("/ort/sdn", follow_redirects=False)
     assert red.status_code == 302 and red.headers["location"] == "/lage/sudan"
-    assert c.get("/en/ort/sdn", follow_redirects=False).headers["location"] == "/en/lage/sudan"
+    assert c.get("/en/ort/sdn", follow_redirects=False).headers["location"] == "/ort/sdn"
     sdn_area = c.get("/ort/sdn/nord").text
-    assert 'href="/lage/sudan"' in sdn_area and "zur Krisenseite Sudan" in sdn_area
-    en = c.get("/en/ort/afg/herat").text
+    assert 'href="/lage/sudan"' in sdn_area and "to the crisis page Sudan" in sdn_area
+    en = c.get("/ort/afg/herat").text
     assert "<h1>Hérat</h1>" in en and "Area" in en
 
 
@@ -192,7 +192,7 @@ def test_factsheets_version_only_on_change(world):
     s.close()
 
 
-def test_weekly_reports_only_for_changed_sheets(world, monkeypatch):
+def test_weekly_reports_only_for_changed_sheets(world, monkeypatch, ai_on):
     from app.config import get_settings
     from app.pipeline import place_reports
     c, factory = world
@@ -216,8 +216,7 @@ def test_weekly_reports_only_for_changed_sheets(world, monkeypatch):
     assert place_reports.run(s, submit=fake) == 0 and not sent                    # nichts geaendert, nichts bezahlt
     s.close()
     page = c.get("/ort/afg/kabul").text
-    assert "Bericht AFG/Kabul" in page and "KI" in page and "neuere Zahlen" not in page
-    assert "Report AFG/Kabul" in c.get("/en/ort/afg/kabul").text
+    assert "Report AFG/Kabul" in page and "AI" in page and "Newer figures" not in page
     s = factory()
     from app import models as m
     s.add(m.HumanitarianIndicator(conflict="AFG", dataset="idps", indicator="Binnenvertriebene · DTM", admin1="Kabul",
@@ -226,7 +225,7 @@ def test_weekly_reports_only_for_changed_sheets(world, monkeypatch):
     s.commit()
     s.close()
     run_facts(factory)
-    assert "neuere Zahlen" in c.get("/ort/afg/kabul").text
+    assert "Newer figures" in c.get("/ort/afg/kabul").text
     s = factory()
     place_reports.run(s, submit=fake)
     assert {json.loads(r["messages"][0]["content"])["place"]["key"] for r in sent} == {"AFG", "AFG/Kabul"}
@@ -244,13 +243,13 @@ def test_reports_off_without_key(world, monkeypatch):
     s.close()
 
 
-def test_page_shows_version_downloads_and_pending_report(world):
+def test_page_shows_version_downloads_and_pending_report(world, ai_on):
     c, factory = world
-    assert "kein Faktenblatt" in c.get("/ort/afg/herat").text
+    assert "no fact sheet for this place yet" in c.get("/ort/afg/herat").text
     run_facts(factory)
     page = c.get("/ort/afg/herat").text
-    assert "Stand der Zahlen:" in page and 'href="/ort/afg/herat/daten.csv"' in page
-    assert "/api/v1/ort/afg/herat" in page and "nächsten Wochenlauf" in page and "Bericht erstellen" not in page
+    assert "Figures as of" in page and 'href="/ort/afg/herat/daten.csv"' in page
+    assert "/api/v1/ort/afg/herat" in page and "next weekly run" in page
     assert c.post("/ort/afg/herat/bericht").status_code in (404, 405)
 
 
@@ -285,15 +284,14 @@ def test_api_and_downloads(world, monkeypatch):
     body = csv.text
     assert "food_security,phase3_plus,,2026-03-01/2026-03-01,800,people,IPC via HDX HAPI" in body
     assert ",violence,omitted," in body and "political" not in body
-    js = c.get("/en/ort/afg/kabul/daten.json")
+    js = c.get("/ort/afg/kabul/daten.json")
     assert js.status_code == 200 and json.loads(js.text)["place"]["key"] == "AFG/Kabul"
 
 
 def test_press_page_and_footer(site):
     c, _ = site
-    de = c.get("/presse").text
-    assert "Für Journalist:innen" in de and "/api/v1/orte" in de and "ACLED beschränkt die Weitergabe" in de
-    assert "For journalists" in c.get("/en/presse").text
+    p = c.get("/presse").text
+    assert "For journalists" in p and "/api/v1/orte" in p and "ACLED restricts redistribution" in p
     assert 'href="/presse"' in c.get("/").text
     assert "/presse</loc>" in c.get("/sitemap.xml").text
 
@@ -358,4 +356,12 @@ def test_sitemap_lists_places(world):
     xml = c.get("/sitemap.xml").text
     assert "/ort/afg</loc>" in xml and "/ort/afg/kabul</loc>" in xml and "/suche</loc>" in xml
     assert "/ort/sdn</loc>" not in xml and "/ort/afg/kabul/kabul-city</loc>" not in xml
-    assert "/en/ort/afg</loc>" in xml
+    assert "/en/" not in xml
+
+
+def test_place_page_without_ai_texts(world):
+    c, factory = world
+    run_facts(factory)
+    page = c.get("/ort/afg/herat").text
+    assert "Figures as of" in page and "next weekly run" not in page and "AI-generated" not in page
+    assert c.get("/api/v1/ort/afg/herat").json()["reports"] == {}

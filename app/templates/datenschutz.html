@@ -13,8 +13,11 @@
   <p>Torsten Albrecht, Friedrichstr. 155, 10117 Berlin, Germany<br>Email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
 
   <h2>What happens when you visit</h2>
-  <p>This website sets no cookies, loads no tracking scripts and uses no third-party analytics. Fonts, the map library and map outlines are served from our own server, so your browser makes no requests to other providers while you read.</p>
+  <p>This website sets no cookies, loads no tracking scripts and uses no third-party analytics. Fonts, the map library and map outlines are served from our own server, so your browser makes no requests to other providers while you read. The only exception is <a href="#bildzeuge">Visual Aids</a>.</p>
   <p>Requests pass through Cloudflare as a reverse proxy, which processes IP addresses under its <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">privacy policy</a>. The server is hosted by Hetzner Online GmbH in Germany (<a href="https://www.hetzner.com/legal/privacy-policy" rel="noopener noreferrer">privacy policy</a>). Our application does not store real IP addresses in its logs.</p>
+
+  <h2 id="bildzeuge">Visual Aids (satellite images)</h2>
+  <p>On the <a href="{{ url('/bildzeuge') }}">Visual Aids</a> page your browser loads satellite images and search results directly from other providers, which receive your IP address, the map area shown and, when you search, your search term: Esri (World Imagery Wayback), EOX IT Services (Sentinel-2 mosaics), Photon by komoot and Nominatim of the OpenStreetMap Foundation (place search) and the Overpass API (buildings in view). This only happens when you open that page. Photos you read a GPS position from never leave your computer; "Mein Standort" asks for your location only with your consent. We store none of this.</p>
 
   <h2 id="reach">Page counts</h2>
   <p>To see which pages are read, the server itself counts page views, without cookies, without a script in your browser and without passing anything on. The database holds only daily counters: views per page, an approximate number of visitors per day and the domain of the referring site (never the full address).</p>
@@ -23,14 +26,18 @@
   <h2>Data we show</h2>
   <p>We show only published, aggregated figures from data providers (UN agencies, ACLED, health authorities) and links to public reports and parliamentary documents. We do not collect social media, private messages or personal data about individuals.</p>
 
-  <h2 id="ai">Use of artificial intelligence</h2>
+  <h2 id="ai">{% if ai_texts() %}Use of artificial intelligence{% else %}No artificial intelligence{% endif %}</h2>
+  {% if ai_texts() %}
   <p>In line with Art. 50 of the EU AI Act, we point out that parts of this website are generated with AI systems:</p>
   <ul>
     <li>The <strong>weekly summary</strong> per conflict is written automatically by Anthropic Claude from the figures on the page, in German and English, and labelled as AI-generated. Only these figures and the titles of public reports are sent to Anthropic; no data about visitors.</li>
     <li>The <strong>reports on the place pages</strong> are written the same way, once a week, from each place's fact sheet. Anthropic receives only these figures; visits and searches play no part.</li>
   </ul>
+  {% else %}
+  <p>This website does not use AI systems to generate content. It shows figures and charts only.</p>
+  {% endif %}
   <p><strong>Place search:</strong> what you type in the search box is used only to find matching places and is not stored.</p>
-  <p>AI-generated texts do not express an editorial opinion and do not replace editorial review.</p>
+  {% if ai_texts() %}<p>AI-generated texts do not express an editorial opinion and do not replace editorial review.</p>{% endif %}
 
   <h2 id="tor">Access via Tor</h2>
   <p>The site can also be reached as an onion service through the <a href="https://www.torproject.org" rel="noopener noreferrer">Tor network</a>. No IP addresses are recorded for visits via Tor.</p>
@@ -45,8 +52,11 @@
   <p>Torsten Albrecht, Friedrichstr. 155, 10117 Berlin<br>E-Mail: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
 
   <h2>Was beim Besuch passiert</h2>
-  <p>Diese Website setzt keine Cookies, bindet keine Tracking-Skripte ein und nutzt keine Reichweitenmessung Dritter. Schriften, die Kartenbibliothek und die Kartenumrisse kommen von unserem eigenen Server; dein Browser stellt beim Lesen also keine Anfragen an andere Anbieter.</p>
+  <p>Diese Website setzt keine Cookies, bindet keine Tracking-Skripte ein und nutzt keine Reichweitenmessung Dritter. Schriften, die Kartenbibliothek und die Kartenumrisse kommen von unserem eigenen Server; dein Browser stellt beim Lesen also keine Anfragen an andere Anbieter. Einzige Ausnahme ist <a href="#bildzeuge">Bildzeuge</a>.</p>
   <p>Zugriffe laufen über Cloudflare als Reverse Proxy, das IP-Adressen nach seiner <a href="https://www.cloudflare.com/de-de/privacypolicy/" rel="noopener noreferrer">Datenschutzerklärung</a> verarbeitet. Der Server steht bei der Hetzner Online GmbH in Deutschland (<a href="https://www.hetzner.com/de/legal/privacy-policy" rel="noopener noreferrer">Datenschutzerklärung</a>). Im Log unserer Anwendung werden keine echten IP-Adressen gespeichert.</p>
+
+  <h2 id="bildzeuge">Bildzeuge (Satellitenbilder)</h2>
+  <p>Auf der Seite <a href="{{ url('/bildzeuge') }}">Bildzeuge</a> holt dein Browser Satellitenbilder und Suchergebnisse direkt bei anderen Anbietern. Sie erhalten dabei deine IP-Adresse, den gezeigten Kartenausschnitt und bei der Suche deinen Suchbegriff: Esri (World Imagery Wayback), EOX IT Services (Sentinel-2-Mosaiks), Photon von komoot und Nominatim der OpenStreetMap Foundation (Ortssuche) sowie die Overpass API (Gebäude im Ausschnitt). Das geschieht erst, wenn du die Seite öffnest. Fotos, aus denen du die GPS-Position liest, verlassen deinen Rechner nicht; „Mein Standort“ fragt der Browser nur nach deiner Zustimmung ab. Wir selbst speichern nichts davon.</p>
 
   <h2 id="reichweite">Reichweitenmessung</h2>
   <p>Um zu sehen, welche Seiten gelesen werden, zählt der Server selbst die Seitenaufrufe, ohne Cookies, ohne Skript im Browser und ohne Weitergabe an Dritte. In der Datenbank liegen nur Tageszähler: Aufrufe je Seite, eine ungefähre Besucherzahl pro Tag und die Domain der verweisenden Seite (nie die vollständige Adresse).</p>
@@ -55,14 +65,18 @@
   <h2>Gezeigte Daten</h2>
   <p>Wir zeigen nur veröffentlichte, zusammengefasste Zahlen von Datenanbietern (UN-Organisationen, ACLED, Gesundheitsbehörden) und Links auf öffentliche Berichte und Parlamentsdokumente. Soziale Medien, private Nachrichten oder Daten über einzelne Personen erfassen wir nicht.</p>
 
-  <h2 id="ki">Einsatz von Künstlicher Intelligenz</h2>
+  <h2 id="ki">{% if ai_texts() %}Einsatz von Künstlicher Intelligenz{% else %}Keine Künstliche Intelligenz{% endif %}</h2>
+  {% if ai_texts() %}
   <p>Nach Art. 50 EU AI Act weisen wir darauf hin, dass Teile dieser Website mit KI-Systemen erstellt werden:</p>
   <ul>
     <li>Die <strong>wöchentliche Einordnung</strong> je Konflikt schreibt Anthropic Claude automatisch aus den Zahlen der Seite, auf Deutsch und Englisch; sie ist als KI-generiert gekennzeichnet. An Anthropic gehen nur diese Zahlen und die Titel öffentlicher Berichte, keine Daten über Besucherinnen und Besucher.</li>
     <li>Die <strong>Berichte auf den Ortsseiten</strong> schreibt Claude genauso, einmal pro Woche, aus dem Faktenblatt des jeweiligen Ortes. An Anthropic gehen nur diese Zahlen; Besuche und Suchen spielen dabei keine Rolle.</li>
   </ul>
+  {% else %}
+  <p>Diese Website erstellt keine Inhalte mit KI-Systemen. Sie zeigt nur Zahlen und Grafiken.</p>
+  {% endif %}
   <p><strong>Ortssuche:</strong> Was du ins Suchfeld eingibst, dient nur dazu, passende Orte zu finden, und wird nicht gespeichert.</p>
-  <p>KI-generierte Texte geben keine Meinung der Redaktion wieder und ersetzen keine redaktionelle Prüfung.</p>
+  {% if ai_texts() %}<p>KI-generierte Texte geben keine Meinung der Redaktion wieder und ersetzen keine redaktionelle Prüfung.</p>{% endif %}
 
   <h2 id="tor">Zugang über Tor</h2>
   <p>Die Seite ist auch als Onion-Dienst über das <a href="https://www.torproject.org" rel="noopener noreferrer">Tor-Netzwerk</a> erreichbar. Bei Zugriffen über Tor werden keine IP-Adressen erfasst.</p>

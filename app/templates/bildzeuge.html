@@ -1,0 +1,151 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% macro tx(de, en_text) %}{{ en_text if lang() == 'en' else de }}{% endmacro %}
+{% block title %}{{ tx('Bildzeuge: Satellitenbilder vorher und nachher', 'Visual Aids: satellite images before and after') }} | {{ t('site.name') }}{% endblock %}
+{% block description %}{{ tx('Vergleicht datierte Satellitenaufnahmen eines Ortes: Swipe, Nebeneinander, Überblenden, mechanische Prüfungen, Veränderungsraster und Film.', 'Compares dated satellite images of a place: swipe, side by side, fade, mechanical checks, change grid and video.') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/bildzeuge.css?v={{ static_v }}">{% endblock %}
+{% block content %}
+<div class="bz" lang="{{ lang() }}" data-lang="{{ lang() }}">
+<section id="start" class="hero"><div class="wrapc">
+  <nav class="aznav" aria-label="{{ tx('Abschnitte', 'Sections') }}"><a href="#vergleich">{{ tx('Vergleich', 'Compare') }}</a><a href="#orte">{{ tx('Beispielorte', 'Example places') }}</a><a href="#methode">{{ tx('So funktioniert’s', 'How it works') }}</a><a href="#pruefungen">{{ tx('Prüfungen', 'Checks') }}</a><a href="#quellen">{{ tx('Quellen und Grenzen', 'Sources and limits') }}</a></nav>
+  <h1>{{ tx('Bildzeuge: Was ist an diesem Ort passiert?', 'Visual Aids: What happened in this place?') }}</h1>
+  <p class="mut">{{ tx('Ort suchen, zwei datierte Satellitenaufnahmen auswählen, vergleichen. Alles läuft in deinem Browser, ohne Konto, und wird nicht gespeichert. Die Aufnahmen kommen aus dem Esri-Wayback-Archiv seit 2014 und aus den weltweiten Sentinel-2-Jahresmosaiks seit 2016.', 'Search for a place, pick two dated satellite images, compare them. Everything runs in your browser, without an account, and nothing is stored. The images come from the Esri Wayback archive since 2014 and from the worldwide Sentinel-2 annual mosaics since 2016.') }}</p>
+  <form class="searchrow" id="search">
+    <input type="text" id="q" placeholder="{{ tx('Ort, Adresse oder Koordinaten (z. B. 47.0958, 37.5484)', 'Place, address or coordinates (e.g. 47.0958, 37.5484)') }}" aria-label="{{ tx('Ort suchen', 'Search for a place') }}" autocomplete="off">
+    <button class="pri" type="submit">{{ tx('Los', 'Go') }}</button>
+    <button type="button" id="geo">{{ tx('Mein Standort', 'My location') }}</button>
+  </form>
+  <ul id="results"></ul>
+  <label id="drop" tabindex="0">{{ tx('Oder ein Foto mit GPS-Daten hier ablegen bzw. auswählen – die Position wird lokal ausgelesen, das Foto verlässt deinen Rechner nicht.', 'Or drop or choose a photo with GPS data here – the position is read locally, the photo never leaves your computer.') }}
+    <input type="file" id="photo" accept="image/*" hidden>
+  </label>
+  <div class="chips" id="chips" aria-label="{{ tx('Beispielorte', 'Example places') }}"></div>
+  <p class="third">{% if en %}Your browser loads images and search results directly from Esri, EOX and the OpenStreetMap services Photon, Nominatim and Overpass, which see your IP address and the area shown. More in the <a href="{{ url('/datenschutz') }}#bildzeuge">privacy policy</a>.{% else %}Dein Browser lädt Bilder und Suchergebnisse direkt bei Esri, EOX und den OpenStreetMap-Diensten Photon, Nominatim und Overpass. Diese sehen dabei deine IP-Adresse und den gezeigten Ausschnitt. Mehr dazu im <a href="{{ url('/datenschutz') }}#bildzeuge">Datenschutz</a>.{% endif %}</p>
+</div></section>
+
+<section class="cmp" id="vergleich" aria-label="{{ tx('Vergleich', 'Compare') }}">
+  <div class="cmphead">
+    <h2 id="title">{{ tx('Noch kein Ort gewählt', 'No place selected yet') }}</h2>
+    <div class="seg" role="group" aria-label="{{ tx('Ansicht', 'View') }}">
+      <button type="button" data-mode="swipe" aria-pressed="true">Swipe</button>
+      <button type="button" data-mode="side" aria-pressed="false">{{ tx('Nebeneinander', 'Side by side') }}</button>
+      <button type="button" data-mode="fade" aria-pressed="false">{{ tx('Überblenden', 'Fade') }}</button>
+    </div>
+    <button type="button" id="swap" title="{{ tx('Vorher und Nachher tauschen', 'Swap before and after') }}">⇆ {{ tx('Tauschen', 'Swap') }}</button>
+    <button type="button" id="dlimg">{{ tx('Beide Bilder laden', 'Download both images') }}</button>
+  </div>
+  <div id="wrap" class="swipe">
+    <div class="box" id="box1"><div class="lmap" id="map"></div><div class="sq" id="sq1"></div>
+      <div id="divider"><div id="handle" tabindex="0" role="slider" aria-label="{{ tx('Vorher/Nachher-Regler', 'Before/after slider') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">⇔</div></div>
+    </div>
+    <div class="box" id="box2"><div class="lmap" id="map2"></div><div class="sq" id="sq2"></div></div>
+    <div class="tag" id="tagL">{{ tx('Vorher', 'Before') }}<small id="dL">–</small></div>
+    <div class="tag" id="tagR"><b>{{ tx('Nachher', 'After') }}</b><small id="dR">–</small></div>
+    <div id="fadebar"><span>{{ tx('Vorher', 'Before') }}</span><input type="range" id="fade" min="0" max="100" value="50" aria-label="{{ tx('Überblenden', 'Fade') }}"><span>{{ tx('Nachher', 'After') }}</span></div>
+    <button type="button" id="moved" class="pri">{{ tx('Aufnahmen für diese Stelle suchen', 'Find images for this spot') }}</button>
+    <div id="status" role="status"></div>
+  </div>
+</section>
+
+<div class="grid2">
+  <section class="panel" aria-labelledby="h-photos">
+    <h2 id="h-photos">{{ tx('Aufnahmen an dieser Stelle', 'Images of this spot') }}</h2>
+    <p class="mut small" id="listhint">{{ tx('Such einen Ort, dann erscheinen hier die datierten Aufnahmen. Versionen, in denen sich an dieser Stelle nichts geändert hat, sind schon herausgefiltert.', 'Search for a place and its dated images appear here. Versions in which nothing changed at this spot are already filtered out.') }}</p>
+    <div class="row">
+      <label>{{ tx('Ereignisdatum (wählt Vorher/Nachher automatisch)', 'Event date (picks before/after automatically)') }}
+        <input type="date" id="evt">
+      </label>
+      <label>{{ tx('Quelle für Auto-Auswahl und Zeitraffer', 'Source for auto-pick and time-lapse') }}
+        <select id="src">
+          <option value="esri">{{ tx('Esri Wayback – hochauflösend', 'Esri Wayback – high resolution') }}</option>
+          <option value="s2">{{ tx('Sentinel-2 – Jahresmosaik, 10 m', 'Sentinel-2 – annual mosaic, 10 m') }}</option>
+        </select>
+      </label>
+    </div>
+    <div class="listbox"><table class="tbl" id="tbl">
+      <thead><tr><th>{{ tx('Aufnahme', 'Image') }}</th><th class="opt">{{ tx('Auflösung', 'Resolution') }}</th><th class="opt">{{ tx('Anbieter', 'Provider') }}</th><th>{{ tx('Wahl', 'Pick') }}</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-checks">
+    <h2 id="h-checks">{{ tx('Mechanische Prüfungen', 'Mechanical checks') }}</h2>
+    <p class="mut small">{{ tx('Sieben Regeln, die ohne KI-Modell laufen – bevor irgendetwas gedeutet wird.', 'Seven rules that run without an AI model – before anything is interpreted.') }}</p>
+    <ul class="checks" id="checks"><li class="info"><div class="ic">i</div><div><b>{{ tx('Wähle zwei Aufnahmen', 'Pick two images') }}</b><span>{{ tx('Dann laufen die Prüfungen.', 'Then the checks run.') }}</span></div></li></ul>
+    <details id="settings"><summary>{{ tx('Einstellungen: Prüfungen ein-/ausschalten', 'Settings: turn checks on or off') }}</summary><div id="settingsbox"></div></details>
+    <div class="row">
+      <button type="button" id="swap2">⇆ {{ tx('Tauschen', 'Swap') }}</button>
+      <button type="button" id="copy">{{ tx('Link kopieren', 'Copy link') }}</button>
+      <button type="button" id="report">{{ tx('Bericht laden', 'Download report') }}</button>
+    </div>
+  </section>
+</div>
+
+<section class="change"><div class="wrapc">
+  <h2>{{ tx('Was hat sich verändert?', 'What has changed?') }}</h2>
+  <p class="mut" style="max-width:70ch">{{ tx('Untersucht wird das gestrichelte Quadrat in der Kartenmitte, aufgeteilt in 8 × 8 Zellen. Für jede Zelle werden Helligkeit, Kantendichte (Bebauung, Trümmer) und Grünanteil beider Aufnahmen verglichen. Das ist eine Pixelmessung, keine KI-Bilderkennung: Sie zeigt dir, wo du genauer hinsehen solltest, und benennt nur Messgrößen.', 'The dashed square in the middle of the map is examined, split into 8 × 8 cells. For each cell, brightness, edge density (buildings, rubble) and share of green are compared between the two images. This is a pixel measurement, not AI image recognition: it shows you where to look more closely and only names measured values.') }}</p>
+  <div class="row">
+    <button type="button" class="pri" id="go">{{ tx('Veränderungen finden und Film erstellen', 'Find changes and make a video') }}</button>
+    <button type="button" id="goq">{{ tx('Nur Veränderungen finden', 'Only find changes') }}</button>
+    <button type="button" id="tl">{{ tx('Zeitraffer aller Aufnahmen', 'Time-lapse of all images') }}</button>
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)"><input type="checkbox" id="showgrid" checked style="min-height:auto"> {{ tx('Raster auf der Karte', 'Grid on the map') }}</label>
+  </div>
+  <ol class="steps" id="steps"><li>1 · {{ tx('Aufnahmen laden', 'Load images') }}</li><li>2 · {{ tx('Veränderungen finden', 'Find changes') }}</li><li>3 · {{ tx('Film rendern', 'Render video') }}</li><li>4 · {{ tx('Fertig', 'Done') }}</li></ol>
+  <div class="out">
+    <div><p class="mut small" id="cellsum">{{ tx('Noch keine Auswertung.', 'No analysis yet.') }}</p><ul id="cells"></ul></div>
+    <div><video id="vid" controls playsinline muted loop></video><div class="row"><a id="vdl" style="display:none" class="small">{{ tx('Film herunterladen', 'Download video') }}</a></div></div>
+  </div>
+</div></section>
+
+<section class="places" id="orte"><div class="wrapc">
+  <h2>{{ tx('Orte zum Ausprobieren', 'Places to try') }}</h2>
+  <p class="mut">{{ tx('Ein Klick lädt den Ort und wählt die letzte Aufnahme vor und die erste nach dem Ereignis. Die Koordinaten sind ungefähr.', 'One click loads the place and picks the last image before and the first after the event. The coordinates are approximate.') }}</p>
+  <div class="pgrid" id="pgrid"></div>
+</div></section>
+
+<section class="doc" id="methode"><div class="wrapc">
+  <h2>{{ tx('So funktioniert’s', 'How it works') }}</h2>
+  <div class="cols">
+{% if en %}
+    <div><h3>1. Finding images</h3><p>Esri has published its World Imagery satellite map in many versions since February 2014. Every version is queried for the chosen spot. Only those in which the tile at exactly this spot really changed are kept. Duplicate images are sorted out by file size and image content. For each image the page reads capture date, resolution and provider from Esri's metadata.</p></div>
+    <div><h3>2. Checking the pair</h3><p>Seven mechanical checks run for the chosen pair: Are they really different images? Is one sharper than the other? How far apart were they taken, in which season, are they dated, does the zoom fit, and which protected buildings stand in the area?</p></div>
+    <div><h3>3. Measuring change</h3><p>The square in the middle is loaded from both images at the same zoom level, split into 8 × 8 cells and compared cell by cell. Only what clearly stands out from the rest of the area is reported, so colour casts or an overall brighter day count less. On request this becomes a short video.</p></div>
+{% else %}
+    <div><h3>1. Aufnahmen finden</h3><p>Esri veröffentlicht seine Satellitenkarte World Imagery seit Februar 2014 in vielen Versionen. Für die gesuchte Stelle wird jede Version abgefragt. Übrig bleiben nur die, in denen sich die Kachel an genau dieser Stelle wirklich geändert hat. Doppelte Bilder werden über Dateigröße und Bildinhalt aussortiert. Zu jeder Aufnahme liest die Seite Aufnahmedatum, Auflösung und Anbieter aus Esris Metadaten.</p></div>
+    <div><h3>2. Paar prüfen</h3><p>Für das gewählte Paar laufen sieben mechanische Prüfungen: Sind es wirklich verschiedene Bilder? Ist eines schärfer als das andere? Wie weit liegen die Aufnahmen auseinander, in welcher Jahreszeit entstanden sie, sind sie datiert, passt der Zoom, und welche geschützten Gebäude stehen im Ausschnitt?</p></div>
+    <div><h3>3. Veränderungen messen</h3><p>Das Quadrat in der Mitte wird aus beiden Aufnahmen auf derselben Zoomstufe geladen, in 8 × 8 Zellen geteilt und Zelle für Zelle verglichen. Gemeldet wird nur, was sich deutlich vom Rest des Ausschnitts abhebt. So fallen Farbstiche oder ein insgesamt hellerer Tag weniger ins Gewicht. Daraus entsteht auf Wunsch ein kurzer Film.</p></div>
+{% endif %}
+  </div>
+</div></section>
+
+<section class="doc" id="pruefungen"><div class="wrapc">
+  <h2>{{ tx('Die Prüfungen erklärt', 'The checks explained') }}</h2>
+  <ol id="checkdoc"></ol>
+</div></section>
+
+<section class="doc" id="quellen"><div class="wrapc">
+  <h2>{{ tx('Quellen und Grenzen', 'Sources and limits') }}</h2>
+  <ul>
+{% if en %}
+    <li><b>Images:</b> <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a>, every dated version since February 2014. Capture date, resolution and provider come from Esri's metadata. Image rights: Esri, Maxar, Earthstar Geographics and the GIS user community.</li>
+    <li><b>Second source:</b> <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016–2025). These are cloud-free annual mosaics at 10 m resolution, available worldwide every year, including where Esri has not updated for years. A mosaic is assembled from images taken throughout the year and so has no single capture date. From 2018 on, CC BY-NC-SA applies, i.e. non-commercial use only.</li>
+    <li><b>Zoom:</b> Dated high-resolution images are usually available at zoom levels 16–18. Further out, both sides often show the same coarse mosaic; further in, archive images are sometimes missing altogether.</li>
+    <li><b>Gaps:</b> Esri does not publish every new satellite image. Years can pass between two images of a place.</li>
+    <li><b>Place search:</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon (komoot)</a> and <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a>, data © OpenStreetMap contributors. Buildings in the area: <a href="https://overpass-api.de" target="_blank" rel="noopener">Overpass API</a>, © OpenStreetMap.</li>
+    <li><b>Change grid:</b> pixel measurement without image recognition. Shadows, viewing angle and sharpness cause spikes. It is a hint where to look, not proof.</li>
+{% else %}
+    <li><b>Bilder:</b> <a href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener">Esri World Imagery Wayback</a>, jede datierte Version seit Februar 2014. Aufnahmedatum, Auflösung und Anbieter stammen aus Esris Metadaten. Bildrechte: Esri, Maxar, Earthstar Geographics und die GIS-Community.</li>
+    <li><b>Zweite Quelle:</b> <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016–2025). Das sind wolkenfreie Jahresmosaiks mit 10 m Auflösung, die weltweit jedes Jahr vorliegen, auch dort, wo Esri jahrelang nichts aktualisiert. Ein Mosaik setzt sich aus Aufnahmen des ganzen Jahres zusammen und hat deshalb kein einzelnes Aufnahmedatum. Ab Jahrgang 2018 gilt CC BY-NC-SA, also nur nicht-kommerzielle Nutzung.</li>
+    <li><b>Zoom:</b> Datierte hochauflösende Aufnahmen gibt es meist auf Zoomstufe 16–18. Weiter draußen zeigen beide Seiten oft dasselbe grobe Mosaik, weiter drinnen fehlt manchmal jede Archivaufnahme.</li>
+    <li><b>Lücken:</b> Esri veröffentlicht nicht jedes neue Satellitenbild. Zwischen zwei Aufnahmen eines Ortes können Jahre liegen.</li>
+    <li><b>Ortssuche:</b> <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon (komoot)</a> und <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a>, Daten © OpenStreetMap-Mitwirkende. Gebäude im Ausschnitt: <a href="https://overpass-api.de" target="_blank" rel="noopener">Overpass API</a>, © OpenStreetMap.</li>
+    <li><b>Veränderungsraster:</b> Pixelmessung ohne Bilderkennung. Schatten, Blickwinkel und Bildschärfe erzeugen Ausschläge. Es ist ein Hinweis zum Hinsehen, kein Beweis.</li>
+{% endif %}
+  </ul>
+</div></section>
+<footer class="azfoot"><div class="wrapc">{{ tx('Bildzeuge läuft vollständig im Browser: keine Konten, keine Uploads. Filme und Berichte entstehen lokal auf deinem Gerät.', 'Visual Aids runs entirely in your browser: no accounts, no uploads. Videos and reports are made locally on your device.') }}</div></footer>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script type="module" src="/static/bildzeuge.js?v={{ static_v }}"></script>{% endblock %}

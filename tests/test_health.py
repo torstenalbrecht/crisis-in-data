@@ -56,7 +56,7 @@ def _ind(m, dataset, collected):
                                    period_start=date(2026, 10, 1), source="s", collected_at=collected)
 
 
-def test_report_and_notification(db):
+def test_report_and_notification(db, ai_on):
     from app import models as m
     db.add_all([_ind(m, "idps", ago(hours=3)), _ind(m, "casualties", ago(days=5))])
     db.commit()

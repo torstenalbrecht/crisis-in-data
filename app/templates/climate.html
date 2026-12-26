@@ -25,6 +25,7 @@
   <a href="#daten">{{ t('sec.data') }}</a>
 </nav>
 
+{% if ai_texts() %}
 <section class="section brief-box" aria-labelledby="brief-h">
   <h2 id="brief-h">{{ t('brief.title') }}</h2>
   {% if briefs %}
@@ -40,6 +41,7 @@
     <p class="meta">{{ t('brief.none') }}</p>
   {% endif %}
 </section>
+{% endif %}
 
 {% if temperature.years %}
 <section class="section" id="temperatur" aria-labelledby="temp-h">

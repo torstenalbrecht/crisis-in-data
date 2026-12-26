@@ -94,4 +94,12 @@ def test_new_crises_detection_and_pages():
             pass
 
     paths = {e.path for e in collect_entries(NoDB())}
-    assert {"/lage/kongo", "/en/lage/ukraine", "/lage/myanmar", "/lage/jemen"} <= paths
+    assert {"/lage/kongo", "/lage/ukraine", "/lage/myanmar", "/lage/jemen"} <= paths
+
+
+def test_order_follows_watchlist():
+    codes = conflicts.by_watchlist(conflicts.all_codes())
+    ranked = [c for c in codes if conflicts.get(c).watchlist_rank]
+    assert codes[:len(ranked)] == ranked
+    assert [conflicts.get(c).watchlist_rank for c in ranked] == sorted(conflicts.get(c).watchlist_rank for c in ranked)
+    assert codes[0] == "SUDAN" and codes[-1] == "UKR"

@@ -20,15 +20,17 @@ from typing import Optional
 from jinja2 import pass_context
 from markupsafe import Markup, escape
 
-LANGS = ("de", "en")
-DEFAULT = "de"
-PREFIXES = {"de": "", "en": "/en"}
+# Die Seite erscheint nur noch auf Englisch, ohne Sprachpraefix. Die deutschen Texte bleiben im Katalog,
+# damit sich eine zweite Sprache spaeter wieder einschalten laesst (LANGS, DEFAULT, PREFIXES, LangMiddleware).
+LANGS = ("en",)
+DEFAULT = "en"
+PREFIXES = {"en": ""}
 # Diese Bereiche gibt es nur in einer Fassung (ohne Sprachpraefix)
 NO_PREFIX = ("/admin", "/api", "/static", "/feed", "/healthz", "/robots.txt", "/sitemap.xml", "/pgp.asc", "/.well-known")
 
 
 class LangMiddleware:
-    """Reine ASGI-Middleware: /en/... -> Sprache en, Pfad ohne Praefix."""
+    """Reine ASGI-Middleware: alte englische Adressen /en/... leiten dauerhaft (301) auf denselben Pfad ohne /en um."""
 
     def __init__(self, app):
         self.app = app
@@ -36,13 +38,15 @@ class LangMiddleware:
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
             path = scope.get("path", "")
-            lang = DEFAULT
             if path == "/en" or path.startswith("/en/"):
                 rest = path[3:] or "/"
-                if not rest.startswith(NO_PREFIX):
-                    lang = "en"
-                    scope = dict(scope, path=rest, raw_path=rest.encode())
-            scope = dict(scope, lang=lang)
+                qs = scope.get("query_string", b"")
+                location = rest + ("?" + qs.decode("latin-1") if qs else "")
+                await send({"type": "http.response.start", "status": 301,
+                            "headers": [(b"location", location.encode("latin-1")), (b"content-length", b"0")]})
+                await send({"type": "http.response.body", "body": b""})
+                return
+            scope = dict(scope, lang=DEFAULT)
         await self.app(scope, receive, send)
 
 
@@ -213,10 +217,13 @@ CATALOG: dict[str, dict[str, str]] = {
 
     # ── Orte: Suche, Ortsseiten, Bericht auf Knopfdruck ──
     "nav.places": {"de": "Orte", "en": "Places"},
+    "nav.crises": {"de": "Krisen", "en": "Crises"},
+    "nav.satellite": {"de": "Bildzeuge", "en": "Visual Aids"},
+    "places.satellite": {"de": "Satellitenbilder dieses Ortes vergleichen (Bildzeuge)", "en": "Compare satellite images of this place (Visual Aids)"},
     "nav.press": {"de": "Für die Presse", "en": "For journalists"},
     "places.title": {"de": "Orte", "en": "Places"},
-    "places.lede": {"de": "Zahlen zu einem Land, einer Provinz oder einem Kreis: Gewalt, Hunger, Vertreibung, Bedarf und Hilfe, aus denselben offenen Daten wie die Krisenseiten. Jeder Ort hat ein Faktenblatt mit Stand zum Herunterladen und einen kurzen Bericht.",
-                    "en": "Figures for a country, province or district: violence, hunger, displacement, needs and aid, from the same open data as the crisis pages. Each place has a downloadable fact sheet with its date and a short report."},
+    "places.lede": {"de": "Zahlen zu einem Land, einer Provinz oder einem Kreis: Gewalt, Hunger, Vertreibung, Bedarf und Hilfe, aus denselben offenen Daten wie die Krisenseiten. Jeder Ort hat ein Faktenblatt mit Stand zum Herunterladen.",
+                    "en": "Figures for a country, province or district: violence, hunger, displacement, needs and aid, from the same open data as the crisis pages. Each place has a downloadable fact sheet with its date."},
     "places.search_label": {"de": "Ort suchen", "en": "Find a place"},
     "places.search_placeholder": {"de": "z. B. Darfur, Haiti, Khan Younis", "en": "e.g. Darfur, Haiti, Khan Younis"},
     "places.search_button": {"de": "Suchen", "en": "Search"},
@@ -249,6 +256,8 @@ CATALOG: dict[str, dict[str, str]] = {
     "places.csv": {"de": "Zahlen als CSV", "en": "Figures as CSV"},
     "places.json": {"de": "Faktenblatt als JSON", "en": "Fact sheet as JSON"},
     "places.data_note": {"de": "Für Programme: {api} (offene Schnittstelle, nur lesend).", "en": "For software: {api} (open read-only API)."},
+    "home.watchlist": {"de": "IRC Watchlist {year}: Platz {rank}", "en": "IRC Watchlist {year}: rank {rank}"},
+    "home.watchlist_note": {"de": "Reihenfolge nach der <a href=\"{url}\" rel=\"noopener noreferrer\">IRC Emergency Watchlist {year}</a>, die Länder nach dem Risiko einer sich verschärfenden humanitären Krise ordnet.", "en": "Ordered by the <a href=\"{url}\" rel=\"noopener noreferrer\">IRC Emergency Watchlist {year}</a>, which ranks countries by the risk of a worsening humanitarian crisis."},
     "places.press_link": {"de": "Zitieren, Lizenzen und Schnittstelle", "en": "Citing, licences and API"},
     "places.no_data": {"de": "Zu diesem Ort liegen bei HDX HAPI noch keine Zahlen vor.", "en": "HDX HAPI has no figures for this place yet."},
     "places.regions_areas": {"de": "Todesopfer nach Gebiet, {since} bis {until}", "en": "Deaths by area, {since} to {until}"},
@@ -261,6 +270,20 @@ CATALOG: dict[str, dict[str, str]] = {
     "places.children1": {"de": "Kreise", "en": "Districts"},
     "places.reliefweb": {"de": "Lageberichte zu {name} bei ReliefWeb", "en": "Situation reports on {name} at ReliefWeb"},
     "home.search_title": {"de": "Einen Ort nachschlagen", "en": "Look up a place"},
+    "home.hero_title": {"de": "Wie steht es um einen Ort?", "en": "What is happening in a place?"},
+    "home.hero_lede": {"de": "Gewalt, Hunger, Vertreibung und Hilfe für jedes Land mit UN-Hilfsplan, seine Provinzen und Kreise. Jede Zahl mit Quelle und Stand, zum Herunterladen.",
+                       "en": "Violence, hunger, displacement and aid for every country with a UN response plan, its provinces and districts. Every figure with its source and date, ready to download."},
+    "home.crises_title": {"de": "Laufende Krisen", "en": "Current crises"},
+    "home.order_note": {"de": "Reihenfolge nach der <a href=\"{url}\" rel=\"noopener noreferrer\">IRC Emergency Watchlist {year}</a>", "en": "Ordered by the <a href=\"{url}\" rel=\"noopener noreferrer\">IRC Emergency Watchlist {year}</a>"},
+    "home.bz_title": {"de": "Satellitenbilder vorher und nachher", "en": "Satellite images before and after"},
+    "home.bz_text": {"de": "Ort oder Koordinaten eingeben und zwei Aufnahmen mit dem Schieberegler vergleichen: Esri Wayback in hoher Auflösung, Sentinel-2 als Jahresmosaik. Mit Export und Link auf genau diese Ansicht.",
+                     "en": "Enter a place or coordinates and compare two images with a slider: high-resolution Esri Wayback and Sentinel-2 annual mosaics. With export and a link to exactly this view."},
+    "home.bz_button": {"de": "Bildzeuge öffnen", "en": "Open Visual Aids"},
+    "home.press_title": {"de": "Für Journalist:innen", "en": "For journalists"},
+    "home.press_text": {"de": "Faktenblatt je Ort mit Stand, frühere Fassungen bleiben abrufbar. Als CSV, JSON oder über die offene Schnittstelle.",
+                        "en": "A fact sheet for every place with its date; earlier versions stay available. As CSV, JSON or through the open API."},
+    "home.press_cite": {"de": "Zitieren und Lizenzen", "en": "Citing and licences"},
+    "home.press_api": {"de": "Schnittstelle /api/v1", "en": "API /api/v1"},
 
     # ── Klimakrise ──
     "climate.tile_ytd": {"de": "Globale Temperaturabweichung im laufenden Jahr bis {month}", "en": "Global temperature anomaly so far this year, to {month}"},

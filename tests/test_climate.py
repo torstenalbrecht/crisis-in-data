@@ -265,28 +265,27 @@ def test_climate_page_and_nav(loaded):
     r = c.get("/lage/klima")
     assert r.status_code == 200
     page = r.text
-    assert "<h1>Klimakrise</h1>" in page and 'class="detail klima"' in page
-    assert "+1,20 °C" in page and "gegenüber 1951–1980" in page                 # Kachel laufendes Jahr
-    assert "428,4<span class=\"u\"> ppm</span>" in page and "4,3 ppm mehr als ein Jahr zuvor" in page
-    assert "4,75<span class=\"u\"> Mio. km²</span>" in page and "33 % weniger als 1979" in page
+    assert "<h1>Climate crisis</h1>" in page and 'class="detail klima"' in page
+    assert "+1.20°C" in page and "compared with 1951–1980" in page              # Kachel laufendes Jahr
+    assert "428.4<span class=\"u\"> ppm</span>" in page and "4.3 ppm more than a year earlier" in page
+    assert "4.75<span class=\"u\"> million km²</span>" in page and "33% less than in 1979" in page
     assert 'class="chart diverging"' in page and "welt.geojson" in page and "leaflet.js" in page
     assert "Philippines: Typhoon X" in page and "Earthquake" not in page
-    assert "Vertreibungen durch wetterbedingte Katastrophen" in page
-    assert 'href="/lage/klima"' in c.get("/").text and "Globale Temperaturabweichung je Jahr" in c.get("/").text
-    en = c.get("/en/lage/klima").text
-    assert "<h1>Climate crisis</h1>" in en and "+1.20°C" in en and "4.75<span class=\"u\"> million km²</span>" in en and "Heat wave" in en
-    assert '"flood": "Flood"' in en and '"ongoing": "current"' in en                  # Beschriftung der Karte
+    assert "Displacements by weather-related disasters" in page and "Heat wave" in page
+    assert '"flood": "Flood"' in page and '"ongoing": "current"' in page              # Beschriftung der Karte
+    home = c.get("/").text
+    assert 'href="/lage/klima"' in home and 'class="ccard klima"' in home and 'class="spark"' in home
 
 
 def test_climate_page_without_data(site):
     c, _ = site
     r = c.get("/lage/klima")
     assert r.status_code == 200
-    assert "Noch keine Katastrophen geladen" in r.text and 'id="map"' not in r.text
+    assert "No disasters loaded yet" in r.text and 'id="map"' not in r.text
     assert c.get("/api/lage/klima/points").json()["points"] == []
 
 
-def test_climate_points_csv_feed_sitemap(loaded):
+def test_climate_points_csv_feed_sitemap(loaded, ai_on):
     from app.models import Brief
     c, factory = loaded
     r = c.get("/api/lage/klima/points").json()
@@ -297,14 +296,14 @@ def test_climate_points_csv_feed_sitemap(loaded):
     assert csv.status_code == 200 and "crisisindata-klima.csv" in csv.headers["content-disposition"]
     assert "co2" in csv.text and "sea-ice" in csv.text and "conflict-events" not in csv.text
     s = factory()
-    s.add(Brief(conflict="KLIMA", week_start=date(2026, 11, 30), lang="de", text="Klima **deutsch**"))
+    s.add(Brief(conflict="KLIMA", week_start=date(2026, 11, 30), lang="en", text="Climate **english**"))
     s.commit()
     s.close()
-    feed = c.get("/feed/einordnung.rss?lang=de").text
-    assert "Klimakrise: Woche ab" in feed and "/lage/klima#brief-h" in feed
-    only = c.get("/feed/einordnung.rss?lang=de&region=klima").text
-    assert "Klimakrise" in only and "Gaza und Westjordanland:" not in only
-    assert "Klima <strong>deutsch</strong>" in c.get("/lage/klima").text
+    feed = c.get("/feed/einordnung.rss").text
+    assert "Climate crisis: Week of" in feed and "/lage/klima#brief-h" in feed
+    only = c.get("/feed/einordnung.rss?region=klima").text
+    assert "Climate crisis" in only and "Gaza and West Bank:" not in only
+    assert "Climate <strong>english</strong>" in c.get("/lage/klima").text
     assert "/lage/klima</loc>" in c.get("/sitemap.xml").text
 
 
@@ -317,7 +316,7 @@ def test_climate_can_be_disabled(site, monkeypatch):
     assert "/lage/klima" not in c.get("/sitemap.xml").text
 
 
-def test_brief_includes_climate(loaded, monkeypatch):
+def test_brief_includes_climate(loaded, monkeypatch, ai_on):
     from app.pipeline import brief
     _, factory = loaded
     seen = {}
@@ -387,11 +386,11 @@ def test_era5_queries_and_comparison(loaded):
 def test_era5_section_on_page(loaded):
     c, _ = loaded
     page = c.get("/lage/klima").text
-    assert 'id="copernicus"' in page and "Gegenüber vorindustriell (Copernicus)" in page
-    assert 'class="ref"' in page and "1,5 °C</em>" in page
-    assert "2024 mit <span class=\"fig\">+1,60 °C</span>" in page and "in 1 von 3 Jahren" in page
-    assert "Beide Quellen im Vergleich, gegenüber 1991–2020" in page and "um höchstens 0,25 °C" in page
-    assert "gegenüber 1850–1900" in page
+    assert 'id="copernicus"' in page and "Compared with pre-industrial (Copernicus)" in page
+    assert 'class="ref"' in page and "1.5°C</em>" in page
+    assert "2024 was the warmest year since 1940 at <span class=\"fig\">+1.60°C</span>" in page and "in 1 of 3 years" in page
+    assert "Both sources compared, against 1991–2020" in page and "differ by at most 0.25°C" in page
+    assert "compared with 1850–1900" in page
     en = c.get("/en/lage/klima").text
     assert "Compared with pre-industrial (Copernicus)" in en and "1.5°C</em>" in en
 

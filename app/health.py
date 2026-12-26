@@ -98,8 +98,11 @@ def build_report(db: Session, now: Optional[datetime] = None) -> Report:
          lambda: db.scalar(select(func.max(Brief.created_at)))),
     ]
     from app import climate
+    from app.config import get_settings
     if not climate.enabled():
         checks = [c for c in checks if c[0] not in ("climate", "disasters")]
+    if not get_settings().ai_texts:
+        checks = [c for c in checks if c[0] != "brief"]
     stages = []
     for key, label, warn_h, stale_h, fn in checks:
         last = _q(db, fn)

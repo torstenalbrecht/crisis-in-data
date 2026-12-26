@@ -76,21 +76,24 @@ def test_charts_render_accessible_svg():
 
 # ── Seiten ──
 
-def test_pages_de_en(site):
+def test_pages(site, ai_on):
     c, _ = site
     home = c.get("/")
-    assert home.status_code == 200 and "Krisen in Zahlen" in home.text and "<svg" in home.text
-    assert "mit Einordnung der Woche" in home.text and 'href="/lage/ukraine"' in home.text
+    assert home.status_code == 200 and "Crises in numbers" in home.text
+    assert "What is happening in a place?" in home.text and "Current crises" in home.text and 'href="/lage/ukraine"' in home.text
+    assert "Open Visual Aids" in home.text and 'href="/presse#api"' in home.text
+    # Reihenfolge nach Watchlist, je Krise eine Hauptzahl (Gaza: Getoetete gesamt)
+    assert home.text.index('class="ccard sudan"') < home.text.index('class="ccard gaza"')
     g = c.get("/lage/gaza")
     assert g.status_code == 200
-    for s in ("Gemeldete Opfer", "Hunger", "Vertreibung", "Bedarf und Finanzierung", "Bericht GAZA", "KI-generiert"):
+    for s in ("Reported casualties", "Hunger", "Displacement", "Needs and funding", "AI-generated"):
         assert s in g.text, s
     assert "leaflet" not in g.text                                     # ohne ACLED-Punkte keine Karte
-    en = c.get("/en/lage/sudan")
-    assert en.status_code == 200 and "Summary SUDAN english" in en.text and "Hunger" in en.text
-    assert "Reported casualties" not in en.text                         # Opferzahlen nur fuer Gaza
+    sd = c.get("/lage/sudan")
+    assert sd.status_code == 200 and "Summary SUDAN english" in sd.text and "Hunger" in sd.text
+    assert "Reported casualties" not in sd.text                         # Opferzahlen nur fuer Gaza
     assert c.get("/lage/narnia").status_code == 404
-    assert c.get("/lage/kongo").status_code == 200 and c.get("/en/lage/jemen").status_code == 200
+    assert c.get("/lage/kongo").status_code == 200 and c.get("/lage/jemen").status_code == 200
     assert c.get("/lage", follow_redirects=False).status_code == 301
 
 
@@ -99,15 +102,14 @@ def test_csv_excludes_acled(site):
     r = c.get("/lage/sudan/daten.csv")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
     assert "food-security" in r.text and "conflict-events" not in r.text
-    assert c.get("/en/lage/sudan/daten.csv").status_code == 200
+    assert c.get("/en/lage/sudan/daten.csv", follow_redirects=False).headers["location"] == "/lage/sudan/daten.csv"
 
 
-def test_feed(site):
+def test_feed(site, ai_on):
     c, _ = site
-    de = c.get("/feed/einordnung.rss").text
-    assert "<language>de</language>" in de and "Einordnung **GAZA** deutsch" in de and "/lage/gaza" in de
-    en = c.get("/feed/einordnung.rss?lang=en&region=sudan").text
-    assert "Summary SUDAN english" in en and "GAZA" not in en and "/en/lage/sudan" in en
+    en = c.get("/feed/einordnung.rss?region=sudan").text
+    assert "<language>en</language>" in en and "Summary SUDAN english" in en and "GAZA" not in en and "/lage/sudan" in en
+    assert "/en/" not in en
 
 
 # ── Collectors ──
@@ -161,7 +163,7 @@ def test_hapi_conflict_events_summed_and_funding(db, monkeypatch):
 
 # ── Einordnung ──
 
-def test_brief_facts_and_generation(db, monkeypatch):
+def test_brief_facts_and_generation(db, monkeypatch, ai_on):
     from app.models import Brief
     from app.pipeline import brief
     from sqlalchemy import select
@@ -220,6 +222,21 @@ def test_district_map_and_points_api(site):
     assert any(p["level"] == 1 and p["location"] == "Khartoum" for p in r["points"])
     assert "geoBoundaries" in r["attribution"]
     page = c.get("/lage/sudan").text
-    assert 'id="map"' in page and "August 2026 bis Oktober 2026" in page and "leaflet.js" in page
+    assert 'id="map"' in page and "August 2026 to October 2026" in page and "leaflet.js" in page
     assert "conflict-events-adm2" not in c.get("/lage/sudan/daten.csv").text            # ACLED nicht im CSV
     assert 'id="map"' not in c.get("/lage/gaza").text                                    # ohne Kreisdaten keine Karte
+
+
+def test_ai_texts_off_shows_only_figures(site, db):
+    """Standard (AI_TEXTS=false): keine Einordnung, kein KI-Hinweis, kein Feed -- nur Zahlen und Grafiken."""
+    from app.pipeline import brief
+    c, _ = site
+    home = c.get("/").text
+    assert "this week in context" not in home and "einordnung.rss" not in home
+    g = c.get("/lage/gaza").text
+    assert "This week in context" not in g and "AI-generated" not in g and "Summary GAZA" not in g
+    assert "Reported casualties" in g and "<svg" in g
+    assert "first summary" not in c.get("/lage/klima").text
+    assert c.get("/feed/einordnung.rss").status_code == 404
+    assert "uses no AI" in c.get("/methodik").text
+    assert brief.generate(db) == 0

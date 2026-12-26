@@ -377,3 +377,56 @@ details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4re
 .countrylist li { break-inside: avoid; padding: .3rem 0; }
 .crisis-tag { font-size: .8rem; font-weight: 650; color: var(--c); }
 .btn + .btn { margin-left: .5rem; }
+
+/* IRC-Watchlist-Platz auf der Startseite */
+.watchlist-note { margin: 0 0 1rem; max-width: 70ch; }
+.theatre .rank { margin: -.2rem 0 .4rem; font-weight: 600; }
+
+/* ── Startseite (Ortssuche oben, laufende Krisen, Bildzeuge, Presse) ── */
+.home-hero { padding: clamp(2rem, 6vw, 4rem) 0 2.5rem; max-width: 52rem; }
+.home-hero h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.05; max-width: 16ch; margin: 0; }
+.home-hero .lede { margin: 1rem 0 1.75rem; }
+.home-hero .placesearch { max-width: 44rem; }
+.home-hero .placesearch input { border: 1.5px solid var(--ink); background: #fff; }
+.home-crises { margin: 0 0 3.5rem; }
+.home-crises-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1.5rem;
+  border-top: 2px solid var(--ink); padding-top: 1rem; margin-bottom: 1.6rem; }
+.home-crises-head h2 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 1.9rem); }
+.home-crises-head .meta { margin: 0; }
+.ccards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem; }
+.ccard { background: var(--raise); border-top: 5px solid var(--c); padding: 1.3rem 1.4rem 1.2rem; display: flex; flex-direction: column; gap: .8rem; }
+.ccard .rank { margin: 0 0 -.45rem; font-family: var(--sans); font-stretch: 90%; font-size: .82rem; font-weight: 650; color: var(--muted); }
+.ccard h3 { margin: 0; font-size: 1.45rem; line-height: 1.15; }
+.ccard h3 a { text-decoration: none; }
+.ccard h3 a:hover { text-decoration: underline; }
+.ccard .lead { margin: 0; font-family: var(--sans); display: flex; flex-direction: column; }
+.ccard .lead .fig { font-size: 2.1rem; font-weight: 750; font-stretch: 92%; line-height: 1; letter-spacing: -.01em; }
+.ccard .lead .fig .u { font-size: 1rem; font-weight: 600; }
+.ccard .lead .lbl { font-stretch: 92%; font-size: .95rem; line-height: 1.35; margin-top: .4rem; }
+.ccard .spark { display: flex; align-items: flex-end; gap: 3px; height: 4rem; border-bottom: 1px solid var(--rule); }
+.ccard .spark span { flex: 1; background: var(--c); opacity: .55; min-height: 2px; }
+.ccard .spark span.last { opacity: 1; }
+.ccard .src { margin: 0; font-family: var(--sans); font-stretch: 90%; font-size: .8rem; color: var(--muted); }
+.ccard .more { margin: auto 0 0; font-family: var(--sans); font-weight: 650; font-stretch: 90%; }
+.ccard .more a { text-underline-offset: 3px; }
+.home-bz { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.5rem; background: var(--raise);
+  border-top: 5px solid var(--ink); padding: 1.75rem; margin: 0 0 3.5rem; }
+.home-bz .bz-pic { flex: 0 1 22rem; height: 12.5rem; position: relative; overflow: hidden; }
+.home-bz .bz-pic .b { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #A9A99A 0 22px, #8E8F80 22px 26px); }
+.home-bz .bz-pic .a { position: absolute; top: 0; bottom: 0; left: 50%; right: 0;
+  background: repeating-linear-gradient(35deg, #6F6A60 0 9px, #9A9283 9px 15px, #7C766B 15px 24px); }
+.home-bz .bz-pic .line { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: #fff; }
+.home-bz .bz-pic .tag { position: absolute; top: .5rem; background: var(--raise); padding: .15rem .5rem; font-family: var(--sans); font-weight: 700; font-size: .8rem; }
+.home-bz .bz-pic .tag.l { left: .5rem; } .home-bz .bz-pic .tag.r { right: .5rem; color: var(--gaza); }
+.home-bz .bz-txt { flex: 1 1 24rem; }
+.home-bz h2 { margin: 0 0 .5rem; font-size: 1.6rem; }
+.home-bz p { margin: 0 0 1.1rem; max-width: 60ch; color: var(--muted); }
+.home-press { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 3rem; background: var(--ink); color: var(--paper);
+  padding: 2.25rem clamp(1rem, 3vw, 2.5rem); margin: 0 0 2rem; }
+.home-press .txt { flex: 1 1 26rem; }
+.home-press h2 { margin: 0 0 .5rem; font-size: 1.6rem; color: var(--paper); }
+.home-press p { margin: 0; color: var(--rule); max-width: 60ch; }
+.home-press .btns { display: flex; flex-wrap: wrap; gap: .75rem; }
+.btn.inv { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.btn.inv.ghost { background: transparent; color: var(--paper); }
+.home-press a:focus-visible { outline-color: var(--paper); }

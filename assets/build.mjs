@@ -1,7 +1,7 @@
 // Baut app/static/vendor aus npm-Paketen: Schriften (selbst gehostet, keine Google-Fonts-Anfragen),
 // Leaflet und vereinfachte Laenderumrisse fuer die Karten (keine externen Kartenkacheln).
 //   cd assets && npm install && npm run build
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { feature } from "topojson-client";
@@ -30,6 +30,17 @@ for (const sub of ["latin", "latin-ext"]) {
 // ── Leaflet ──────────────────────────────────────────────────────────────────
 copy(join(nm, "leaflet/dist/leaflet.js"), join(out, "leaflet", "leaflet.js"));
 copy(join(nm, "leaflet/dist/leaflet.css"), join(out, "leaflet", "leaflet.css"));
+
+// ── Bildzeuge (/bildzeuge): Esri-Wayback-Archiv (ES-Module) und GPS aus Fotos ──────────────
+function copyTree(src, dst, keep) {
+  for (const name of readdirSync(src)) {
+    const s = join(src, name), d = join(dst, name);
+    if (statSync(s).isDirectory()) copyTree(s, d, keep);
+    else if (keep(name)) copy(s, d);
+  }
+}
+copyTree(join(nm, "@esri/wayback-core/dist"), join(out, "wayback-core"), (n) => n.endsWith(".js"));
+copy(join(nm, "exifr/dist/full.umd.js"), join(out, "exifr", "full.umd.js"));
 
 // ── Laenderumrisse je Konflikt (Natural Earth via world-atlas) ───────────────
 const REGIONS = {

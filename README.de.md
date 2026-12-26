@@ -2,18 +2,19 @@
 
 # Crisis in Data
 
-Kriege und humanitäre Krisen in Zahlen, auf Deutsch und Englisch: **Gaza/Westjordanland**, **Sudan**, **DR Kongo**,
+Kriege und humanitäre Krisen in Zahlen, auf Englisch: **Gaza/Westjordanland**, **Sudan**, **DR Kongo**,
 **Myanmar**, **Jemen** und **Ukraine**, dazu die **Klimakrise**. Je Krise gemeldete Todesopfer,
 Hunger, Vertreibung, Bedarf und Finanzierung der Hilfe, als Diagramme aus offenen Daten; für das Klima globale
 Temperatur, CO₂, Meereis und wetterbedingte Katastrophen. Dazu neue Berichte von UN und
-Hilfswerken, Vorgänge im Bundestag und eine wöchentliche, gekennzeichnete KI-Einordnung der Zahlen.
+Hilfswerken und Vorgänge im Bundestag. Die Seite zeigt nur Zahlen und Grafiken, ohne Einordnung oder Bewertung.
 Über die Ortssuche (`/suche`) gibt es Zahlen auch zu allen anderen Ländern mit UN-Hilfsplan, ihren Provinzen und
-Kreisen. Jeder Ort hat ein Faktenblatt mit Stand (CSV/JSON, frühere Fassungen bleiben erhalten), einen wöchentlichen
-Bericht von Claude und eine offene, nur lesende Schnittstelle unter `/api/v1` (Doku: `/presse`).
+Kreisen. Jeder Ort hat ein Faktenblatt mit Stand (CSV/JSON, frühere Fassungen bleiben erhalten) und eine offene,
+nur lesende Schnittstelle unter `/api/v1` (Doku: `/presse`).
 
-- **Live:** <https://crisisindata.org> (englisch unter `/en/…`)
+- **Live:** <https://crisisindata.org> (alte `/en/…`-Adressen leiten um)
 - **Methodik** (Quellen, Verarbeitung, KI-Einsatz, Grenzen): <https://crisisindata.org/methodik>
 - **Lizenz:** [GNU AGPL-3.0](LICENSE). Wer den Code als Dienst betreibt, muss seine Änderungen ebenfalls veröffentlichen.
+- **Inhalte:** Eigene Texte, Diagramme und Faktenblätter auf crisisindata.org stehen unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de); die Zahlen bleiben unter den Bedingungen ihrer Quellen.
 - **Sicherheitslücken:** bitte vertraulich nach [SECURITY.md](SECURITY.md), nicht als Issue.
 - **Mitmachen:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
@@ -29,7 +30,7 @@ Bericht von Claude und eine offene, nur lesende Schnittstelle unter `/api/v1` (D
 | NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC | Klima: globale Temperatur (NASA und Copernicus), CO₂ am Mauna Loa, arktisches Meereis | – |
 | ReliefWeb v2 (Katastrophen) | Klima: Fluten, Dürren, Stürme, Hitze, Waldbrände, Kälte weltweit | `RELIEFWEB_APPNAME` |
 | IDMC (optional) | Klima: Vertreibungen durch Katastrophen, letzte 180 Tage | `IDMC_CLIENT_ID` |
-| Anthropic Claude | Wöchentliche Einordnung aus den Zahlen der Seite | `ANTHROPIC_API_KEY` |
+| Anthropic Claude | Optional, standardmäßig aus (`AI_TEXTS=false`): wöchentliche Einordnung und Ortsberichte | `ANTHROPIC_API_KEY`, `AI_TEXTS=true` |
 
 Krisen, Ländercodes, Suchbegriffe und URL stehen zentral in `app/conflicts.py`; die Farbe als CSS-Klasse in
 `app/static/site.css`, der Kartenumriss in `assets/build.mjs`. Welche angezeigt werden, regelt
@@ -51,12 +52,12 @@ Quellen ──(täglich: scripts/run_data.py)──> PostgreSQL ──> Website 
   HTML + Inline-SVG, ohne JavaScript, mit Wertetabelle zum Aufklappen.
 - `app/pipeline/brief.py`: wöchentliche Einordnung. Claude bekommt nur die Zahlen der Seite; sie werden mit dem Text
   gespeichert (`briefs.facts`), damit jede Aussage nachprüfbar bleibt.
-- `app/i18n.py`: Deutsch ohne Präfix, Englisch unter `/en/…`.
+- `app/i18n.py`: Die Seite ist nur noch englisch, ohne Präfix; `/en/…` leitet um (301). Die deutschen Texte bleiben im Katalog, damit sich eine zweite Sprache wieder einschalten lässt (`LANGS`).
 - `app/health.py`: prüft, ob jede Quelle liefert, und meldet Ausfälle über ntfy, Telegram oder Signal (`app/notify.py`).
 - `assets/`: Schriften, Leaflet und Kartenumrisse aus npm, beim Docker-Build nach `app/static/vendor/`. Die Seite lädt
   nichts von Dritten.
 
-Seiten: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, jeweils auch unter `/en`.
+Seiten: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/bildzeuge` (Satellitenbilder vorher und nachher, läuft im Browser; die einzige Seite, die Dritte anfragt: Esri, EOX, Photon, Nominatim, Overpass), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, jeweils auch unter `/en`.
 Daten: `/lage/<konflikt>/daten.csv` (alle Kennzahlen außer ACLED), Feed `/feed/einordnung.rss?lang=de|en&region=<slug>`.
 
 ## Lokal starten
@@ -68,7 +69,7 @@ docker compose up -d db
 docker compose run --rm app alembic upgrade head
 docker compose up -d app        # http://localhost:3016
 make data                       # alle Quellen abrufen (einige Minuten)
-make brief                      # Einordnung (braucht ANTHROPIC_API_KEY)
+make brief                      # Einordnung (nur mit AI_TEXTS=true und ANTHROPIC_API_KEY)
 ```
 
 Tests: `make test` (SQLite, ohne Docker). Die Postgres-Tests laufen mit `TEST_PG_URL` und in der CI.
@@ -80,7 +81,7 @@ git clone <repo> /data/sites/crisisindata && cd /data/sites/crisisindata
 cp .env.example .env && chmod 600 .env
 docker compose build app && docker compose up -d db
 docker compose run --rm app alembic upgrade head && docker compose up -d app
-sudo ./deploy/install-timers.sh        # Jobs aus deploy/jobs.conf: data (täglich), brief (montags), health
+sudo ./deploy/install-timers.sh        # Jobs aus deploy/jobs.conf: data (täglich), health (brief/reports nur, wenn dort wieder aktiviert)
 ```
 
 Status: `systemctl list-timers 'cid-job-*'`, `/admin/health`. Updates: `make deploy` (sichert vor Migrationen die

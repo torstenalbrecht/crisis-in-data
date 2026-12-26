@@ -144,14 +144,12 @@ def test_globaleaks_shown_prominently(monkeypatch):
     cfg = _settings(monkeypatch, GLOBALEAKS_URL="https://hinweise.crisisindata.org", GLOBALEAKS_ONION=ONION)
     c = _client()
     k = c.get("/kontakt").text
-    assert 'href="/hinweis"' in k and "Anonymer Hinweis" in k
+    assert 'href="/hinweis"' in k and "Anonymous tip" in k
     h = c.get("/hinweis")
     assert h.status_code == 200 and ONION in h.text and "https://hinweise.crisisindata.org" in h.text
-    assert "Empfangscode" in h.text
+    assert "receipt code" in h.text and 'lang="en"' in h.text
     on = c.get("/hinweis", headers={"host": "a" * 56 + ".onion"}).text
     assert "https://hinweise.crisisindata.org" not in on and ONION in on    # auf Tor nur Onion-Link
-    en = c.get("/en/hinweis").text
-    assert "receipt code" in en and 'lang="en"' in en
     cfg.get_settings.cache_clear()
 
 
@@ -161,11 +159,10 @@ def test_methodik_page(monkeypatch):
     monkeypatch.setenv("SOURCE_REPO_URL", "https://gitlab.com/beispiel/crisisindata")
     c = _client()
     r = c.get("/methodik")
-    assert r.status_code == 200 and "Tech for Palestine" in r.text and "Einsatz von KI" in r.text
+    assert r.status_code == 200 and "Tech for Palestine" in r.text and "Use of AI" in r.text
     assert "gitlab.com/beispiel/crisisindata" in r.text
     assert 'href="/methodik"' in r.text                                  # Footer-Link
-    en = c.get("/en/methodik")
-    assert en.status_code == 200 and "Death tolls are counts of reports" in en.text
+    assert "Death tolls are counts of reports" in r.text
     monkeypatch.setenv("SOURCE_REPO_URL", "javascript:alert(1)")
     config.get_settings.cache_clear()
     assert "javascript:" not in c.get("/methodik").text

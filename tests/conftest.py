@@ -63,3 +63,13 @@ def site(monkeypatch):
     s.close()
     monkeypatch.setattr(app.main, "SessionLocal", factory)
     return TestClient(app.main.app), factory
+
+
+@pytest.fixture
+def ai_on(monkeypatch):
+    """KI-Texte einschalten (Standard: aus) -- fuer Tests der Einordnung und der Ortsberichte."""
+    from app import config
+    monkeypatch.setenv("AI_TEXTS", "true")
+    config.get_settings.cache_clear()
+    yield
+    config.get_settings.cache_clear()

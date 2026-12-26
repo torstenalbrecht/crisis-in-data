@@ -47,8 +47,8 @@ def test_collect_entries(db):
                                    period_start=date(2026, 8, 1), source="s", collected_at=d))
     db.commit()
     got = {e.path: e.lastmod for e in collect_entries(db)}
-    assert got["/"] == date(2026, 9, 29) and got["/en"] == date(2026, 9, 29)
-    assert got["/lage/sudan"] == date(2026, 9, 29) and got["/en/lage/gaza"] == date(2026, 9, 29)
+    assert got["/"] == date(2026, 9, 29) and got["/lage/sudan"] == date(2026, 9, 29)
+    assert not any(p.startswith("/en") for p in got)           # nur noch eine Sprache
     assert got["/methodik"] is None                        # keine erfundenen lastmod-Werte
     assert not any(p.startswith(("/summaries", "/narrative", "/lagebilder")) for p in got)
     parse(build_sitemap(list(collect_entries(db))))        # Ergebnis ist valides XML
@@ -57,4 +57,4 @@ def test_collect_entries(db):
 def test_empty_db(db):
     from app.seo import collect_entries
     got = {e.path for e in collect_entries(db)}
-    assert {"/", "/en", "/lage/gaza", "/en/impressum"} <= got
+    assert {"/", "/lage/gaza", "/impressum", "/bildzeuge", "/custody"} <= got

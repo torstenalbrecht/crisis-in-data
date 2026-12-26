@@ -46,7 +46,7 @@ britisches Englisch>"}
 
 def enabled() -> bool:
     s = get_settings()
-    return bool(s.report_enabled and s.anthropic_api_key)
+    return bool(s.ai_texts and s.anthropic_api_key)
 
 
 def pending(db: Session, limit: int) -> list:
@@ -88,8 +88,10 @@ def run(db: Session, limit: int | None = None, submit=submit_and_wait) -> int:
 
 
 def report_for(db: Session, key: str, lang: str):
-    """Juengster Bericht eines Ortes (oder None)."""
+    """Juengster Bericht eines Ortes (oder None; immer None, solange KI-Texte abgeschaltet sind)."""
     from app.models import PlaceReport
+    if not get_settings().ai_texts:
+        return None
     try:
         return db.scalar(select(PlaceReport).where(PlaceReport.place_key == key, PlaceReport.lang == lang)
                          .order_by(PlaceReport.created_at.desc(), PlaceReport.id.desc()).limit(1))

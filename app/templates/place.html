@@ -14,11 +14,13 @@
   <div class="conflict-head">
     <h1>{{ p.name(lang()) }}</h1>
     <p class="lede">{{ t('places.level' ~ p.level) }}{% if p.level %} · {% if p.level == 2 %}{{ p.admin1 }}, {% endif %}{{ lang_name }}{% endif %}{% if p.crisis %} · <a href="{{ url('/lage/' ~ p.crisis.slug) }}">{{ t('places.crisis_link', name=p.crisis.text('title', lang())) }}</a>{% endif %}</p>
+    {% if satellite_link %}<p class="meta"><a href="{{ satellite_link }}">{{ t('places.satellite') }}</a></p>{% endif %}
   </div>
 </header>
 
 {{ parts.tiles(tiles) }}
 
+{% if ai_texts() %}
 <section class="section brief-box" id="bericht" aria-labelledby="bericht-h">
   <h2 id="bericht-h">{{ t('places.report_title') }}</h2>
   {% if report %}
@@ -31,6 +33,9 @@
     <p class="meta">{{ t('places.no_data') }}</p>
   {% endif %}
 </section>
+{% elif not has_data %}
+<p class="meta">{{ t('places.no_data') }}</p>
+{% endif %}
 
 {% if violence %}
 <section class="section" id="gewalt" aria-labelledby="gewalt-h">

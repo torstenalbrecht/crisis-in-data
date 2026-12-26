@@ -9,9 +9,7 @@
   <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
   {% if social().creator %}<meta name="fediverse:creator" content="{{ social().creator }}">{% endif %}
   <link rel="canonical" href="{{ site_url }}{{ alt_url(lang()) }}">
-  {% for l in LANGS %}<link rel="alternate" hreflang="{{ l }}" href="{{ site_url }}{{ alt_url(l) }}">
-  {% endfor %}<link rel="alternate" hreflang="x-default" href="{{ site_url }}{{ alt_url('de') }}">
-  <link rel="alternate" type="application/rss+xml" title="{{ t('site.name') }}" href="/feed/einordnung.rss?lang={{ lang() }}">
+  {% if ai_texts() %}<link rel="alternate" type="application/rss+xml" title="{{ t('site.name') }}" href="/feed/einordnung.rss?lang={{ lang() }}">{% endif %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ t('site.name') }}">
   <meta property="og:title" content="{{ self.title() | trim }}">
@@ -38,13 +36,13 @@
   <a class="skip" href="#content">{{ t('nav.skip') }}</a>
   {% set path = request.url.path %}
   {% macro navlinks() %}
-    {% for cr in crises() %}{% set p = '/lage/' ~ cr.slug %}
-    <a class="crisis {{ cr.slug }}" href="{{ url(p) }}" {% if path == p %}aria-current="page"{% endif %}>{{ cr.text('label', lang()) }}</a>
-    {% endfor %}
-    <a href="{{ url('/suche') }}" {% if path == '/suche' or path.startswith('/ort/') %}aria-current="page"{% endif %}>{{ t('nav.places') }}</a>
-    <a href="{{ url('/methodik') }}" {% if path == '/methodik' %}aria-current="page"{% endif %}>{{ t('nav.methodology') }}</a>
-    {% set other = 'en' if lang() == 'de' else 'de' %}
-    <a class="lang" href="{{ alt_url(other) }}" hreflang="{{ other }}" lang="{{ other }}" title="{{ t('lang.switch_label') }}">{{ t('lang.switch') }}</a>
+    {% set bare = path[3:] if path.startswith('/en/') else path %}
+    <a href="{{ url('/') }}#krisen" {% if bare.startswith('/lage/') %}aria-current="page"{% endif %}>{{ t('nav.crises') }}</a>
+    <a href="{{ url('/suche') }}" {% if bare == '/suche' or bare.startswith('/ort/') %}aria-current="page"{% endif %}>{{ t('nav.places') }}</a>
+    <a href="{{ url('/bildzeuge') }}" {% if bare == '/bildzeuge' %}aria-current="page"{% endif %}>{{ t('nav.satellite') }}</a>
+    <a href="{{ url('/custody') }}" {% if bare.startswith('/custody') %}aria-current="page"{% endif %}>Custody</a>
+    <a href="{{ url('/presse') }}" {% if bare == '/presse' %}aria-current="page"{% endif %}>{{ t('nav.press') }}</a>
+    <a href="{{ url('/methodik') }}" {% if bare == '/methodik' %}aria-current="page"{% endif %}>{{ t('nav.methodology') }}</a>
   {% endmacro %}
   <header class="masthead">
     <a class="wordmark" href="{{ url('/') }}" {% if path == '/' %}aria-current="page"{% endif %}>
@@ -67,7 +65,7 @@
       <div>
         <p><strong>{{ t('site.name') }}</strong>: {{ t('site.tagline') }}.</p>
         <p>{{ t('footer.data') }}</p>
-        <p>{{ t('footer.ai') }}</p>
+        {% if ai_texts() %}<p>{{ t('footer.ai') }}</p>{% endif %}
       </div>
       <nav aria-label="Footer">
         <a href="{{ url('/kontakt') }}">{{ t('nav.contact') }}</a>
@@ -76,7 +74,7 @@
         <a href="{{ url('/methodik') }}">{{ t('nav.methodology') }}</a>
         <a href="{{ url('/impressum') }}">{{ t('nav.imprint') }}</a>
         <a href="{{ url('/datenschutz') }}">{{ t('nav.privacy') }}</a>
-        <a href="/feed/einordnung.rss?lang={{ lang() }}">{{ t('nav.feed') }}</a>
+        {% if ai_texts() %}<a href="/feed/einordnung.rss?lang={{ lang() }}">{{ t('nav.feed') }}</a>{% endif %}
         {% if source_repo_url() %}<a href="{{ source_repo_url() | safe_href }}" rel="noopener noreferrer">{{ t('nav.source') }}</a>{% endif %}
         {% if social().mastodon %}<a href="{{ social().mastodon | safe_href }}" rel="me noopener">Mastodon</a>{% endif %}
         {% if social().bluesky %}<a href="{{ social().bluesky | safe_href }}" rel="me noopener">Bluesky</a>{% endif %}

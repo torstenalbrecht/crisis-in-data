@@ -30,7 +30,7 @@
       <li><strong>Open data from recognised providers.</strong> Figures come from UN agencies, ACLED and health authorities, through their public interfaces. We collect no social media and no personal data.</li>
       <li><strong>Every figure with source and date.</strong> Each tile and chart names its provider and period. Every chart has its values as a table, and all figures (apart from ACLED) can be downloaded as CSV.</li>
       <li><strong>Figures are shown, not adjusted.</strong> We do not correct, combine or estimate values. Where providers count differently, we say so.</li>
-      <li><strong>AI is labelled.</strong> The weekly summary is written by a language model and says so.</li>
+      {% if ai_texts() %}<li><strong>AI is labelled.</strong> The weekly summary is written by a language model and says so.</li>{% else %}<li><strong>No assessment.</strong> We show figures and charts only. There are no written assessments, neither by us nor by AI.</li>{% endif %}
     </ul>
   </section>
 
@@ -64,7 +64,7 @@
 
   <section id="ai">
     <h2>Use of AI</h2>
-    <p>Once a week, Anthropic Claude writes a short summary per conflict from the figures shown on the page and the titles of the latest ReliefWeb reports. The model is instructed to use only these figures, to name source and date for each, to write neutrally and to make no forecasts. The figures it received are stored with each text so that every statement can be checked. The text is not editorially reviewed; the charts are authoritative. Labelled under EU AI Act Art. 50.</p>
+    {% if ai_texts() %}<p>Once a week, Anthropic Claude writes a short summary per conflict from the figures shown on the page and the titles of the latest ReliefWeb reports. The model is instructed to use only these figures, to name source and date for each, to write neutrally and to make no forecasts. The figures it received are stored with each text so that every statement can be checked. The text is not editorially reviewed; the charts are authoritative. Labelled under EU AI Act Art. 50.</p>{% else %}<p>Crisis in Data uses no AI. The pages show figures and charts from the sources named above, without automatically written summaries or assessments.</p>{% endif %}
   </section>
 
   <section id="limits">
@@ -90,7 +90,7 @@
       <li><strong>Offene Daten anerkannter Anbieter.</strong> Die Zahlen stammen von UN-Organisationen, ACLED und Gesundheitsbehörden, über deren öffentliche Schnittstellen. Wir sammeln keine sozialen Medien und keine personenbezogenen Daten.</li>
       <li><strong>Jede Zahl mit Quelle und Stand.</strong> Jede Kachel und jedes Diagramm nennt Anbieter und Zeitraum. Zu jedem Diagramm gibt es die Werte als Tabelle, und alle Kennzahlen (außer ACLED) lassen sich als CSV herunterladen.</li>
       <li><strong>Zahlen werden gezeigt, nicht angepasst.</strong> Wir korrigieren, verrechnen oder schätzen keine Werte. Wo Anbieter unterschiedlich zählen, sagen wir es.</li>
-      <li><strong>KI wird gekennzeichnet.</strong> Die wöchentliche Einordnung schreibt ein Sprachmodell; sie trägt einen Hinweis.</li>
+      {% if ai_texts() %}<li><strong>KI wird gekennzeichnet.</strong> Die wöchentliche Einordnung schreibt ein Sprachmodell; sie trägt einen Hinweis.</li>{% else %}<li><strong>Keine Bewertung.</strong> Wir zeigen nur Zahlen und Grafiken. Es gibt keine geschriebene Einordnung, weder von uns noch von einer KI.</li>{% endif %}
     </ul>
   </section>
 
@@ -124,7 +124,7 @@
 
   <section id="ai">
     <h2>Einsatz von KI</h2>
-    <p>Einmal pro Woche schreibt Anthropic Claude je Konflikt eine kurze Einordnung aus den Zahlen, die auf der Seite stehen, und den Titeln der neuesten ReliefWeb-Berichte. Das Modell ist angewiesen, nur diese Zahlen zu verwenden, zu jeder Quelle und Stand zu nennen, neutral zu formulieren und keine Prognosen abzugeben. Die übergebenen Zahlen werden mit jedem Text gespeichert, damit sich jede Aussage nachprüfen lässt. Der Text ist nicht redaktionell geprüft; maßgeblich sind die Diagramme. Kennzeichnung nach EU AI Act Art. 50.</p>
+    {% if ai_texts() %}<p>Einmal pro Woche schreibt Anthropic Claude je Konflikt eine kurze Einordnung aus den Zahlen, die auf der Seite stehen, und den Titeln der neuesten ReliefWeb-Berichte. Das Modell ist angewiesen, nur diese Zahlen zu verwenden, zu jeder Quelle und Stand zu nennen, neutral zu formulieren und keine Prognosen abzugeben. Die übergebenen Zahlen werden mit jedem Text gespeichert, damit sich jede Aussage nachprüfen lässt. Der Text ist nicht redaktionell geprüft; maßgeblich sind die Diagramme. Kennzeichnung nach EU AI Act Art. 50.</p>{% else %}<p>Crisis in Data setzt keine KI ein. Die Seiten zeigen Zahlen und Grafiken der oben genannten Quellen, ohne automatisch geschriebene Einordnung oder Bewertung.</p>{% endif %}
   </section>
 
   <section id="limits">

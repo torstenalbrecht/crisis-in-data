@@ -1,0 +1,168 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% block title %}{% if en %}Custody privacy policy{% else %}Custody-Datenschutzerklärung{% endif %} | {{ t('site.name') }}{% endblock %}
+{% block description %}{% if en %}Privacy policy for the Custody Firefox extension and desktop app: which data goes to which service when you capture a post, and what stays on your device.{% else %}Datenschutzerklärung für die Firefox-Erweiterung und die Desktop-App Custody: welche Daten beim Sichern an welchen Dienst gehen und was auf deinem Gerät bleibt.{% endif %}{% endblock %}
+{% block head %}
+<style>
+  .prose.privacy .recipients { border-collapse: collapse; width: 100%; font-size: .95rem; margin: .5rem 0 1rem; }
+  .prose.privacy .recipients th, .prose.privacy .recipients td { text-align: left; vertical-align: top; padding: .4rem .7rem .4rem 0; border-bottom: 1px solid var(--rule); }
+  .prose.privacy .recipients td:first-child { white-space: nowrap; }
+  .prose.privacy code { font-size: .9em; }
+  .prose.privacy .short { border-left: 3px solid var(--gaza); padding: .2rem 0 .2rem 1rem; }
+  @media (max-width: 600px) { .prose.privacy .recipients td:first-child { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="pagehead">
+  <p class="dateline"><a href="{{ url('/custody') }}">Custody</a></p>
+  <h1>{% if en %}Privacy policy{% else %}Datenschutzerklärung{% endif %}</h1>
+  <p class="lede">{% if en %}For the Custody Firefox extension and the Custody desktop app.{% else %}Für die Firefox-Erweiterung und die Desktop-App Custody.{% endif %}</p>
+  <p class="meta">{% if en %}As of December 2026{% else %}Stand: Dezember 2026{% endif %}</p>
+</header>
+
+<div class="toc-layout">
+<nav aria-label="{% if en %}Contents{% else %}Inhalt{% endif %}" class="toc">
+  <ul class="items">
+    <li><a href="#summary">{% if en %}In short{% else %}Kurz gesagt{% endif %}</a></li>
+    <li><a href="#scope">{% if en %}Scope and controller{% else %}Geltungsbereich und Verantwortlicher{% endif %}</a></li>
+    <li><a href="#capture">{% if en %}When you capture a post{% else %}Wenn du einen Post sicherst{% endif %}</a></li>
+    <li><a href="#local">{% if en %}What stays on your device{% else %}Was auf deinem Gerät bleibt{% endif %}</a></li>
+    <li><a href="#permissions">{% if en %}Permissions{% else %}Berechtigungen{% endif %}</a></li>
+    <li><a href="#content">{% if en %}Data in captured posts{% else %}Daten in gesicherten Posts{% endif %}</a></li>
+    <li><a href="#contact">{% if en %}Contacting us{% else %}Kontakt mit uns{% endif %}</a></li>
+    <li><a href="#rights">{% if en %}Your rights{% else %}Deine Rechte{% endif %}</a></li>
+  </ul>
+</nav>
+
+<div class="prose privacy">
+{% if en %}
+  <section id="summary">
+    <h2>In short</h2>
+    <div class="short">
+      <p>Custody has no account, no analytics, no advertising and no server of its own. We, the developers, receive no data from the extension or the desktop app.</p>
+      <p>Only when you capture a post does Custody send that post's link to the services listed below, to fetch the post. It does this without your X login and without cookies. The result is saved only on your device.</p>
+    </div>
+  </section>
+
+  <section id="scope">
+    <h2>Scope and controller</h2>
+    <p>This policy covers the Custody Firefox extension and the Custody desktop app (Windows, macOS, Linux). It does not cover this website (see <a href="{{ url('/datenschutz') }}">privacy policy of Crisis in Data</a>) or public Custody servers run by others, whose operators publish their own policies.</p>
+    <p>Developer and contact: Torsten Albrecht, address in the <a href="{{ url('/impressum') }}">legal notice</a>, email <a href="mailto:{{ custody_links.support_email }}">{{ custody_links.support_email }}</a>. Because the extension and the desktop app send us no data, we do not process any of your data when you use them.</p>
+  </section>
+
+  <section id="capture">
+    <h2>When you capture a post</h2>
+    <p>A capture only starts when you click “Capture”, use the context menu or submit links in the Custody window. Custody then fetches exactly that post from the following services:</p>
+    <table class="recipients">
+      <tr><th>Service</th><th>Operator</th><th>Purpose</th></tr>
+      <tr><td>cdn.syndication.twimg.com<br>x.com</td><td>X Corp.</td><td>Post data from X's embed service and the post's page</td></tr>
+      <tr><td>pbs.twimg.com<br>video.twimg.com</td><td>X Corp.</td><td>Photos and videos of the post</td></tr>
+      <tr><td>api.fxtwitter.com</td><td>FxEmbed (independent open-source project)</td><td>Second, independent copy of the post data</td></tr>
+      <tr><td>api.vxtwitter.com</td><td>vxTwitter (independent open-source project)</td><td>Third, independent copy of the post data</td></tr>
+    </table>
+    <p>These services receive the link or ID of the post, and, as with any web request, your IP address, your browser's user agent and the time of the request. Custody sends these requests without cookies and without your X login (<code>credentials: "omit"</code>). They do not learn which other posts you look at.</p>
+    <p>The services are independent of us and process this data under their own responsibility and privacy policies, for example <a href="https://x.com/en/privacy" rel="noopener noreferrer">X's privacy policy</a>. Some of them may be located outside the EU.</p>
+    <p>The legal basis for these requests is your own instruction to capture the post. If you do not want a service to receive the link, do not capture the post.</p>
+  </section>
+
+  <section id="local">
+    <h2>What stays on your device</h2>
+    <ul>
+      <li><strong>Evidence packages:</strong> the extension saves each capture as a ZIP file in your downloads folder (<code>Custody/</code>). The desktop app stores captures in <code>Documents/Custody</code>. Only you can access them; you delete them like any other file.</li>
+      <li><strong>Session list:</strong> the list of captures in the extension window exists only in memory and disappears when Firefox is closed. The extension does not use browser storage.</li>
+      <li><strong>Desktop app:</strong> it runs a small server only on your computer (<code>127.0.0.1</code>), which cannot be reached from the network. Text recognition (OCR) and PDF creation run locally.</li>
+    </ul>
+    <p>Updates of the extension are delivered by Mozilla through Firefox's normal add-on update; Mozilla's <a href="https://www.mozilla.org/privacy/firefox/" rel="noopener noreferrer">Firefox privacy notice</a> applies.</p>
+  </section>
+
+  <section id="permissions">
+    <h2>Permissions</h2>
+    <ul>
+      <li><strong>Access to x.com, twitter.com, twimg.com, fxtwitter.com and vxtwitter.com:</strong> to fetch the post and its media from the services above, and to show the “Capture” button under posts on x.com. The button only reads the post's own link.</li>
+      <li><strong>Downloads:</strong> to save the ZIP file.</li>
+      <li><strong>Context menu:</strong> for “Capture post with Custody”.</li>
+    </ul>
+  </section>
+
+  <section id="content">
+    <h2>Data in captured posts</h2>
+    <p>Posts can contain personal data of others: the author's name and handle, mentioned people, faces in images. When you capture and use a post, you decide what happens with it, and you are responsible for it under data protection law, for example for keeping or passing on evidence. Custody is made for research, fact-checking, reporting and documenting hate speech and disinformation; please do not use it to monitor private individuals.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contacting us</h2>
+    <p>If you email us, we use your message and address only to answer you and delete them once the matter is settled, unless we must keep them by law. If you report a bug in the <a href="{{ custody_links.issues | safe_href }}" rel="noopener noreferrer">issue tracker on GitLab</a>, it is public, and GitLab's privacy policy applies.</p>
+  </section>
+
+  <section id="rights">
+    <h2>Your rights</h2>
+    <p>Under the GDPR you have the right to access, rectification, erasure, restriction of processing, data portability and objection. As we receive no data from the extension or the desktop app, such requests about captures concern the services listed above. For emails you sent us, contact us at the address above. You can also lodge a complaint with a supervisory authority, for us the State Commissioner for Data Protection of Lower Saxony (Die Landesbeauftragte für den Datenschutz Niedersachsen).</p>
+  </section>
+{% else %}
+  <section id="summary">
+    <h2>Kurz gesagt</h2>
+    <div class="short">
+      <p>Custody hat kein Konto, keine Statistik, keine Werbung und keinen eigenen Server. Wir als Entwickler erhalten von der Erweiterung und der Desktop-App keine Daten.</p>
+      <p>Nur wenn du einen Post sicherst, schickt Custody den Link dieses Posts an die unten genannten Dienste, um ihn abzurufen. Das geschieht ohne deine X-Anmeldung und ohne Cookies. Das Ergebnis wird nur auf deinem Gerät gespeichert.</p>
+    </div>
+  </section>
+
+  <section id="scope">
+    <h2>Geltungsbereich und Verantwortlicher</h2>
+    <p>Diese Erklärung gilt für die Firefox-Erweiterung Custody und die Desktop-App Custody (Windows, macOS, Linux). Sie gilt nicht für diese Website (siehe <a href="{{ url('/datenschutz') }}">Datenschutzerklärung von Crisis in Data</a>) und nicht für öffentliche Custody-Server anderer Betreiber, die eigene Erklärungen veröffentlichen.</p>
+    <p>Entwickler und Kontakt: Torsten Albrecht, Anschrift im <a href="{{ url('/impressum') }}">Impressum</a>, E-Mail <a href="mailto:{{ custody_links.support_email }}">{{ custody_links.support_email }}</a>. Da Erweiterung und Desktop-App uns keine Daten schicken, verarbeiten wir bei ihrer Nutzung keine Daten von dir.</p>
+  </section>
+
+  <section id="capture">
+    <h2>Wenn du einen Post sicherst</h2>
+    <p>Eine Sicherung beginnt nur, wenn du auf „Sichern“ klickst, das Kontextmenü nutzt oder im Custody-Fenster Links abschickst. Custody ruft dann genau diesen Post bei folgenden Diensten ab:</p>
+    <table class="recipients">
+      <tr><th>Dienst</th><th>Betreiber</th><th>Zweck</th></tr>
+      <tr><td>cdn.syndication.twimg.com<br>x.com</td><td>X Corp.</td><td>Postdaten aus dem Einbettungsdienst von X und die Seite des Posts</td></tr>
+      <tr><td>pbs.twimg.com<br>video.twimg.com</td><td>X Corp.</td><td>Fotos und Videos des Posts</td></tr>
+      <tr><td>api.fxtwitter.com</td><td>FxEmbed (unabhängiges Open-Source-Projekt)</td><td>Zweite, unabhängige Kopie der Postdaten</td></tr>
+      <tr><td>api.vxtwitter.com</td><td>vxTwitter (unabhängiges Open-Source-Projekt)</td><td>Dritte, unabhängige Kopie der Postdaten</td></tr>
+    </table>
+    <p>Diese Dienste erhalten den Link bzw. die ID des Posts und, wie bei jedem Abruf im Web, deine IP-Adresse, die Kennung deines Browsers (User-Agent) und den Zeitpunkt. Custody sendet die Anfragen ohne Cookies und ohne deine X-Anmeldung (<code>credentials: "omit"</code>). Welche anderen Posts du dir ansiehst, erfahren sie dadurch nicht.</p>
+    <p>Die Dienste sind von uns unabhängig und verarbeiten diese Daten in eigener Verantwortung nach ihren eigenen Datenschutzerklärungen, etwa der <a href="https://x.com/de/privacy" rel="noopener noreferrer">Datenschutzrichtlinie von X</a>. Einige können ihren Sitz außerhalb der EU haben.</p>
+    <p>Grundlage für diese Abrufe ist deine eigene Anweisung, den Post zu sichern. Willst du nicht, dass ein Dienst den Link erhält, sichere den Post nicht.</p>
+  </section>
+
+  <section id="local">
+    <h2>Was auf deinem Gerät bleibt</h2>
+    <ul>
+      <li><strong>Evidence-Pakete:</strong> Die Erweiterung speichert jede Sicherung als ZIP-Datei in deinem Download-Ordner (<code>Custody/</code>). Die Desktop-App legt Sicherungen in <code>Dokumente/Custody</code> ab. Nur du hast Zugriff darauf, löschen kannst du sie wie jede andere Datei.</li>
+      <li><strong>Sitzungsliste:</strong> Die Liste der Sicherungen im Fenster der Erweiterung liegt nur im Arbeitsspeicher und verschwindet, wenn Firefox geschlossen wird. Die Erweiterung nutzt keinen Browser-Speicher.</li>
+      <li><strong>Desktop-App:</strong> Sie startet einen kleinen Server nur auf deinem Rechner (<code>127.0.0.1</code>), der aus dem Netz nicht erreichbar ist. Texterkennung (OCR) und PDF-Erstellung laufen lokal.</li>
+    </ul>
+    <p>Updates der Erweiterung liefert Mozilla über die normale Add-on-Aktualisierung von Firefox aus. Dafür gilt der <a href="https://www.mozilla.org/de/privacy/firefox/" rel="noopener noreferrer">Datenschutzhinweis von Firefox</a>.</p>
+  </section>
+
+  <section id="permissions">
+    <h2>Berechtigungen</h2>
+    <ul>
+      <li><strong>Zugriff auf x.com, twitter.com, twimg.com, fxtwitter.com und vxtwitter.com:</strong> um Post und Medien bei den genannten Diensten abzurufen und den Knopf „Sichern“ unter Posts auf x.com anzuzeigen. Der Knopf liest nur den Link des jeweiligen Posts.</li>
+      <li><strong>Downloads:</strong> um die ZIP-Datei zu speichern.</li>
+      <li><strong>Kontextmenü:</strong> für „Post mit Custody sichern“.</li>
+    </ul>
+  </section>
+
+  <section id="content">
+    <h2>Daten in gesicherten Posts</h2>
+    <p>Posts können personenbezogene Daten anderer enthalten: Name und Handle der Urheber:innen, erwähnte Personen, Gesichter auf Bildern. Wenn du einen Post sicherst und verwendest, entscheidest du, was damit geschieht, und bist datenschutzrechtlich dafür verantwortlich, etwa für das Aufbewahren oder Weitergeben von Belegen. Custody ist für Recherche, Faktencheck, Meldungen und die Dokumentation von Hetze und Desinformation gedacht. Bitte nutze es nicht zur Überwachung von Privatpersonen.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Kontakt mit uns</h2>
+    <p>Schreibst du uns eine E-Mail, nutzen wir Nachricht und Adresse nur, um dir zu antworten, und löschen sie, wenn die Sache erledigt ist, sofern keine gesetzliche Pflicht zur Aufbewahrung besteht. Meldest du einen Fehler im <a href="{{ custody_links.issues | safe_href }}" rel="noopener noreferrer">Issue-Tracker auf GitLab</a>, ist das öffentlich, und es gilt die Datenschutzerklärung von GitLab.</p>
+  </section>
+
+  <section id="rights">
+    <h2>Deine Rechte</h2>
+    <p>Nach der DSGVO hast du das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Da wir von Erweiterung und Desktop-App keine Daten erhalten, richten sich solche Anfragen zu Sicherungen an die oben genannten Dienste. Zu E-Mails, die du uns geschickt hast, erreichst du uns unter der Adresse oben. Außerdem kannst du dich bei einer Aufsichtsbehörde beschweren, für uns zuständig ist die Landesbeauftragte für den Datenschutz Niedersachsen.</p>
+  </section>
+{% endif %}
+</div>
+</div>
+{% endblock %}

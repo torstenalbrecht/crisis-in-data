@@ -54,7 +54,8 @@ def test_health_state_and_sitemap(db):
     assert st["hapi"].status == health.OK and st["dip"].status == health.UNKNOWN
     health.run_check(db, notify=False)
     assert db.get(m.AppState, health.STATE_KEY) is not None
-    assert "/en/lage/gaza" in {e.path for e in collect_entries(db)}
+    paths = {e.path for e in collect_entries(db)}
+    assert "/lage/gaza" in paths and not any(p.startswith("/en") for p in paths)   # nur Englisch, ohne Praefix
 
 
 def test_persist_items_dedupe_on_pg(db):

@@ -89,12 +89,23 @@ templates.env.globals["source_repo_url"] = _source_repo_url
 
 
 def _crises() -> list:
-    """Beobachtete Krisen in fester Reihenfolge (Navigation), die Klimakrise zuletzt."""
+    """Beobachtete Krisen nach IRC-Watchlist-Platz (Navigation, Startseite), die Klimakrise zuletzt."""
     from app import climate, conflicts
-    return [conflicts.get(c) for c in conflicts.enabled_codes()] + ([climate.META] if climate.enabled() else [])
+    return [conflicts.get(c) for c in conflicts.by_watchlist(conflicts.enabled_codes())] + ([climate.META] if climate.enabled() else [])
 
 
 templates.env.globals["crises"] = _crises
+
+
+def _ai_texts() -> bool:
+    from app.config import get_settings
+    return bool(get_settings().ai_texts)
+
+
+templates.env.globals["ai_texts"] = _ai_texts
+from app.conflicts import WATCHLIST_EDITION, WATCHLIST_URL  # noqa: E402
+templates.env.globals["watchlist_url"] = WATCHLIST_URL
+templates.env.globals["watchlist_year"] = WATCHLIST_EDITION
 
 
 @_pass_context
@@ -251,6 +262,18 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 app.add_middleware(RateLimitMiddleware)
 
 
+# Fremde Dienste, die der Browser auf /bildzeuge direkt anfragt (Bilder, Archiv-Metadaten, Ortssuche, OSM-Abfrage)
+BILDZEUGE_PATHS = {"/bildzeuge"}
+_AZ_TILES = "https://*.maptiles.arcgis.com https://tiles.maps.eox.at"
+BILDZEUGE_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    f"img-src 'self' data: blob: {_AZ_TILES}; media-src blob:; "
+    f"connect-src 'self' {_AZ_TILES} https://s3-us-west-2.amazonaws.com https://photon.komoot.io "
+    "https://nominatim.openstreetmap.org https://overpass-api.de; "
+    "font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+)
+
+
 # ─── Security-HTTP-Headers ─────────────────────────────────────────────────
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
@@ -267,6 +290,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; "
             "base-uri 'self'; form-action 'self'"
         )
+        # Ausnahme Bildzeuge: Skripte bleiben eigene, aber der Browser holt Satellitenbilder und Ortssuche
+        # direkt bei Esri, EOX und den OpenStreetMap-Diensten (siehe Datenschutz) und darf den Standort fragen.
+        if request.url.path.rstrip("/") in BILDZEUGE_PATHS:
+            response.headers["Content-Security-Policy"] = BILDZEUGE_CSP
+            response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(), camera=()"
         # Server-Header entfernen
         if "server" in response.headers: del response.headers["server"]
         return response
@@ -321,7 +349,7 @@ app.add_middleware(StatsMiddleware)
 def _login_page(error: bool = False) -> str:
     err = '<p class="err">Falsches Passwort.</p>' if error else ''
     return f"""<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crisis in Data Admin</title>
 <style>
@@ -420,7 +448,29 @@ def index(request: Request):
             cards.append(climate.card(db, i18n.lang_of(request)))
     finally:
         db.close()
+    for card in cards:
+        card["lead"] = _lead_tile(card.get("tiles") or [])
+        card["spark"] = _spark(card)
     return templates.TemplateResponse(request, "home.html", {"cards": cards})
+
+
+# Startseite: je Krise eine Hauptzahl. Gaza: Getoetete gesamt (aussagekraeftiger als ein Monat), sonst die erste Kachel.
+_LEAD_FIRST = ("tile.killed_total",)
+
+
+def _lead_tile(tiles: list):
+    return next((x for x in tiles if x.get("key") in _LEAD_FIRST), None) or (tiles[0] if tiles else None)
+
+
+def _spark(card: dict, n: int = 12) -> list:
+    """Mini-Saeulen der letzten n Werte (Todesopfer je Monat bzw. Temperatur je Jahr), Hoehe in Prozent."""
+    rows = card.get("temperature") if card.get("climate") else card.get("violence")
+    key = "value" if card.get("climate") else "fatalities"
+    vals = [max(0.0, float(r.get(key) or 0)) for r in (rows or [])][-n:]
+    top = max(vals, default=0)
+    if top <= 0:
+        return []
+    return [{"h": max(2, round(v / top * 100)), "last": i == len(vals) - 1} for i, v in enumerate(vals)]
 
 
 @app.get("/lage/{slug}", response_class=HTMLResponse)
@@ -525,7 +575,8 @@ def _place_json(db, p, row=None) -> dict:
 
 
 LICENSE_NOTE = ("Figures come from the sources named in each indicator, under their terms; cite them and "
-                "Crisis in Data with the version date. Reports are AI-generated. See /presse.")
+                "Crisis in Data with the version date. Our own texts and the compilation: "
+                "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). See /presse.")
 
 
 @app.get("/api/v1")
@@ -685,6 +736,7 @@ def place_page(request: Request, rest: str):
         d["report"] = place_reports.report_for(db, p.key, lang)
         d["report_outdated"] = bool(d["report"] and d["version"] and d["report"].facts_id != d["version"].id)
         d["lang_name"] = places.country_name(p.iso3, lang)
+        d["satellite_link"] = places.satellite_link(p, lang)
     finally:
         db.close()
     return templates.TemplateResponse(request, "place.html", d)
@@ -779,6 +831,36 @@ def presse(request: Request):
     return templates.TemplateResponse(request, "presse.html", {})
 
 
+@app.get("/bildzeuge", response_class=HTMLResponse)
+def bildzeuge_page(request: Request):
+    """Satellitenbilder vorher und nachher; die Seite arbeitet ganz im Browser."""
+    return templates.TemplateResponse(request, "bildzeuge.html", {})
+
+
+CUSTODY_LINKS = {
+    "repo": "https://gitlab.com/privacy-and-activism/custody",
+    "releases": "https://gitlab.com/privacy-and-activism/custody/-/releases",
+    "issues": "https://gitlab.com/privacy-and-activism/custody/-/issues",
+    "support_email": "custody@torstenalbrecht.com",
+    "amo": "https://addons.mozilla.org/en-US/firefox/addon/custody-evidence-capture/",   # nach der Freigabe: https://addons.mozilla.org/firefox/addon/<slug>/
+}
+
+
+@app.get("/custody", response_class=HTMLResponse)
+def custody(request: Request):
+    return templates.TemplateResponse(request, "custody.html", {"custody_links": CUSTODY_LINKS})
+
+
+@app.get("/custody/support", response_class=HTMLResponse)
+def custody_support(request: Request):
+    return templates.TemplateResponse(request, "custody_support.html", {"custody_links": CUSTODY_LINKS})
+
+
+@app.get("/custody/privacy", response_class=HTMLResponse)
+def custody_privacy(request: Request):
+    return templates.TemplateResponse(request, "custody_privacy.html", {"custody_links": CUSTODY_LINKS})
+
+
 @app.get("/methodik", response_class=HTMLResponse)
 def methodik(request: Request):
     return templates.TemplateResponse(request, "methodik.html", {"methodik_stand": METHODIK_STAND})
@@ -806,12 +888,15 @@ def healthz():
 
 
 @app.get("/feed/einordnung.rss", response_class=Response)
-def feed_briefs(lang: str = "de", region: str = ""):
-    """Woechentliche Einordnung als RSS: lang=de|en, region=<slug> (leer = alle Krisen)."""
+def feed_briefs(lang: str = "en", region: str = ""):
+    """Woechentliche Einordnung als RSS: lang=de|en, region=<slug> (leer = alle Krisen). Nur mit AI_TEXTS."""
     from app import climate, conflicts
+    from app.config import get_settings
+    if not get_settings().ai_texts:
+        raise HTTPException(status_code=404)
     from app.models import Brief
     from app.seo import SITE
-    lang = lang if lang in i18n.LANGS else "de"
+    lang = lang if lang in i18n.LANGS else i18n.DEFAULT
 
     def _crisis(key):
         if key and key.lower() in (climate.SLUG, climate.CODE.lower()):

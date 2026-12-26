@@ -1,0 +1,250 @@
+{% extends "site.html" %}
+{% set en = lang() == 'en' %}
+{% block title %}Custody | {{ t('site.name') }}{% endblock %}
+{% block description %}{% if en %}Custody captures public posts on X as verifiable evidence: raw responses from several sources, cross-check, media and SHA-256 hashes. Free software, as a Firefox extension, desktop app or server.{% else %}Custody sichert öffentliche Posts auf X als nachprüfbaren Beleg: Rohantworten mehrerer Quellen, Quellenabgleich, Medien und SHA-256-Hashes. Freie Software, als Firefox-Erweiterung, Desktop-App oder Server.{% endif %}{% endblock %}
+{% block head %}
+<style>
+  .shot { margin: 1.5rem 0 2rem; }
+  .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 2px;
+    background: var(--raise); box-shadow: 0 1px 3px rgba(29, 36, 48, .08); }
+  .prose.custody .shot.narrow img { max-width: 24rem; }
+  .prose.custody .shot.mid img { max-width: 44rem; }
+  .shot figcaption { font-family: var(--sans); font-stretch: 90%; font-size: .9rem; color: var(--muted); line-height: 1.45; margin-top: .55rem; }
+  .shots-pair { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  @media (max-width: 760px) { .shots-pair { grid-template-columns: minmax(0, 1fr); } }
+  .shots-pair .shot { margin: 0; }
+  .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.25rem 1.75rem; margin: 1rem 0 1.5rem; }
+  .variant { border-top: 2px solid var(--gaza); padding-top: .6rem; }
+  .variant h3 { margin: 0 0 .3rem; }
+  .variant p { font-size: 1rem; margin: 0 0 .5rem; }
+  .variant .meta { margin: 0; }
+  /* Fließtext auf Lesebreite, Bilder und Kacheln dürfen die ganze Spalte nutzen */
+  .prose.custody { max-width: none; }
+  .prose.custody > section > :not(figure):not(.variants):not(.shots-pair) { max-width: var(--measure); }
+  .prose.custody .shot img, .prose.custody .shots-pair { max-width: 56rem; }
+  .steps { counter-reset: step; list-style: none; padding-left: 0 !important; }
+  .steps li { counter-increment: step; position: relative; padding-left: 2.2rem; margin-bottom: .6rem; }
+  .steps li::before { content: counter(step); position: absolute; left: 0; top: .1rem; width: 1.5rem; height: 1.5rem;
+    border-radius: 50%; background: var(--ink); color: var(--paper); font: 650 .85rem/1.5rem var(--sans); text-align: center; }
+</style>
+{% endblock %}
+
+{% macro shot(name, w, h, alt, caption, cls='') -%}
+<figure class="shot {{ cls }}">
+  <img src="/static/custody/{{ name }}.webp" srcset="/static/custody/{{ name }}.webp 1x, /static/custody/{{ name }}@2x.webp 2x"
+       width="{{ w }}" height="{{ h }}" loading="lazy" decoding="async" alt="{{ alt }}">
+  <figcaption>{{ caption }}</figcaption>
+</figure>
+{%- endmacro %}
+
+{% block content %}
+<header class="pagehead">
+  <p class="dateline">{% if en %}Tool{% else %}Werkzeug{% endif %}</p>
+  <h1>Custody</h1>
+  <p class="lede">{% if en %}Posts get edited, deleted or disputed, and a screenshot proves little. Custody captures a public post on X so that you can later show what was online, and when.{% else %}Posts werden bearbeitet, gelöscht oder bestritten, und ein Screenshot beweist wenig. Custody sichert einen öffentlichen Post auf X so, dass sich später nachprüfen lässt, was wann online stand.{% endif %}</p>
+  <p class="meta">{% if en %}Free software (GNU AGPL-3.0) · As of December 2026{% else %}Freie Software (GNU AGPL-3.0) · Stand: Dezember 2026{% endif %}</p>
+</header>
+
+<p class="notice">{% if en %}Custody is a separate tool by the maker of this site. Crisis in Data itself does not collect social media: the figures on this site still come solely from open data, see <a href="{{ url('/methodik') }}">Methodology</a>.{% else %}Custody ist ein eigenständiges Werkzeug vom Macher dieser Seite. Crisis in Data selbst sammelt keine sozialen Medien: Die Zahlen auf dieser Seite stammen weiterhin ausschließlich aus offenen Daten, siehe <a href="{{ url('/methodik') }}">Methodik</a>.{% endif %}</p>
+
+<div class="toc-layout">
+<nav aria-label="{% if en %}Contents{% else %}Inhalt{% endif %}" class="toc">
+  <ul class="items">
+    <li><a href="#why">{% if en %}Why{% else %}Wozu{% endif %}</a></li>
+    <li><a href="#how">{% if en %}How it works{% else %}So funktioniert es{% endif %}</a></li>
+    <li><a href="#variants">{% if en %}Three ways to use it{% else %}Drei Varianten{% endif %}</a></li>
+    <li><a href="#package">{% if en %}The evidence package{% else %}Das Evidence-Paket{% endif %}</a></li>
+    <li><a href="#verify">{% if en %}Verifying{% else %}Prüfen{% endif %}</a></li>
+    <li><a href="#limits">{% if en %}Limits{% else %}Grenzen{% endif %}</a></li>
+    <li><a href="#responsible">{% if en %}Responsible use{% else %}Verantwortungsvoll nutzen{% endif %}</a></li>
+    <li><a href="#download">{% if en %}Download and source{% else %}Download und Quellcode{% endif %}</a></li>
+  </ul>
+</nav>
+
+<div class="prose custody">
+{% if en %}
+  <section id="why">
+    <h2>Why</h2>
+    <p>Disinformation, hate speech and threats often vanish from X once they draw attention: the post is edited, deleted or the account is suspended. Anyone who wants to report it later under the Digital Services Act, file a criminal complaint or document it for research needs more than a screenshot, because screenshots are easy to fake.</p>
+    <p>Custody preserves the post as the platform and independent services delivered it at that moment, and seals everything with checksums. Anyone can later confirm that nothing has been changed.</p>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><strong>Paste a link</strong> to a post on x.com or twitter.com, or just its ID. Several links at once work too.</li>
+      <li><strong>Four independent sources</strong> are queried: X's public embed endpoint, the embed services FxTwitter and vxTwitter, and the post's page on x.com. No X login is needed or used.</li>
+      <li><strong>Every response is stored unaltered</strong>, byte for byte, with its time and HTTP status.</li>
+      <li><strong>The sources are compared.</strong> If text, author, time, counts or number of media differ, Custody flags it. That often reveals an edited post.</li>
+      <li><strong>Photos and videos</strong> are saved in full quality, along with Community Notes where they exist.</li>
+      <li><strong>Everything is sealed:</strong> a manifest lists the SHA-256 checksum of every file, and its own checksum pins the whole package.</li>
+    </ol>
+    {{ shot('neuer-capture', 1200, 820, 'Custody start page with a text field containing two post links and a Capture button', 'New capture: paste one or more links, one per line. (Example data with fictional accounts.)') }}
+    {{ shot('detail', 1200, 795, 'Detail view of a capture: post text, video still, Community Note, metrics, download buttons and the verified manifest hash', 'Detail view: post, media, Community Note, metrics at capture time and the manifest hash. The integrity check confirms that all files match.') }}
+  </section>
+
+  <section id="variants">
+    <h2>Three ways to use it</h2>
+    <div class="variants">
+      <div class="variant">
+        <h3>Firefox extension</h3>
+        <p>A "Capture" button under every post on x.com. Everything runs in your browser; the ZIP goes to your downloads folder.</p>
+        <p class="meta">For: everyone. No server, no account.</p>
+      </div>
+      <div class="variant">
+        <h3>Desktop app</h3>
+        <p>Double-click and it opens in your browser, with an archive, search, tags, notes and export. Windows, macOS, Linux.</p>
+        <p class="meta">For: anyone documenting over time.</p>
+      </div>
+      <div class="variant">
+        <h3>Server</h3>
+        <p>Docker image for teams and newsrooms, with an API for monitoring pipelines. Optionally without storage, as a public service.</p>
+        <p class="meta">For: groups and organisations.</p>
+      </div>
+    </div>
+    <div class="shots-pair">
+      {{ shot('firefox-knopf', 760, 420, 'Illustration of a post timeline with a Capture button next to the like and repost counts, a tooltip and a confirmation message', 'Firefox: the "Capture" button in the post’s action bar. (Illustration with example posts.)') }}
+      {{ shot('firefox-popup', 382, 578, 'Popup of the Firefox extension with a link field and a list of captured posts with status, flags and hash', 'The popup takes several links and shows this session’s captures.', 'narrow') }}
+    </div>
+    {{ shot('captures', 1200, 820, 'List of captures with search fields for text, handle and date, filters, and entries with tags and flags', 'Desktop app and server: the archive with search by text, @handle and date. Red bars mark captures in which the sources disagree.') }}
+  </section>
+
+  <section id="package">
+    <h2>The evidence package</h2>
+    <p>Every capture produces a ZIP file. It is the same in all three variants:</p>
+    <ul>
+      <li><code>sources/</code>: the raw responses of all four sources, unaltered</li>
+      <li><code>media/</code>: photos at original size, videos at the highest quality, preview images</li>
+      <li><code>capture.json</code>: the post's data, the cross-check and its flags</li>
+      <li><code>record.html</code>: a readable record that can be printed or saved as a PDF</li>
+      <li><code>manifest.json</code>, <code>manifest.sha256</code>, <code>SHA256SUMS</code>: the checksums</li>
+    </ul>
+    {{ shot('record', 680, 594, 'Evidence record: metrics at capture time, every source fetched with its SHA-256 hash, and the cross-check of the sources', 'The evidence record: readable, self-contained, with the checksum of every raw file.', 'mid') }}
+  </section>
+
+  <section id="verify">
+    <h2>Verifying</h2>
+    <p>Anyone can check a package without Custody, using tools built into every operating system:</p>
+    <p><code>sha256sum -c SHA256SUMS</code> (Linux), <code>shasum -a 256 -c SHA256SUMS</code> (macOS), <code>Get-FileHash</code> (Windows).</p>
+    <p>The single value in <code>manifest.sha256</code> covers the whole package. If you record it externally right after capturing, for example with a qualified timestamp, in an e-mail to yourself or in a ticket, the package's state at that time is pinned.</p>
+  </section>
+
+  <section id="limits">
+    <h2>Limits</h2>
+    <ul>
+      <li><strong>A private capture, not an attestation.</strong> Custody documents carefully what the sources delivered. It does not replace a court-certified record; it makes one easier to obtain.</li>
+      <li><strong>Unofficial endpoints.</strong> The sources may change or block requests. If one fails, this is recorded in the package.</li>
+      <li><strong>Public posts only.</strong> Protected accounts, deleted posts and anything behind a login stay out.</li>
+      <li><strong>X only</strong> for now.</li>
+    </ul>
+  </section>
+
+  <section id="responsible">
+    <h2>Responsible use</h2>
+    <p>Custody is made for documenting public statements: disinformation, hate speech, threats, statements by public figures. It is not a tool for monitoring or profiling private individuals; it has no function for capturing whole accounts or timelines. The extension and desktop app send no data to us or to third parties. Anyone running Custody as a service for others is responsible for data protection.</p>
+  </section>
+
+  <section id="download">
+    <h2>Download and source code</h2>
+    <ul>
+      <li><strong>Firefox extension:</strong> {% if custody_links.amo %}<a href="{{ custody_links.amo | safe_href }}" rel="noopener noreferrer">addons.mozilla.org</a>{% else %}soon on addons.mozilla.org; until then in the releases{% endif %}</li>
+      <li><strong>Desktop app</strong> for Windows, macOS and Linux: <a href="{{ custody_links.releases | safe_href }}" rel="noopener noreferrer">releases</a></li>
+      <li><strong>Source code, server and documentation:</strong> <a href="{{ custody_links.repo | safe_href }}" rel="noopener noreferrer">{{ custody_links.repo | replace('https://', '') }}</a></li>
+    </ul>
+    <p>Custody is free software under the <strong>GNU AGPL-3.0</strong>. Help, common problems and contact: <a href="{{ url('/custody/support') }}">Custody support</a>. How Custody handles data: <a href="{{ url('/custody/privacy') }}">privacy policy</a>.</p>
+  </section>
+{% else %}
+  <section id="why">
+    <h2>Wozu</h2>
+    <p>Desinformation, Hetze und Drohungen verschwinden auf X oft, sobald sie Aufmerksamkeit bekommen: Der Post wird bearbeitet oder gelöscht, das Konto gesperrt. Wer das später nach dem Digital Services Act melden, anzeigen oder für eine Recherche belegen will, braucht mehr als einen Screenshot, denn Screenshots sind leicht zu fälschen.</p>
+    <p>Custody hält den Post so fest, wie ihn die Plattform und unabhängige Dienste in diesem Moment ausgeliefert haben, und versiegelt alles mit Prüfsummen. So lässt sich später von jedem nachprüfen, dass nichts verändert wurde.</p>
+  </section>
+
+  <section id="how">
+    <h2>So funktioniert es</h2>
+    <ol class="steps">
+      <li><strong>Link einfügen:</strong> die Adresse eines Posts auf x.com oder twitter.com, oder nur seine Nummer. Mehrere Links auf einmal gehen auch.</li>
+      <li><strong>Vier unabhängige Quellen</strong> werden abgefragt: der öffentliche Einbettungsdienst von X, die Einbettungsdienste FxTwitter und vxTwitter sowie die Seite des Posts auf x.com. Ein X-Konto ist weder nötig noch wird es benutzt.</li>
+      <li><strong>Jede Antwort wird unverändert gespeichert</strong>, Byte für Byte, mit Zeitpunkt und Statuscode.</li>
+      <li><strong>Die Quellen werden verglichen.</strong> Weichen Text, Autor, Zeitpunkt, Zahlen oder die Anzahl der Medien voneinander ab, markiert Custody das. So fällt zum Beispiel ein nachträglich bearbeiteter Post auf.</li>
+      <li><strong>Fotos und Videos</strong> werden in voller Qualität mitgesichert, ebenso Community Notes, wo es sie gibt.</li>
+      <li><strong>Alles wird versiegelt:</strong> Ein Manifest enthält die SHA-256-Prüfsumme jeder Datei, und seine eigene Prüfsumme fixiert das ganze Paket.</li>
+    </ol>
+    {{ shot('neuer-capture', 1200, 820, 'Startseite von Custody mit einem Textfeld, in dem zwei Post-Links stehen, und dem Knopf Sichern', 'Neuer Capture: einen oder mehrere Links einfügen, einen pro Zeile. (Beispieldaten mit fiktiven Konten.)') }}
+    {{ shot('detail', 1200, 795, 'Detailansicht eines Captures: Post-Text, Videostandbild, Community Note, Kennzahlen, Download-Knöpfe und bestätigter Manifest-Hash', 'Detailansicht: Post, Medien, Community Note, Kennzahlen zum Zeitpunkt der Sicherung und der Manifest-Hash. Die Integritätsprüfung bestätigt, dass alle Dateien stimmen.') }}
+  </section>
+
+  <section id="variants">
+    <h2>Drei Varianten</h2>
+    <div class="variants">
+      <div class="variant">
+        <h3>Firefox-Erweiterung</h3>
+        <p>Ein Knopf „Sichern“ unter jedem Post auf x.com. Alles läuft im eigenen Browser, das ZIP landet im Download-Ordner.</p>
+        <p class="meta">Für: alle. Kein Server, kein Konto.</p>
+      </div>
+      <div class="variant">
+        <h3>Desktop-App</h3>
+        <p>Doppelklick, und Custody öffnet sich im Browser, mit Bestand, Suche, Tags, Notizen und Export. Windows, macOS, Linux.</p>
+        <p class="meta">Für: alle, die über längere Zeit dokumentieren.</p>
+      </div>
+      <div class="variant">
+        <h3>Server</h3>
+        <p>Docker-Image für Teams und Redaktionen, mit Schnittstelle für Monitoring-Abläufe. Auf Wunsch ohne Speicherung als öffentlicher Dienst.</p>
+        <p class="meta">Für: Gruppen und Organisationen.</p>
+      </div>
+    </div>
+    <div class="shots-pair">
+      {{ shot('firefox-knopf', 760, 420, 'Illustration einer Post-Ansicht mit einem Knopf Sichern neben den Zahlen für Likes und Reposts und einer Bestätigungsmeldung', 'Firefox: der Knopf „Sichern“ in der Aktionsleiste eines Posts. (Illustration mit Beispielposts.)') }}
+      {{ shot('firefox-popup', 382, 578, 'Popup der Firefox-Erweiterung mit Eingabefeld und Liste gesicherter Posts mit Status, Flags und Hash', 'Das Popup nimmt mehrere Links entgegen und zeigt die Captures der Sitzung.', 'narrow') }}
+    </div>
+    {{ shot('captures', 1200, 820, 'Liste der Captures mit Suchfeldern für Text, Handle und Datum, Filtern und Einträgen mit Tags und Flags', 'Desktop-App und Server: der Bestand mit Suche nach Text, @handle und Datum. Rote Balken markieren Captures, bei denen die Quellen voneinander abweichen.') }}
+  </section>
+
+  <section id="package">
+    <h2>Das Evidence-Paket</h2>
+    <p>Jeder Capture ergibt eine ZIP-Datei. Sie ist in allen drei Varianten gleich aufgebaut:</p>
+    <ul>
+      <li><code>sources/</code>: die Rohantworten aller vier Quellen, unverändert</li>
+      <li><code>media/</code>: Fotos in Originalgröße, Videos in höchster Qualität, Vorschaubilder</li>
+      <li><code>capture.json</code>: die Daten des Posts, der Quellenabgleich und seine Flags</li>
+      <li><code>record.html</code>: ein lesbarer Beleg, der sich drucken oder als PDF speichern lässt</li>
+      <li><code>manifest.json</code>, <code>manifest.sha256</code>, <code>SHA256SUMS</code>: die Prüfsummen</li>
+    </ul>
+    {{ shot('record', 680, 594, 'Evidence-Record: Kennzahlen zum Sicherungszeitpunkt, jede abgefragte Quelle mit SHA-256-Hash und der Abgleich der Quellen', 'Der Evidence-Record: lesbar, eigenständig, mit der Prüfsumme jeder Rohdatei.', 'mid') }}
+  </section>
+
+  <section id="verify">
+    <h2>Prüfen</h2>
+    <p>Jede und jeder kann ein Paket ohne Custody prüfen, mit Bordmitteln jedes Betriebssystems:</p>
+    <p><code>sha256sum -c SHA256SUMS</code> (Linux), <code>shasum -a 256 -c SHA256SUMS</code> (macOS), <code>Get-FileHash</code> (Windows).</p>
+    <p>Der eine Wert in <code>manifest.sha256</code> deckt das ganze Paket ab. Wer ihn direkt nach der Sicherung extern festhält, zum Beispiel mit einem qualifizierten Zeitstempel, in einer E-Mail an sich selbst oder in einem Ticket, legt den Stand des Pakets zu diesem Zeitpunkt fest.</p>
+  </section>
+
+  <section id="limits">
+    <h2>Grenzen</h2>
+    <ul>
+      <li><strong>Privater Beleg, keine Beglaubigung.</strong> Custody dokumentiert sorgfältig, was die Quellen geliefert haben. Es ersetzt keine gerichtsfeste Beweissicherung, erleichtert sie aber.</li>
+      <li><strong>Inoffizielle Schnittstellen.</strong> Die Quellen können sich ändern oder Anfragen sperren. Fällt eine aus, steht das im Paket.</li>
+      <li><strong>Nur öffentliche Posts.</strong> Geschützte Konten, gelöschte Posts und alles hinter einer Anmeldung bleiben außen vor.</li>
+      <li><strong>Vorerst nur X.</strong></li>
+    </ul>
+  </section>
+
+  <section id="responsible">
+    <h2>Verantwortungsvoll nutzen</h2>
+    <p>Custody ist für die Dokumentation öffentlicher Äußerungen gemacht: Desinformation, Hetze, Drohungen, Aussagen von Personen des öffentlichen Lebens. Es ist kein Werkzeug, um Privatpersonen zu überwachen oder Profile anzulegen; ganze Konten oder Timelines lassen sich damit nicht sichern. Erweiterung und Desktop-App senden keine Daten an uns oder an Dritte. Wer Custody als Dienst für andere betreibt, ist für den Datenschutz verantwortlich.</p>
+  </section>
+
+  <section id="download">
+    <h2>Download und Quellcode</h2>
+    <ul>
+      <li><strong>Firefox-Erweiterung:</strong> {% if custody_links.amo %}<a href="{{ custody_links.amo | safe_href }}" rel="noopener noreferrer">addons.mozilla.org</a>{% else %}bald auf addons.mozilla.org, bis dahin in den Releases{% endif %}</li>
+      <li><strong>Desktop-App</strong> für Windows, macOS und Linux: <a href="{{ custody_links.releases | safe_href }}" rel="noopener noreferrer">Releases</a></li>
+      <li><strong>Quellcode, Server und Dokumentation:</strong> <a href="{{ custody_links.repo | safe_href }}" rel="noopener noreferrer">{{ custody_links.repo | replace('https://', '') }}</a></li>
+    </ul>
+    <p>Custody ist freie Software unter der <strong>GNU AGPL-3.0</strong>. Hilfe, häufige Probleme und Kontakt: <a href="{{ url('/custody/support') }}">Custody-Support</a>. Wie Custody mit Daten umgeht: <a href="{{ url('/custody/privacy') }}">Datenschutzerklärung</a>.</p>
+  </section>
+{% endif %}
+</div>
+</div>
+{% endblock %}

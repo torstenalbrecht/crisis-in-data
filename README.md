@@ -2,18 +2,19 @@
 
 # Crisis in Data
 
-Wars and humanitarian crises in numbers, in German and English: **Gaza/West Bank**, **Sudan**, **DR Congo**,
+Wars and humanitarian crises in numbers, in English: **Gaza/West Bank**, **Sudan**, **DR Congo**,
 **Myanmar**, **Yemen** and **Ukraine**, plus the **climate crisis**. For each crisis: reported deaths,
 hunger, displacement, needs and aid funding, as charts from open data; for the climate: global
 temperature, CO₂, sea ice and weather-related disasters. Plus new reports from the UN and
-aid organisations, proceedings in the Bundestag and a weekly, labelled AI assessment of the figures.
+aid organisations and proceedings in the Bundestag. The site shows figures and charts only, with no assessment.
 The place search (`/suche`) also covers every other country with a UN response plan, its provinces and districts.
-Each place has a fact sheet with an as-of date (CSV/JSON; earlier versions are kept), a weekly report by Claude and an
+Each place has a fact sheet with an as-of date (CSV/JSON; earlier versions are kept) and an
 open, read-only API under `/api/v1` (docs: `/presse`).
 
-- **Live:** <https://crisisindata.org> (English under `/en/…`)
+- **Live:** <https://crisisindata.org> (old `/en/…` addresses redirect)
 - **Methodology** (sources, processing, use of AI, limits): <https://crisisindata.org/methodik>
 - **Licence:** [GNU AGPL-3.0](LICENSE). Anyone running the code as a service must publish their changes too.
+- **Content licence:** our own texts, charts and fact sheets on crisisindata.org are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the figures stay under the terms of their sources.
 - **Security issues:** please report confidentially as described in [SECURITY.md](SECURITY.md), not as an issue.
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
 
@@ -29,7 +30,7 @@ open, read-only API under `/api/v1` (docs: `/presse`).
 | NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC | Climate: global temperature (NASA and Copernicus), CO₂ at Mauna Loa, Arctic sea ice | – |
 | ReliefWeb v2 (disasters) | Climate: floods, droughts, storms, heat, wildfires, cold worldwide | `RELIEFWEB_APPNAME` |
 | IDMC (optional) | Climate: displacement by disasters, last 180 days | `IDMC_CLIENT_ID` |
-| Anthropic Claude | Weekly assessment based on the figures on the page | `ANTHROPIC_API_KEY` |
+| Anthropic Claude | Optional, off by default (`AI_TEXTS=false`): weekly assessment and place reports | `ANTHROPIC_API_KEY`, `AI_TEXTS=true` |
 
 Crises, country codes, search terms and URLs are defined centrally in `app/conflicts.py`; the colour as a CSS class in
 `app/static/site.css`, the map outline in `assets/build.mjs`. Which ones are shown is controlled by
@@ -51,12 +52,12 @@ Sources ──(daily: scripts/run_data.py)──> PostgreSQL ──> website (Fa
   HTML + inline SVG, without JavaScript, with an expandable value table.
 - `app/pipeline/brief.py`: weekly assessment. Claude only gets the figures on the page; they are stored with the text
   (`briefs.facts`), so every statement remains verifiable.
-- `app/i18n.py`: German without a prefix, English under `/en/…`.
+- `app/i18n.py`: the site is English only, without a prefix; `/en/…` redirects (301). The German texts stay in the catalogue so a second language can be switched back on (`LANGS`).
 - `app/health.py`: checks whether every source delivers and reports outages via ntfy, Telegram or Signal (`app/notify.py`).
 - `assets/`: fonts, Leaflet and map outlines from npm, copied to `app/static/vendor/` during the Docker build. The site loads
   nothing from third parties.
 
-Pages: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, each also under `/en`.
+Pages: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/bildzeuge` (Visual Aids, German name Bildzeuge: satellite images before and after, runs in the browser; the only page that contacts third parties: Esri, EOX, Photon, Nominatim, Overpass), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, each also under `/en`.
 Data: `/lage/<conflict>/daten.csv` (all indicators except ACLED), feed `/feed/einordnung.rss?lang=de|en&region=<slug>`.
 
 ## Running locally
@@ -68,7 +69,7 @@ docker compose up -d db
 docker compose run --rm app alembic upgrade head
 docker compose up -d app        # http://localhost:3016
 make data                       # fetch all sources (a few minutes)
-make brief                      # assessment (needs ANTHROPIC_API_KEY)
+make brief                      # assessment (only with AI_TEXTS=true and ANTHROPIC_API_KEY)
 ```
 
 Tests: `make test` (SQLite, without Docker). The Postgres tests run with `TEST_PG_URL` and in CI.
@@ -80,7 +81,7 @@ git clone <repo> /data/sites/crisisindata && cd /data/sites/crisisindata
 cp .env.example .env && chmod 600 .env
 docker compose build app && docker compose up -d db
 docker compose run --rm app alembic upgrade head && docker compose up -d app
-sudo ./deploy/install-timers.sh        # jobs from deploy/jobs.conf: data (daily), brief (Mondays), health
+sudo ./deploy/install-timers.sh        # jobs from deploy/jobs.conf: data (daily), health (brief/reports only if re-enabled there)
 ```
 
 Status: `systemctl list-timers 'cid-job-*'`, `/admin/health`. Updates: `make deploy` (backs up the database before

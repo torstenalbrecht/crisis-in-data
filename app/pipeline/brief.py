@@ -136,6 +136,9 @@ def generate(db: Session, force: bool = False, today: Optional[date] = None) -> 
     from app import climate
     from app.models import Brief
     from app.upsert import upsert
+    if not get_settings().ai_texts:
+        logger.info("Einordnung: KI-Texte sind abgeschaltet (AI_TEXTS=false), nichts zu tun")
+        return 0
     ws = week_start(today)
     todo = []
     codes = list(conflicts.enabled_codes()) + ([climate.CODE] if climate.enabled() else [])

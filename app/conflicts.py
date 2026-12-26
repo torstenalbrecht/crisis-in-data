@@ -44,6 +44,7 @@ class Conflict:
     description_en: str = ""
     slug: str = ""                 # URL-Teil (/lage/<slug>); zugleich CSS-Klasse fuer die Konfliktfarbe
     label_en: str = ""
+    watchlist_rank: int = 0        # Platz in der IRC Emergency Watchlist (1-10); 0 = nicht unter den ersten zehn
 
     def text(self, name: str, lang: str = "de") -> str:
         """title/description in der gewuenschten Sprache (Englisch faellt auf Deutsch zurueck)."""
@@ -55,6 +56,7 @@ class Conflict:
 CONFLICTS: dict[str, Conflict] = {
     "GAZA": Conflict(
         code="GAZA",
+        watchlist_rank=5,
         label="Gaza",
         title="Gaza und Westjordanland",
         iso3="PSE",
@@ -82,6 +84,7 @@ CONFLICTS: dict[str, Conflict] = {
     ),
     "SUDAN": Conflict(
         code="SUDAN",
+        watchlist_rank=1,
         label="Sudan",
         title="Sudan",
         iso3="SDN",
@@ -109,6 +112,7 @@ CONFLICTS: dict[str, Conflict] = {
     ),
     "COD": Conflict(
         code="COD",
+        watchlist_rank=6,
         label="DR Kongo",
         label_en="DR Congo",
         title="Demokratische Republik Kongo",
@@ -134,6 +138,7 @@ CONFLICTS: dict[str, Conflict] = {
     ),
     "MMR": Conflict(
         code="MMR",
+        watchlist_rank=9,
         label="Myanmar",
         title="Myanmar",
         title_en="Myanmar",
@@ -154,6 +159,7 @@ CONFLICTS: dict[str, Conflict] = {
     ),
     "YEM": Conflict(
         code="YEM",
+        watchlist_rank=2,
         label="Jemen",
         label_en="Yemen",
         title="Jemen",
@@ -195,6 +201,21 @@ CONFLICTS: dict[str, Conflict] = {
         admin1_focus=("Donetska", "Kharkivska", "Khersonska", "Zaporizka", "Sumska"),
     ),
 }
+
+
+# IRC Emergency Watchlist 2027 (15.12.2026), https://www.rescue.org/watchlist
+WATCHLIST_EDITION = 2027
+WATCHLIST_URL = "https://www.rescue.org/watchlist"
+
+
+def _rank_key(code: str) -> tuple:
+    r = CONFLICTS[code].watchlist_rank
+    return (0, r) if r else (1, 0)
+
+
+def by_watchlist(codes) -> list[str]:
+    """Anzeige-Reihenfolge: nach Watchlist-Platz, Krisen ohne Platz danach in der gegebenen Reihenfolge."""
+    return sorted(codes, key=_rank_key)
 
 
 def all_codes() -> list[str]:

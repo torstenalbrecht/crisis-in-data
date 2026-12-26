@@ -252,7 +252,11 @@ def documents(db: Session, code: str, source: str, limit: int = 8) -> list:
 # ── Einordnung ────────────────────────────────────────────────────────────────────────────────
 
 def briefs(db: Session, code: str, lang: str, limit: int = 6) -> list:
+    """Woechentliche KI-Einordnung; leer, solange KI-Texte abgeschaltet sind (AI_TEXTS)."""
+    from app.config import get_settings
     from app.models import Brief
+    if not get_settings().ai_texts:
+        return []
     rows = db.scalars(select(Brief).where(Brief.conflict == code, Brief.lang == lang)
                       .order_by(Brief.week_start.desc()).limit(limit))
     return [{"week_start": b.week_start, "text": b.text, "created_at": b.created_at} for b in rows]
@@ -316,7 +320,7 @@ def crisis(db: Session, code: str, lang: str) -> dict:
 
 def overview(db: Session, lang: str) -> list:
     out = []
-    for code in conflicts.enabled_codes():
+    for code in conflicts.by_watchlist(conflicts.enabled_codes()):
         v = violence_monthly(db, code, months=24)
         cas = casualties(db, "Gaza") if code == "GAZA" else None
         food, disp = ipc(db, code), idps(db, code)

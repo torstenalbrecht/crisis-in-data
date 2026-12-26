@@ -334,3 +334,26 @@ def without_acled(sheet: dict) -> dict:
                                       "Get them from HDX (https://data.humdata.org/hapi) or ACLED "
                                       "(https://acleddata.com/)."}
     return out
+
+
+def satellite_link(place: "Place", lang: str = "de") -> str:
+    """Link auf Bildzeuge, zentriert auf den Ort: Kreis/Gebiet aus geoBoundaries, Land aus country_points.
+
+    Leer, wenn kein Punkt bekannt ist. Zoom: Kreis 13, Gebiet 11, Land 10 (dort zeigt die Seite Sentinel-2)."""
+    from urllib.parse import quote
+    from app import admin_points
+    from app.collectors.climate_collector import country_point
+    lat = lon = None
+    if place.level:
+        hit = admin_points.locate(place.iso3, place.admin1, place.admin2)
+        if hit:
+            lat, lon = hit[0], hit[1]
+            zoom = 13 if hit[3] == 2 else 11
+    if lat is None:
+        lat, lon = country_point(place.iso3)
+        zoom = 10
+    if lat is None:
+        return ""
+    name = place.name(lang) if place.level == 0 else f"{place.name(lang)}, {country_name(place.iso3, lang)}"
+    return f"/bildzeuge#@{lat:.5f},{lon:.5f},{zoom},,,swipe,{quote(name, safe='')}"
+

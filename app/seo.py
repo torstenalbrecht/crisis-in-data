@@ -17,11 +17,12 @@ logger = logging.getLogger(__name__)
 
 SITE = os.environ.get("SITE_URL", "https://crisisindata.org").rstrip("/")
 MAX_URLS = 50_000  # Grenze des Sitemap-Protokolls
-LANG_PREFIXES = ("", "/en")   # Deutsch ohne Praefix, Englisch unter /en
+LANG_PREFIXES = ("",)   # nur Englisch, ohne Praefix (alte /en-Adressen leiten um)
 
 # Oeffentliche Bereichsseiten. Zweiter Wert: Name der lastmod-Quelle (siehe collect_entries).
 STATIC_PAGES = [
     ("/", "data"), ("/methodik", None), ("/presse", None), ("/kontakt", None), ("/impressum", None), ("/datenschutz", None),
+    ("/bildzeuge", None), ("/custody", None), ("/custody/support", None), ("/custody/privacy", None),
 ]
 
 
