@@ -26,21 +26,21 @@ The privacy policy of crisisindata.org covers Assay in its section `#assay`; `do
 
 ## Run it
 
-Assay is part of the Crisis in Data repository and runs as two extra services in its `docker-compose.yml`: `assay` (no network route out) and `assay-gateway` (Caddy, the only way in, on `127.0.0.1:8078`). `deploy.sh` builds and starts both. The path and the footer links are set in `docker-compose.yml`; `assay/assay.env` can override them.
+Assay is part of the Crisis in Data repository and runs as two extra services in its `docker-compose.yml`: `assay` (no network route out) and `assay-gateway` (Caddy, the only way in, on `127.0.0.1:3018`). `deploy.sh` builds and starts both. The path and the footer links are set in `docker-compose.yml`; `assay/assay.env` can override them.
 
 ```bash
 docker compose up -d --build assay assay-gateway
-curl -s http://127.0.0.1:8078/healthz
+curl -s http://127.0.0.1:3018/healthz
 ```
 
-The page is then at `http://127.0.0.1:8078/assay/`.
+The page is then at `http://127.0.0.1:3018/assay/`.
 
-For crisisindata.org/assay, add a public hostname to the Cloudflare Tunnel, above the existing entry for crisisindata.org: hostname `crisisindata.org`, path `^/assay(/|$)`, service `http://127.0.0.1:8078`. In a config file it looks like this. The path is passed on unchanged, so `ASSAY_BASE_PATH` must match it.
+For crisisindata.org/assay, add a public hostname to the Cloudflare Tunnel, above the existing entry for crisisindata.org: hostname `crisisindata.org`, path `^/assay(/|$)`, service `http://127.0.0.1:3018`. In a config file it looks like this. The path is passed on unchanged, so `ASSAY_BASE_PATH` must match it.
 
 ```yaml
   - hostname: crisisindata.org
     path: ^/assay(/|$)
-    service: http://127.0.0.1:8078
+    service: http://127.0.0.1:3018
 ```
 
 For its own hostname, leave `ASSAY_BASE_PATH` empty.

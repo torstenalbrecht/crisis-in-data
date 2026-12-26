@@ -40,8 +40,8 @@ services:
         max-file: "3"
 
   # Assay (crisisindata.org/assay): prueft Bilder und Videos. Verarbeitet fremde Dateien,
-  # deshalb ohne Weg ins Internet; erreichbar nur ueber das kleine Gateway auf 127.0.0.1:8078.
-  # Cloudflare Tunnel: crisisindata.org, Pfad ^/assay(/|$) -> http://127.0.0.1:8078, VOR dem Eintrag fuer die App.
+  # deshalb ohne Weg ins Internet; erreichbar nur ueber das kleine Gateway auf 127.0.0.1:3018.
+  # Cloudflare Tunnel: crisisindata.org, Pfad ^/assay(/|$) -> http://127.0.0.1:3018, VOR dem Eintrag fuer die App.
   assay:
     build: ./assay
     image: assay:0.1.0
@@ -75,7 +75,7 @@ services:
     depends_on: [assay]
     networks: [assay-inside, assay-outside]
     ports:
-      - "127.0.0.1:8078:8080"
+      - "127.0.0.1:3018:8080"
     read_only: true
     tmpfs: [/data, /config, /tmp]
     cap_drop: [ALL]

@@ -23,4 +23,4 @@ def test_compose_keeps_assay_offline():
     assay = compose["services"]["assay"]
     assert assay["networks"] == ["assay-inside"] and "ports" not in assay
     assert assay["environment"]["ASSAY_BASE_PATH"] == "/assay"
-    assert compose["services"]["assay-gateway"]["ports"] == ["127.0.0.1:8078:8080"]
+    assert compose["services"]["assay-gateway"]["ports"] == ["127.0.0.1:3018:8080"]
