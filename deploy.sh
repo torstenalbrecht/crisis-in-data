@@ -34,8 +34,8 @@ git checkout "${REF}"
 git reset --hard "origin/${REF}" 2>/dev/null || true
 echo "[remote] Jetzt: \$(git rev-parse --short HEAD)"
 
-docker compose build app
-docker compose up -d --remove-orphans db app
+docker compose build app assay
+docker compose up -d --remove-orphans db app assay assay-gateway
 
 if [[ "${MIGRATE}" == "true" ]]; then
   # Vor Migrationen sichern: manche loeschen Daten (z. B. 0019). Scheitert das Backup, wird nicht migriert.

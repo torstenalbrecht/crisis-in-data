@@ -43,6 +43,15 @@
   </div>
 </section>
 
+<section class="home-bz home-assay" aria-labelledby="assay-h">
+  <div class="bz-pic as-pic" aria-hidden="true">{% for i in range(12) %}<span{% if i == 7 %} class="on"{% endif %}></span>{% endfor %}</div>
+  <div class="bz-txt">
+    <h2 id="assay-h">Assay: {{ t('home.assay_title') }}</h2>
+    <p>{{ t('home.assay_text') }}</p>
+    <a class="btn" href="/assay/">{{ t('home.assay_button') }}</a>
+  </div>
+</section>
+
 <section class="home-press" aria-labelledby="press-h">
   <div class="txt">
     <h2 id="press-h">{{ t('home.press_title') }}</h2>

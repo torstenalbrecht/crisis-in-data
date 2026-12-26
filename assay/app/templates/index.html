@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ c.TOOL }} – check a picture or video step by step</title>
+<link rel="stylesheet" href="{{ base }}/static/fonts/fonts.css">
+<link rel="stylesheet" href="{{ base }}/static/style.css">
+<link rel="icon" href="{{ base }}/static/icon.svg" type="image/svg+xml">
+<script type="module" src="{{ base }}/static/app.js"></script>
+</head>
+<body data-base="{{ base }}" data-tool="{{ c.TOOL }}" data-version="{{ c.VERSION }}" data-max-mb="{{ c.MAX_UPLOAD_MB }}">
+<header class="top">
+  <a class="logo" href="{{ base }}/"><img src="{{ base }}/static/icon.svg" alt="" width="26" height="26">{{ c.TOOL }}</a>
+  <nav aria-label="Steps">
+    <a href="#file">File</a><a href="#search">Search</a><a href="#sun">Shadows</a><a href="#record">Record</a>
+  </nav>
+</header>
+<main>
+<noscript><p class="error">This tool needs JavaScript.</p></noscript>
+
+<section id="file">
+  <h1>Check a picture or video</h1>
+  <p class="sub">Read its metadata, pull out frames, look for earlier copies, test the shadows and keep a record of what you found. The tool shows findings. The judgement is yours.</p>
+  <div class="drop" id="drop">
+    <label class="btn primary" for="pick">Choose a file</label>
+    <input class="vh" type="file" id="pick" accept="image/*,video/*,.heic,.heif,.mkv,.avi">
+    <span>or drop it here, up to {{ c.MAX_UPLOAD_MB }} MB</span>
+    <fieldset class="opts">
+      <legend>For videos, take frames</legend>
+      <label><input type="radio" name="mode" value="even" checked> at regular intervals</label>
+      <label><input type="radio" name="mode" value="scene"> at scene cuts</label>
+    </fieldset>
+  </div>
+  <p class="hint">The file is analysed in memory and deleted before the result is shown. Its name is never sent. Everything you enter stays in this browser tab, so download your record before you close it.
+    <label class="link" for="resume">Continue a saved record</label><input class="vh" type="file" id="resume" accept=".json,application/json"></p>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div id="result" hidden>
+    <div class="split">
+      <div>
+        <div id="viewer"></div>
+        <button type="button" id="grab" hidden>Keep the frame shown here</button>
+      </div>
+      <div>
+        <h2>File</h2>
+        <dl class="facts" id="facts"></dl>
+      </div>
+    </div>
+    <h2>What the file contains</h2>
+    <ul class="obs" id="observations"></ul>
+    <details id="metabox"><summary>All metadata (<span id="metacount">0</span> fields)</summary>
+      <div class="scroll"><table id="metadata"></table></div></details>
+    <div id="framebox" hidden>
+      <h2>Frames</h2>
+      <p class="hint">Tick the frames that belong in the record. Download one to run it through an image search.</p>
+      <div class="frames" id="frames"></div>
+    </div>
+  </div>
+</section>
+
+<section id="search">
+  <h2>Look for earlier copies</h2>
+  <p class="lead">An older copy with a different caption is the most common sign of a picture used out of context. Try several engines, because each finds different things.</p>
+  <label class="field">Public address of the image (optional)
+    <input type="url" id="imageurl" placeholder="https://example.org/photo.jpg" autocomplete="off"></label>
+  <p class="hint" id="searchhint"></p>
+  <table class="engines"><thead><tr><th>Engine</th><th>Result</th><th>Note or link to the copy</th></tr></thead><tbody id="engines"></tbody></table>
+</section>
+
+<section id="sun">
+  <h2>Test the shadows</h2>
+  <p class="lead">Compare the sun at the claimed place and time with the shadows in the picture, or find the times that would fit them.</p>
+  <button type="button" id="usemeta" hidden>Use place and time from the file</button>
+  <div class="grid">
+    <label class="field">Coordinates
+      <input id="coords" placeholder="15.6036, 32.5265" autocomplete="off" inputmode="text"></label>
+    <label class="field">Date <input type="date" id="date"></label>
+    <label class="field">Claimed local time <input type="time" id="time"></label>
+    <label class="field">Time zone <input id="zone" list="zones" autocomplete="off"><datalist id="zones"></datalist></label>
+  </div>
+  <p class="hint"><a href="https://www.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Find coordinates on OpenStreetMap</a>: right-click the place and choose “Show address”.</p>
+  <div class="grid">
+    <label class="field">Height of an object <input type="number" id="height" min="0" step="any" placeholder="1.75"></label>
+    <label class="field">Length of its shadow <input type="number" id="length" min="0" step="any" placeholder="2.40"></label>
+    <label class="field">Tolerance, length <span class="unit"><input type="number" id="tol" min="1" max="50" value="10"> %</span></label>
+    <label class="field">Shadow points to (optional) <span class="unit"><input type="number" id="dir" min="0" max="360" step="any" placeholder="45"> °</span></label>
+  </div>
+  <p class="hint">Only the ratio of height to length matters, so any unit works. Measure upright objects on level ground. Perspective distorts lengths unless the shadow runs across the picture. Directions count clockwise from true north and allow 15° either way.</p>
+  <p class="error" id="sunerror" role="alert"></p>
+  <div id="sunresult" hidden>
+    <p class="answer" id="sunanswer"></p>
+    <div class="chart" id="sunchart"></div>
+    <dl class="facts" id="sunfacts"></dl>
+  </div>
+</section>
+
+<section id="record">
+  <h2>Record</h2>
+  <div class="grid two">
+    <label class="field">Title <input id="title" placeholder="What is this about?"></label>
+    <label class="field">Where you found it <input id="source" placeholder="Link to the post or page"></label>
+  </div>
+  <label class="field">What is claimed <textarea id="claim" rows="2" placeholder="What the caption or the source says it shows"></textarea></label>
+  <div id="checks"></div>
+  <div class="export">
+    <button type="button" class="primary" id="savehtml">Download record</button>
+    <button type="button" id="savejson">Download data (JSON)</button>
+    <button type="button" class="ghost" id="reset">Start over</button>
+  </div>
+  <p class="hint">The record opens in any browser and prints to PDF. The JSON file lets you continue here later. Both contain the pictures and metadata, which can include personal data and coordinates.</p>
+</section>
+</main>
+<footer class="foot">
+  <div>{{ c.TOOL }} v{{ c.VERSION }} · part of <a href="https://crisisindata.org">Crisis in Data</a></div>
+  <div class="links">
+    {% if c.IMPRINT_URL %}<a href="{{ c.IMPRINT_URL }}">Legal notice</a>{% endif %}
+    {% if c.PRIVACY_URL %}<a href="{{ c.PRIVACY_URL }}">Privacy</a>{% endif %}
+    {% if c.SOURCE_URL %}<a href="{{ c.SOURCE_URL }}">Source code</a>{% endif %}
+  </div>
+</footer>
+</body>
+</html>

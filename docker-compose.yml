@@ -39,6 +39,51 @@ services:
         max-size: "50m"
         max-file: "3"
 
+  # Assay (crisisindata.org/assay): prueft Bilder und Videos. Verarbeitet fremde Dateien,
+  # deshalb ohne Weg ins Internet; erreichbar nur ueber das kleine Gateway auf 127.0.0.1:8078.
+  # Cloudflare Tunnel: crisisindata.org, Pfad ^/assay(/|$) -> http://127.0.0.1:8078, VOR dem Eintrag fuer die App.
+  assay:
+    build: ./assay
+    image: assay:0.1.0
+    restart: unless-stopped
+    networks: [assay-inside]
+    environment:
+      ASSAY_BASE_PATH: /assay
+      ASSAY_IMPRINT_URL: https://crisisindata.org/impressum
+      ASSAY_PRIVACY_URL: https://crisisindata.org/datenschutz#assay
+      ASSAY_SOURCE_URL: https://gitlab.com/privacy-and-activism/crisis-in-data/-/tree/main/assay
+    env_file:
+      - path: assay/assay.env       # optional, ueberschreibt die Werte oben
+        required: false
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777        # Uploads liegen hier, im RAM
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2500m                  # inklusive tmpfs
+    memswap_limit: 2500m              # gleicher Wert: Uploads werden nie auf die Platte ausgelagert
+    cpus: 2
+    pids_limit: 256
+    logging: &assay-logging
+      driver: local
+      options: { max-size: "5m", max-file: "2" }
+
+  assay-gateway:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from :8080 --to assay:8000
+    restart: unless-stopped
+    depends_on: [assay]
+    networks: [assay-inside, assay-outside]
+    ports:
+      - "127.0.0.1:8078:8080"
+    read_only: true
+    tmpfs: [/data, /config, /tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]       # das caddy-Binary traegt diese File-Capability
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: *assay-logging
+
   #tor:
   #  build: ./deploy/tor
   #  profiles: ["tor"]
@@ -60,6 +105,11 @@ services:
   #    MODE: json-rpc
   #  volumes:
   #    - signal-data:/home/.local/share/signal-cli
+
+networks:
+  assay-inside:
+    internal: true
+  assay-outside:
 
 volumes:
   db-data:

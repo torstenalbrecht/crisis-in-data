@@ -13,11 +13,15 @@
   <p>Torsten Albrecht, Friedrichstr. 155, 10117 Berlin, Germany<br>Email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>
 
   <h2>What happens when you visit</h2>
-  <p>This website sets no cookies, loads no tracking scripts and uses no third-party analytics. Fonts, the map library and map outlines are served from our own server, so your browser makes no requests to other providers while you read. The only exception is <a href="#bildzeuge">Visual Aids</a>.</p>
+  <p>This website sets no cookies, loads no tracking scripts and uses no third-party analytics. Fonts, the map library and map outlines are served from our own server, so your browser makes no requests to other providers while you read. The only exceptions are <a href="#bildzeuge">Visual Aids</a> and the image search links in <a href="#assay">Assay</a>.</p>
   <p>Requests pass through Cloudflare as a reverse proxy, which processes IP addresses under its <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">privacy policy</a>. The server is hosted by Hetzner Online GmbH in Germany (<a href="https://www.hetzner.com/legal/privacy-policy" rel="noopener noreferrer">privacy policy</a>). Our application does not store real IP addresses in its logs.</p>
 
   <h2 id="bildzeuge">Visual Aids (satellite images)</h2>
   <p>On the <a href="{{ url('/bildzeuge') }}">Visual Aids</a> page your browser loads satellite images and search results directly from other providers, which receive your IP address, the map area shown and, when you search, your search term: Esri (World Imagery Wayback), EOX IT Services (Sentinel-2 mosaics), Photon by komoot and Nominatim of the OpenStreetMap Foundation (place search) and the Overpass API (buildings in view). This only happens when you open that page. Photos you read a GPS position from never leave your computer; "Mein Standort" asks for your location only with your consent. We store none of this.</p>
+
+  <h2 id="assay">Assay (checking pictures and videos)</h2>
+  <p>When you analyse a file with <a href="/assay/">Assay</a>, your browser sends its contents to our server. We extract metadata and still images, return them to your browser and delete the file as soon as the analysis ends. The file is held in memory only, never on disk. We do not receive its name or anything you enter on the page; notes and the case record stay in your browser tab. To prevent abuse we keep a pseudonymised form of your IP address in memory for up to one hour. The legal basis is our legitimate interest in providing and protecting this service (Art. 6(1)(f) GDPR). Assay sets no cookies and writes no access log.</p>
+  <p>The links to image search engines take you to services run by Google, Yandex, Microsoft and TinEye. If you entered an image address, it is passed on to Google, Yandex or TinEye when you open that link. Their own privacy policies apply.</p>
 
   <h2 id="reach">Page counts</h2>
   <p>To see which pages are read, the server itself counts page views, without cookies, without a script in your browser and without passing anything on. The database holds only daily counters: views per page, an approximate number of visitors per day and the domain of the referring site (never the full address).</p>

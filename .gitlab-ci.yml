@@ -41,3 +41,21 @@ postgres:
     # Die PG-Tests legen ihre Tabellen selbst an und loeschen sie -> eigene, leere Datenbank
     - python -c "from sqlalchemy import create_engine, text; create_engine('$DATABASE_URL', isolation_level='AUTOCOMMIT').connect().execute(text('CREATE DATABASE monitor_test'))"
     - TEST_PG_URL="${DATABASE_URL%/*}/monitor_test" python -m pytest -q -p no:cacheprovider tests/test_postgres.py $(ls tests/test_postgres_*.py 2>/dev/null)
+
+# Assay (assay/) laeuft als eigener Dienst und hat eigene Tests
+assay-python:
+  stage: test
+  image: python:3.13-slim
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq ffmpeg libimage-exiftool-perl > /dev/null
+  script:
+    - cd assay
+    - pip install -q -r requirements-dev.txt
+    - python -m pytest -q -p no:cacheprovider
+
+assay-javascript:
+  stage: test
+  image: node:22-slim
+  script:
+    - cd assay
+    - node --test tests/*.test.mjs

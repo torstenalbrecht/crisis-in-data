@@ -31,5 +31,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
+[tool.pytest.ini_options]
+# assay/ hat eigene Tests und eine eigene CI-Stufe
+testpaths = ["tests"]
+
 [tool.ruff]
 line-length = 100

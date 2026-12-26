@@ -57,7 +57,7 @@ Quellen ──(täglich: scripts/run_data.py)──> PostgreSQL ──> Website 
 - `assets/`: Schriften, Leaflet und Kartenumrisse aus npm, beim Docker-Build nach `app/static/vendor/`. Die Seite lädt
   nichts von Dritten.
 
-Seiten: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/bildzeuge` (Satellitenbilder vorher und nachher, läuft im Browser; die einzige Seite, die Dritte anfragt: Esri, EOX, Photon, Nominatim, Overpass), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`, jeweils auch unter `/en`.
+Seiten: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/bildzeuge` (Satellitenbilder vorher und nachher, läuft im Browser; die einzige Seite, die Dritte anfragt: Esri, EOX, Photon, Nominatim, Overpass), `/assay/` (Assay: prüft ein Bild oder Video Schritt für Schritt und führt ein Protokoll; eigener Dienst in `assay/`, siehe [assay/README.md](assay/README.md)), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`. Die Seite ist nur noch englisch; alte `/en/...`-Adressen leiten weiter.
 Daten: `/lage/<konflikt>/daten.csv` (alle Kennzahlen außer ACLED), Feed `/feed/einordnung.rss?lang=de|en&region=<slug>`.
 
 ## Lokal starten
