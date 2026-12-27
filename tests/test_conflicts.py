@@ -17,11 +17,11 @@ def test_detect_strong_terms(text, expected):
 
 
 @pytest.mark.parametrize("text", [
-    "RSF kritisiert Pressefreiheit in Deutschland",          # Reporter ohne Grenzen, nicht Rapid Support Forces
-    "Netanjahu trifft Biden in Washington",                  # ein schwacher Begriff reicht nicht
-    "Wahl in Südsudan verschoben",                           # Suedsudan ist nicht Sudan
+    "RSF kritisiert Pressefreiheit in Deutschland",          # Reporters Without Borders, not Rapid Support Forces
+    "Netanjahu trifft Biden in Washington",                  # one weak term is not enough
+    "Wahl in Südsudan verschoben",                           # South Sudan is not Sudan
     "South Sudan: floods displace thousands",
-    "Gazastreifenförmige Muster",                            # kein Wortanfang/-ende -> kein Treffer
+    "Gazastreifenförmige Muster",                            # no word boundary -> no match
     "",
 ])
 def test_detect_ignores_ambiguous_or_unrelated(text):
@@ -79,16 +79,16 @@ def test_new_crises_detection_and_pages():
     codes = conflicts.all_codes()
     assert conflicts.detect("Kämpfe um Goma in Nord-Kivu", codes) == ["COD"]
     assert conflicts.detect("Wahl in der Republik Kongo (Brazzaville)", codes) == []
-    assert conflicts.detect("Rede von Karen Müller im Ausschuss", codes) == []        # Vorname, nicht Myanmar
+    assert conflicts.detect("Rede von Karen Müller im Ausschuss", codes) == []        # first name, not Myanmar
     assert conflicts.detect("Luftangriffe in Sagaing", codes) == ["MMR"]
     assert conflicts.detect("Huthis greifen Hodeidah an", codes) == ["YEM"]
     assert conflicts.detect("Angriff auf Charkiw", codes) == ["UKR"]
-    assert len({conflicts.get(c).slug for c in codes}) == len(codes)                 # eindeutige URLs
+    assert len({conflicts.get(c).slug for c in codes}) == len(codes)                 # unique URLs
     assert conflicts.get("kongo").code == "COD" and conflicts.get("ukr").slug == "ukraine" and conflicts.get(None) is None
 
     class NoDB:
         def scalar(self, *_):
-            raise RuntimeError("keine DB")
+            raise RuntimeError("no DB")
 
         def rollback(self):
             pass

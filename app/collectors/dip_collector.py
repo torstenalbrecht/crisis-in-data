@@ -1,9 +1,9 @@
-"""Bundestag (DIP): Aktivitaeten mit Bezug zu einer der beobachteten Krisen.
+"""Bundestag (DIP): activities related to one of the crises watched.
 
-Reden, Kleine/Grosse Anfragen, Antraege, Beschlussempfehlungen ... aus
-https://search.dip.bundestag.de/api/v1/aktivitaet. Relevant ist eine Aktivitaet, wenn Titel,
-Vorgangsbezug oder Schlagworte (Deskriptoren) einen der beobachteten Konflikte nennen
-(app/conflicts.py). Region = erkannter Konflikt (bei beiden: uebergreifend).
+Speeches, minor/major interpellations, motions, recommendations for a decision ... from
+https://search.dip.bundestag.de/api/v1/aktivitaet. An activity is relevant if its title,
+its proceeding or its keywords (descriptors) mention one of the conflicts watched
+(app/conflicts.py). Region = conflict detected (with both: overarching).
 """
 import logging
 from datetime import datetime, timedelta, timezone
@@ -29,7 +29,7 @@ class DIPCollector(BaseCollector):
 
     def collect(self) -> list:
         if not self.settings.dip_api_key:
-            logger.warning("DIP_API_KEY fehlt.")
+            logger.warning("DIP_API_KEY is missing.")
             return []
         start = (datetime.now(timezone.utc) - timedelta(days=self.lookback_days)).date()
         items = []
@@ -53,11 +53,11 @@ class DIPCollector(BaseCollector):
                     break
                 cursor = new_cursor
         except Exception:
-            logger.exception("DIP-Abruf fehlgeschlagen")
+            logger.exception("DIP retrieval failed")
         finally:
             if self._client is None:
                 client.close()
-        logger.info("DIP: %d Aktivitaeten mit Konfliktbezug", len(items))
+        logger.info("DIP: %d activities related to a conflict", len(items))
         return items
 
     @staticmethod
@@ -81,7 +81,7 @@ class DIPCollector(BaseCollector):
             return None
         text = entry.get("titel", "")
         tags = [d.get("name") for d in entry.get("deskriptor") or [] if isinstance(d, dict) and d.get("name")]
-        if tags:   # Schlagworte mitspeichern: oft nennen nur sie den Konflikt, nicht der Titel
+        if tags:   # store the keywords too: often only they mention the conflict, not the title
             text += "\nSchlagworte: " + ", ".join(tags[:12])
         return RawItem(
             source=self.source_name, source_id=str(entry.get("id")),

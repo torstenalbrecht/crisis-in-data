@@ -1,10 +1,10 @@
-# Geheimnisse — niemals committen
+# Secrets — never commit
 .env
 deploy.env
 .env.db-secret
 ReADME_EINSPIELEN.md
 
-# Telegram-Session (aktive Login-Credentials)
+# Telegram session (active login credentials)
 data/
 *.session
 *.session-journal
@@ -39,9 +39,9 @@ build/
 
 # Docker
 *.log
-# gebaute Assets (assets/build.mjs)
+# built assets (assets/build.mjs)
 app/static/vendor/
-# erzeugt von scripts/render_images.py (Docker-Build bzw. make images)
+# created by scripts/render_images.py (Docker build or make images)
 app/static/og-image.png
 app/static/apple-touch-icon.png
 app/static/logo/*.png

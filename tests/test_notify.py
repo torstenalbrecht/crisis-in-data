@@ -30,7 +30,7 @@ def test_signal_send(env):
     url, kw = sent[0]
     assert url == "http://signal:8080/v2/send"
     assert kw["json"] == {"message": "AfD-Monitor\nAusfall: Telegram", "number": "+4915112345678",
-                          "recipients": ["+4917099999999", "group.abcdefghijkl=="]}   # ungueltiger Empfaenger verworfen
+                          "recipients": ["+4917099999999", "group.abcdefghijkl=="]}   # invalid recipient discarded
 
 
 def test_one_failing_channel_does_not_stop_others(env):

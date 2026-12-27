@@ -52,6 +52,13 @@ def index(request: Request):
     return templates.TemplateResponse(request, "index.html", {"c": config, "base": config.BASE})
 
 
+@router.get("/embed")
+def embed(request: Request):
+    """Only the tool, without the page frame, for crisisindata.org to place in its own layout.
+    The page that embeds it loads static/tool.css and static/app.js and supplies the colours."""
+    return templates.TemplateResponse(request, "_tool.html", {"c": config, "base": config.BASE})
+
+
 @router.post("/api/analyze")
 async def api_analyze(request: Request, mode: str = "even", frames: int = 12):
     """Raw file as request body. The file name is deliberately not sent."""

@@ -1,13 +1,13 @@
 [project]
 name = "crisisindata"
 version = "0.1.0"
-description = "Crisis in Data: Krisen in Zahlen aus offenen Daten"
+description = "Crisis in Data: crises in figures from open data"
 requires-python = ">=3.11"
-# Abhängigkeiten werden tatsächlich aus requirements.txt installiert (siehe
-# Kommentar dort — pip install . scheitert an setuptools' Package-Erkennung
-# bei mehreren Top-Level-Ordnern). Diese Liste hier ist Dokumentation für
-# Tools, die pyproject.toml lesen (z.B. Dependabot) — bei Änderungen bitte
-# requirements.txt mitziehen.
+# Dependencies are actually installed from requirements.txt (see the
+# comment there — pip install . fails because of setuptools' package discovery
+# with several top-level folders). This list is documentation for
+# tools that read pyproject.toml (e.g. Dependabot) — when changing it, please
+# update requirements.txt too.
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
@@ -32,7 +32,7 @@ dependencies = [
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [tool.pytest.ini_options]
-# assay/ hat eigene Tests und eine eigene CI-Stufe
+# assay/ has its own tests and its own CI stage
 testpaths = ["tests"]
 
 [tool.ruff]

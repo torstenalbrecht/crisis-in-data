@@ -1,9 +1,9 @@
 
-// Bildzeuge: Satellitenbilder vorher und nachher (/bildzeuge). Bibliotheken liegen unter /static/vendor.
+// Bildzeuge: satellite images before and after (/bildzeuge). Libraries are in /static/vendor.
 import { getWaybackItems, getWaybackItemsWithLocalChanges, getMetadata } from '/static/vendor/wayback-core/index.js';
 
 const $ = id => document.getElementById(id);
-// Sprache der Seite (/bildzeuge oder /en/bildzeuge); tr(deutsch, englisch)
+// Language of the page (/bildzeuge or /en/bildzeuge); tr(German, English)
 const EN = document.querySelector('.bz')?.dataset.lang === 'en';
 const tr = (de, en) => EN ? en : de;
 const LOC = EN ? 'en-GB' : 'de-DE';
@@ -16,7 +16,7 @@ const ATTR_S2 = 'Sentinel-2 cloudless – s2maps.eu by EOX IT Services GmbH (Con
 const attrFor = (...its) => [...new Set(its.filter(Boolean).map(i => i.kind === 's2' ? ATTR_S2 : ATTR_ESRI))].join(' · ');
 let ATTR = ATTR_ESRI;
 
-/* ---------- Sentinel-2 cloudless (EOX): 2016, dann jährlich ab 2018 ---------- */
+/* ---------- Sentinel-2 cloudless (EOX): 2016, then yearly from 2018 ---------- */
 const S2 = [2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2016].map(y => ({
   kind:'s2', year:y, releaseNum:'s2-' + y, releaseDateLabel:String(y), releaseDatetime:new Date(y, 6, 1).getTime(), maxNative:14,
   itemURL:`https://tiles.maps.eox.at/wmts/1.0.0/${y === 2016 ? 's2cloudless' : 's2cloudless-' + y}_3857/default/g/{level}/{row}/{col}.jpg`,
@@ -39,7 +39,7 @@ const PLACES = [
   {n:'Tesla Gigafactory', s:tr('Grünheide · Bau', 'Grünheide · construction'), lat:52.3940, lon:13.7950, z:16, d:'2020-02-01'},
 ];
 
-/* ---------- Prüfungen ---------- */
+/* ---------- Checks ---------- */
 const CHECKS = [
   {id:'diff', t:tr('Verschiedene Aufnahmen', 'Different images'), d:tr('Bestätigt, dass die beiden Daten wirklich zwei verschiedene Bilder sind und nicht dieselbe Aufnahme in zwei Kartenversionen.', 'Confirms that the two dates really are two different images and not the same image in two map versions.')},
   {id:'res', t:tr('Auflösungsunterschied', 'Resolution difference'), d:tr('Warnt, wenn ein Bild deutlich schärfer ist. Mehr Details können wie neue Bebauung aussehen, obwohl sich nichts geändert hat.', 'Warns when one image is much sharper. More detail can look like new buildings even though nothing changed.')},
@@ -55,9 +55,9 @@ $('settingsbox').innerHTML = CHECKS.map(c => `<label><input type="checkbox" data
 $('settingsbox').onchange = e => { enabled[e.target.dataset.chk] = e.target.checked; try { localStorage.setItem('bz-checks', JSON.stringify(enabled)); } catch {} runChecks(); };
 $('checkdoc').innerHTML = CHECKS.map(c => `<li><b>${c.t}.</b> ${c.d}</li>`).join('');
 
-/* ---------- Zustand ---------- */
-let all = [];             // alle Wayback-Versionen (neueste zuerst)
-let local = [];           // Versionen mit Änderung an der Stelle, inkl. md
+/* ---------- State ---------- */
+let all = [];             // all Wayback versions (newest first)
+let local = [];           // versions with a change at this spot, incl. md
 let selB = null, selA = null;   // releaseNum
 let scanPt = null;        // {lat, lon, z}
 let placeName = '';
@@ -65,7 +65,7 @@ let mode = 'swipe', pos = 0.5;
 let pendingEvent = null;
 let lastCells = null;
 
-/* ---------- Karten ---------- */
+/* ---------- Maps ---------- */
 const map = L.map('map', {maxZoom:19, attributionControl:false}).setView([47.0958, 37.5484], 17);
 const map2 = L.map('map2', {maxZoom:19, attributionControl:false, zoomControl:false}).setView([47.0958, 37.5484], 17);
 map.createPane('afterPane'); map.getPane('afterPane').style.zIndex = 250;
@@ -111,7 +111,7 @@ function setMode(m){
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 $('fade').oninput = () => { if (mode === 'fade') map.getPane('afterPane').style.opacity = $('fade').value/100; };
 
-/* Regler */
+/* Slider */
 const handle = $('handle'); let drag = false;
 const setPos = x => { const r = $('box1').getBoundingClientRect(); pos = clamp((x - r.left)/r.width, 0, 1); clip(); };
 handle.addEventListener('pointerdown', e => { drag = true; handle.setPointerCapture(e.pointerId); map.dragging.disable(); e.preventDefault(); });
@@ -127,7 +127,7 @@ handle.addEventListener('keydown', e => {
 function status(t){ $('status').textContent = t || ''; $('status').classList.toggle('on', !!t); }
 function steps(n){ [...$('steps').children].forEach((li, i) => li.className = i < n ? 'done' : i === n ? 'act' : ''); }
 
-/* ---------- Layer setzen ---------- */
+/* ---------- Set layers ---------- */
 function mdLine(it){
   if (!it) return '–';
   if (isS2(it)) return tr(`Sentinel-2 Jahresmosaik ${it.year} · 10 m`, `Sentinel-2 annual mosaic ${it.year} · 10 m`);
@@ -208,7 +208,7 @@ async function scanHere(){
   const mds = await pool(items, 6, it => getMetadata({latitude:c.lat, longitude:c.lng}, z, it.releaseNum).catch(() => null));
   if (id !== scanId) return;
   local = items.map((it, i) => ({...it, md: mds[i]}));
-  // zusätzlich: gleiche Aufnahme (Datum + Anbieter + Auflösung) in mehreren Versionen zusammenfassen
+  // in addition: combine the same capture (date + provider + resolution) in several versions
   const seen = new Set();
   local = local.filter(it => { const k = it.md?.date ? [it.md.date, it.md.provider, it.md.resolution].join('|') : 'r' + it.releaseNum; if (seen.has(k)) return false; seen.add(k); return true; });
   status('');
@@ -256,7 +256,7 @@ map.on('moveend', () => {
 });
 $('moved').onclick = scanHere;
 
-/* ---------- Ort wählen ---------- */
+/* ---------- Choose a place ---------- */
 function goTo(lat, lon, z, name, bounds){
   placeName = name || `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
   $('title').textContent = placeName;
@@ -313,7 +313,7 @@ $('geo').onclick = () => {
     err => showResults([], tr('Standort nicht verfügbar: ', 'Location not available: ') + err.message), {enableHighAccuracy:true, timeout:15000});
 };
 
-/* Foto mit GPS */
+/* Photo with GPS */
 function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); }); }
 async function fromPhoto(file){
   if (!file) return;
@@ -346,7 +346,7 @@ function renderPlaces(){
   }).join('');
 }
 
-/* ---------- Prüfungen ---------- */
+/* ---------- Checks ---------- */
 const SEAS = EN ? ['winter','spring','summer','autumn'] : ['Winter','Frühling','Sommer','Herbst'];
 function season(t, lat){
   const m = new Date(t).getMonth(); let s = Math.floor(((m + 1) % 12) / 3); // DJF=0
@@ -416,7 +416,7 @@ async function runChecks(){
   if (isS2(a) && isS2(b)) push('zoom', z <= 14 ? 'ok' : 'warn', z <= 14 ? tr(`Zoomstufe ${z} – passend für 10-m-Mosaiks.`, `Zoom level ${z} – suitable for 10 m mosaics.`) : tr(`Zoomstufe ${z} – Sentinel-2 ist ab Stufe 15 nur hochskaliert. Besser 12–14.`, `Zoom level ${z} – from level 15 Sentinel-2 is only upscaled. 12–14 is better.`));
   else if (isS2(a) || isS2(b)) push('zoom', 'warn', tr(`Zoomstufe ${z}: Esri ist bei 16–18 scharf, Sentinel-2 nur bis 14 – eine Seite ist immer unscharf.`, `Zoom level ${z}: Esri is sharp at 16–18, Sentinel-2 only up to 14 – one side is always blurry.`));
   else push('zoom', z >= 16 && z <= 18 ? 'ok' : 'warn', z >= 16 && z <= 18 ? tr(`Zoomstufe ${z} – im Bereich datierter Aufnahmen.`, `Zoom level ${z} – within the range of dated images.`) : tr(`Zoomstufe ${z} – datierte Aufnahmen liegen meist bei 16–18.`, `Zoom level ${z} – dated images are usually at 16–18.`));
-  // 7 (asynchron)
+  // 7 (asynchronous)
   if (enabled.osm){
     if (z < 14) R.push({id:'osm', st:'info', txt:tr('Zum Prüfen näher heranzoomen (ab Stufe 14).', 'Zoom in closer to check (level 14 or more).')});
     else R.push({id:'osm', st:'info', txt:tr('Frage OpenStreetMap ab …', 'Querying OpenStreetMap …')});
@@ -442,7 +442,7 @@ function drawChecks(){
 }
 map.on('zoomend', () => checkResults.length && runChecks());
 
-/* ---------- Bilder laden (Kacheln → Canvas) ---------- */
+/* ---------- Load images (tiles → canvas) ---------- */
 function loadImg(src){ return new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
 async function renderArea(it, bounds, z, maxPx){
   let nw, se;
@@ -490,7 +490,7 @@ $('dlimg').onclick = async () => {
   } catch (e) { status(tr('Download fehlgeschlagen: ', 'Download failed: ') + e.message); setTimeout(status, 3000); }
 };
 
-/* ---------- Link & Bericht ---------- */
+/* ---------- Link & report ---------- */
 function shareUrl(){
   const c = map.getCenter();
   return location.origin + location.pathname + '#@' + [c.lat.toFixed(5), c.lng.toFixed(5), map.getZoom(), selB ?? '', selA ?? '', mode, encodeURIComponent(placeName)].join(',');
@@ -515,7 +515,7 @@ $('report').onclick = () => {
   download(new Blob([md], {type:'text/markdown'}), `${slug()}-${tr('bericht', 'report')}.md`);
 };
 
-/* ---------- Veränderungen finden ---------- */
+/* ---------- Find changes ---------- */
 function stats(canvas){
   const N = 128, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d'); g.drawImage(canvas, 0, 0, N, N);

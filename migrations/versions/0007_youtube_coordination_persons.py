@@ -1,4 +1,4 @@
-"""YouTube, Koordinationserkennung, Personen-Tracker, Changelog
+"""YouTube, coordination detection, person tracker, Changelog
 
 Revision ID: 0007_youtube_coordination_persons
 Revises: 0006_fulltext_search
@@ -16,9 +16,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # WICHTIG: persons zuerst anlegen -- andere Tabellen haben FK auf persons
+    # IMPORTANT: create persons first -- other tables have an FK to persons
 
-    # Personen-Profile
+    # Person profiles
     op.create_table(
         "persons",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -40,7 +40,7 @@ def upgrade() -> None:
     op.create_index("ix_persons_slug", "persons", ["slug"])
     op.create_index("ix_persons_bundesland", "persons", ["bundesland"])
 
-    # YouTube-Kanaele (FK auf persons)
+    # YouTube channels (FK to persons)
     op.create_table(
         "youtube_channels",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -54,7 +54,7 @@ def upgrade() -> None:
         sa.Column("note", sa.Text, nullable=True),
     )
 
-    # YouTube-Videos (FK auf persons)
+    # YouTube videos (FK to persons)
     op.create_table(
         "youtube_videos",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -78,7 +78,7 @@ def upgrade() -> None:
     op.create_index("ix_youtube_videos_channel", "youtube_videos", ["channel_id"])
     op.create_index("ix_youtube_videos_published", "youtube_videos", ["published_at"])
 
-    # Koordinierte Posts
+    # Coordinated posts
     op.create_table(
         "coordination_clusters",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),

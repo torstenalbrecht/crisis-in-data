@@ -1,12 +1,12 @@
-"""Datenmodell von Crisis in Data.
+"""Data model of Crisis in Data.
 
-- humanitarian_indicators: alle Kennzahlen (HDX HAPI, Opferzahlen Gaza/Westjordanland), ein Wert je
-  Konflikt/Datensatz/Kennzahl/Gebiet/Zeitraum.
-- conflict_events: ACLED-Einzelereignisse (nur, wenn ein ACLED-API-Zugang besteht; dann gibt es die Karte).
-- posts: Berichte (ReliefWeb) und Bundestagsdokumente (DIP) als Linklisten.
-- briefs: woechentliche KI-Einordnung je Konflikt und Sprache.
-- disasters: wetter- und klimabedingte Katastrophen weltweit (ReliefWeb) fuer die Klima-Seite.
-  Die globalen Klima-Messreihen stehen in humanitarian_indicators (conflict = "KLIMA").
+- humanitarian_indicators: all key figures (HDX HAPI, casualty figures Gaza/West Bank), one value per
+  conflict/dataset/indicator/area/period.
+- conflict_events: single ACLED events (only if there is ACLED API access; then the map exists).
+- posts: reports (ReliefWeb) and Bundestag documents (DIP) as link lists.
+- briefs: weekly AI analysis per conflict and language.
+- disasters: weather- and climate-related disasters worldwide (ReliefWeb) for the climate page.
+  The global climate series are in humanitarian_indicators (conflict = "KLIMA").
 """
 import hashlib
 import uuid
@@ -21,7 +21,7 @@ from app.db import Base
 
 
 class Post(Base):
-    """Bericht oder Dokument mit Link (source: reliefweb | bundestag_dip)."""
+    """Report or document with a link (source: reliefweb | bundestag_dip)."""
     __tablename__ = "posts"
     __table_args__ = (
         UniqueConstraint("content_hash", name="uq_posts_content_hash"),
@@ -31,7 +31,7 @@ class Post(Base):
     source: Mapped[str] = mapped_column(String(32))
     source_id: Mapped[str] = mapped_column(String(256))
     channel_or_account: Mapped[str] = mapped_column(String(256))
-    bundesland: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)   # Konflikt-Kuerzel (historischer Name)
+    bundesland: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)   # conflict code (historical name)
     author_display_name: Mapped[Optional[str]] = mapped_column(String(256), nullable=True)
     text: Mapped[str] = mapped_column(Text)
     url: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
@@ -48,7 +48,7 @@ class Post(Base):
 
 
 class AppState(Base):
-    """Kleiner Schluessel/Wert-Speicher fuer Betriebszustand (z. B. zuletzt gemeldete Probleme)."""
+    """Small key/value store for operating state (e.g. problems last reported)."""
     __tablename__ = "app_state"
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     value: Mapped[str] = mapped_column(Text)
@@ -56,9 +56,9 @@ class AppState(Base):
 
 
 class PageviewDaily(Base):
-    """Eigene, datenschutzfreundliche Reichweitenmessung: nur Tageszaehler, keine Personen-/Geraetedaten.
+    """Own, privacy-friendly audience measurement: daily counters only, no personal/device data.
 
-    path '*' = Gesamtwerte der Seite. channel: web | onion | bot.
+    path '*' = totals of the site. channel: web | onion | bot.
     """
     __tablename__ = "pageview_daily"
     __table_args__ = (UniqueConstraint("day", "path", "channel", name="uq_pageview_daily"),)
@@ -71,7 +71,7 @@ class PageviewDaily(Base):
 
 
 class ReferrerDaily(Base):
-    """Tageszaehler je Herkunfts-Domain (nur Domain, nie die volle URL)."""
+    """Daily counters per referring domain (domain only, never the full URL)."""
     __tablename__ = "referrer_daily"
     __table_args__ = (UniqueConstraint("day", "domain", name="uq_referrer_daily"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -80,13 +80,13 @@ class ReferrerDaily(Base):
     views: Mapped[int] = mapped_column(Integer, default=0)
 
 
-# ── Konfliktmonitor: Ereignisdaten (ACLED) und humanitaere Kennzahlen (HDX HAPI) ─────────────
+# ── Conflict monitor: event data (ACLED) and humanitarian indicators (HDX HAPI) ─────────────
 
 class ConflictEvent(Base):
-    """Einzelnes Konfliktereignis aus ACLED (Kampfhandlung, Luftangriff, Gewalt gegen Zivilisten ...).
+    """Single conflict event from ACLED (battle, air strike, violence against civilians ...).
 
-    Gespeichert werden nur die Felder, die fuer die Karte gebraucht werden. ACLED-Lizenz:
-    Daten nicht roh weiterverbreiten, auf der Seite nur aggregiert bzw. mit Quellenangabe zeigen.
+    Only the fields needed for the map are stored. ACLED licence:
+    don't redistribute raw data, show it on the site only aggregated and with attribution.
     """
     __tablename__ = "conflict_events"
     __table_args__ = (Index("ix_conflict_events_conflict_date", "conflict", "event_date"),)
@@ -109,15 +109,15 @@ class ConflictEvent(Base):
     fatalities: Mapped[int] = mapped_column(Integer, default=0)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     source: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    acled_timestamp: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)   # letzte Aenderung bei ACLED
+    acled_timestamp: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)   # last change at ACLED
     collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
 
 class HumanitarianIndicator(Base):
-    """Humanitaere Kennzahl (HDX HAPI): IPC-Phasen, Binnenvertriebene, Menschen in Not, Gefluechtete.
+    """Humanitarian indicator (HDX HAPI): IPC phases, internally displaced people, people in need, refugees.
 
-    Ein Wert je Konflikt, Datensatz, Kennzahl, Teilgebiet und Bezugszeitraum. admin1 = "" bedeutet
-    landesweit (kein NULL, damit die Eindeutigkeit auch in Postgres greift).
+    One value per conflict, dataset, indicator, subdivision and reference period. admin1 = "" means
+    nationwide (not NULL, so that uniqueness also works in Postgres).
     """
     __tablename__ = "humanitarian_indicators"
     __table_args__ = (
@@ -128,7 +128,7 @@ class HumanitarianIndicator(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     conflict: Mapped[str] = mapped_column(String(32))
     dataset: Mapped[str] = mapped_column(String(64))                        # food-security | idps | ...
-    indicator: Mapped[str] = mapped_column(String(256))                     # z. B. "IPC Phase 5 (aktuell)"
+    indicator: Mapped[str] = mapped_column(String(256))                     # e.g. "IPC Phase 5 (aktuell)"
     admin1: Mapped[str] = mapped_column(String(256), default="", server_default="")
     value: Mapped[Optional[float]] = mapped_column(nullable=True)
     unit: Mapped[str] = mapped_column(String(32), default="Personen")
@@ -140,23 +140,23 @@ class HumanitarianIndicator(Base):
 
 
 class Brief(Base):
-    """Woechentliche Einordnung der Zahlen je Konflikt (KI-generiert, gekennzeichnet)."""
+    """Weekly analysis of the figures per conflict (AI-generated, labelled)."""
     __tablename__ = "briefs"
     __table_args__ = (UniqueConstraint("conflict", "week_start", "lang", name="uq_brief"),)
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     conflict: Mapped[str] = mapped_column(String(32))
-    week_start: Mapped[date] = mapped_column(Date)          # Montag der Woche, fuer die geschrieben wurde
+    week_start: Mapped[date] = mapped_column(Date)          # Monday of the week it was written for
     lang: Mapped[str] = mapped_column(String(8))
     text: Mapped[str] = mapped_column(Text)
     model: Mapped[str] = mapped_column(String(64), default="")
-    facts: Mapped[Optional[str]] = mapped_column(Text, nullable=True)   # die uebergebenen Zahlen (JSON), zur Nachpruefung
+    facts: Mapped[Optional[str]] = mapped_column(Text, nullable=True)   # the figures passed on (JSON), for verification
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
 
 class Disaster(Base):
-    """Wetter- bzw. klimabedingte Katastrophe aus ReliefWeb (Flut, Duerre, Sturm, Hitze, Waldbrand, Kaelte).
+    """Weather- or climate-related disaster from ReliefWeb (flood, drought, storm, heat, wildfire, cold).
 
-    Ein Eintrag je ReliefWeb-Katastrophe; Ort ist der Mittelpunkt des hauptbetroffenen Landes.
+    One entry per ReliefWeb disaster; the location is the centre of the country most affected.
     """
     __tablename__ = "disasters"
     __table_args__ = (Index("ix_disasters_event_date", "event_date"),)
@@ -164,7 +164,7 @@ class Disaster(Base):
     name: Mapped[str] = mapped_column(String(512))
     glide: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     category: Mapped[str] = mapped_column(String(16))                       # flood | storm | drought | heat | fire | cold
-    types: Mapped[str] = mapped_column(String(256))                         # ReliefWeb-Typen, kommagetrennt
+    types: Mapped[str] = mapped_column(String(256))                         # ReliefWeb types, comma-separated
     status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)  # alert | current | past
     event_date: Mapped[date] = mapped_column(Date)
     country: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
@@ -177,10 +177,10 @@ class Disaster(Base):
 
 
 class PlaceReport(Base):
-    """Bericht zu einem Ort (/ort/...): KI-Text aus dem Faktenblatt des Ortes, je Sprache.
+    """Report on a place (/ort/...): AI text from the place's fact sheet, per language.
 
-    place_key = "ISO3[/Gebiet[/Kreis]]". Entsteht woechentlich per Batch (app/pipeline/place_reports.py), und nur,
-    wenn sich das Faktenblatt seit dem letzten Bericht geaendert hat.
+    place_key = "ISO3[/area[/district]]". Written weekly by batch (app/pipeline/place_reports.py), and only
+    if the fact sheet has changed since the last report.
     """
     __tablename__ = "place_reports"
     __table_args__ = (Index("ix_place_reports_key_lang_created", "place_key", "lang", "created_at"),)
@@ -191,15 +191,15 @@ class PlaceReport(Base):
     facts: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     model: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
-    facts_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)    # place_facts.id, aus dem er entstand
+    facts_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)    # place_facts.id, it was written from
 
 
 class PlaceFacts(Base):
-    """Faktenblatt eines Ortes: alle Zahlen der Ortsseite mit Quelle und Zeitraum, als JSON.
+    """Fact sheet of a place: all figures of the place page with source and period, as JSON.
 
-    Eine neue Zeile entsteht nur, wenn sich die Zahlen geaendert haben (gleicher hash = gleiche Zahlen);
-    valid_from ist dann der "Stand". checked_at haelt fest, wann der Datenlauf das Blatt zuletzt bestaetigt hat.
-    So bleibt jede fruehere Fassung abrufbar (/api/v1/ort/.../verlauf).
+    A new row is only created if the figures have changed (same hash = same figures);
+    valid_from is then the "as of" date. checked_at records when the data run last confirmed the sheet.
+    This keeps every earlier version available (/api/v1/ort/.../verlauf).
     """
     __tablename__ = "place_facts"
     __table_args__ = (Index("ix_place_facts_key_valid", "place_key", "valid_from"),)

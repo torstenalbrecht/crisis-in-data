@@ -1,20 +1,20 @@
-"""Signal-Bot fuer Alarme einrichten (spricht mit dem Compose-Dienst "signal", signal-cli-rest-api).
+"""Set up the Signal bot for alerts (talks to the compose service "signal", signal-cli-rest-api).
 
     python -m app.signal_setup register +49151... [--captcha signalcaptcha://...] [--voice]
     python -m app.signal_setup verify   +49151... 123456 [--pin 1234]
-    python -m app.signal_setup profile  +49151... "Crisis in Data Alarme"
+    python -m app.signal_setup profile  +49151... "Crisis in Data alerts"
     python -m app.signal_setup groups   +49151...
-    python -m app.signal_setup join     +49151... group.xxxx      # Gruppeneinladung annehmen
-    python -m app.signal_setup contacts +49151...                 # wer hat dem Bot geschrieben (UUIDs)
+    python -m app.signal_setup join     +49151... group.xxxx      # accept a group invitation
+    python -m app.signal_setup contacts +49151...                 # who has written to the bot (UUIDs)
     python -m app.signal_setup pin      +49151... 123456          # PIN + Registrierungssperre
-    python -m app.signal_setup privacy  +49151...                 # Nummer verbergen, nicht ueber Nummer auffindbar
-    python -m app.signal_setup username +49151... crisisindata # Benutzername + Link fuer die Kontaktseite
+    python -m app.signal_setup privacy  +49151...                 # hide the number, can't be found by number
+    python -m app.signal_setup username +49151... crisisindata # username + link for the contact page
     python -m app.signal_setup link     +49151... "sgnl://linkdevice?uuid=..."  # Signal Desktop o. a. verknuepfen
     python -m app.signal_setup devices  +49151...                 # verknuepfte Geraete
-    python -m app.signal_setup unlink   +49151... 2               # Geraet entfernen (ID aus 'devices')
+    python -m app.signal_setup unlink   +49151... 2               # remove a device (ID from 'devices')
     python -m app.signal_setup about
 
-Adresse des Dienstes: SIGNAL_API_URL (Standard http://signal:8080).
+Address of the service: SIGNAL_API_URL (default http://signal:8080).
 """
 import argparse
 import os
@@ -33,7 +33,7 @@ def api() -> str:
 def _check_number(n: str) -> str:
     n = n.replace(" ", "")
     if not E164.match(n):
-        sys.exit(f"Nummer bitte im internationalen Format, z. B. +4915112345678 (nicht: {n})")
+        sys.exit(f"Please give the number in international format, e.g. +4915112345678 (not: {n})")
     return n
 
 
@@ -45,15 +45,15 @@ def _show(r: httpx.Response, ok_text: str) -> int:
         err = r.json().get("error") or r.text
     except Exception:
         err = r.text
-    print(f"Fehler {r.status_code}: {err}")
+    print(f"Error {r.status_code}: {err}")
     low = str(err).lower()
     if "captcha" in low:
-        print("-> Signal verlangt ein Captcha: https://signalcaptchas.org/registration/generate.html loesen,\n"
-              "   Link 'Open Signal' kopieren (signalcaptcha://...) und SOFORT mit --captcha erneut registrieren.")
+        print("-> Signal requires a captcha: solve https://signalcaptchas.org/registration/generate.html,\n"
+              "   copy the link 'Open Signal' (signalcaptcha://...) and register again with --captcha IMMEDIATELY.")
     elif "rate" in low or r.status_code == 429:
-        print("-> Zu viele Versuche. Einige Stunden warten, dann erneut.")
+        print("-> Too many attempts. Wait a few hours, then try again.")
     elif "voice" in low:
-        print("-> Fuer Sprachanruf erst eine SMS-Registrierung versuchen, 60 s warten, dann mit --voice.")
+        print("-> For a voice call, try an SMS registration first, wait 60 s, then use --voice.")
     return 1
 
 
@@ -77,32 +77,32 @@ def main(argv=None) -> int:
     base = api()
     with httpx.Client(timeout=90) as c:
         if a.cmd == "about":
-            return _show(c.get(f"{base}/v1/about"), "Signal-Dienst erreichbar.")
+            return _show(c.get(f"{base}/v1/about"), "Signal service reachable.")
         n = _check_number(a.number)
         if a.cmd == "register":
             body = {"use_voice": bool(a.voice)}
             if a.captcha:
                 body["captcha"] = a.captcha.strip()
             return _show(c.post(f"{base}/v1/register/{n}", json=body),
-                         "Registrierung angestossen. Der Code kommt per " + ("Anruf" if a.voice else "SMS") +
-                         f".\nWeiter mit: python -m app.signal_setup verify {n} <code>")
+                         "Registration started. The code arrives by " + ("phone call" if a.voice else "SMS") +
+                         f".\nContinue with: python -m app.signal_setup verify {n} <code>")
         if a.cmd == "verify":
             body = {"pin": a.pin} if a.pin else None
             code = re.sub(r"\D", "", a.code)
             return _show(c.post(f"{base}/v1/register/{n}/verify/{code}", json=body),
-                         f"Nummer {n} ist registriert.\nWeiter mit: python -m app.signal_setup profile {n} \"Crisis in Data Alarme\"")
+                         f"Number {n} is registered.\nContinue with: python -m app.signal_setup profile {n} \"Crisis in Data alerts\"")
         if a.cmd == "profile":
-            return _show(c.put(f"{base}/v1/profiles/{n}", json={"name": a.name}), f"Profilname gesetzt: {a.name}")
+            return _show(c.put(f"{base}/v1/profiles/{n}", json={"name": a.name}), f"Profile name set: {a.name}")
         if a.cmd == "pin":
             pin = a.pin.strip()
             if not re.fullmatch(r"\S{4,}", pin):
-                sys.exit("PIN: mindestens 4 Zeichen, ohne Leerzeichen")
+                sys.exit("PIN: at least 4 characters, no spaces")
             return _show(c.post(f"{base}/v1/accounts/{n}/pin", json={"pin": pin}),
-                         "PIN gesetzt, Registrierungssperre aktiv. PIN im Passwortmanager ablegen.")
+                         "PIN set, registration lock active. Store the PIN in your password manager.")
         if a.cmd == "privacy":
             return _show(c.put(f"{base}/v1/accounts/{n}/settings",
                                json={"discoverable_by_number": False, "share_number": False}),
-                         "Nummer verborgen und nicht mehr ueber die Nummer auffindbar.")
+                         "Number hidden and can no longer be found by number.")
         if a.cmd == "username":
             name = a.name.strip().lstrip("@")
             resp = c.post(f"{base}/v1/accounts/{n}/username", json={"username": name})
@@ -119,9 +119,9 @@ def main(argv=None) -> int:
         if a.cmd == "link":
             uri = a.uri.strip()
             if not uri.startswith("sgnl://linkdevice?"):
-                sys.exit("Erwartet den Inhalt des QR-Codes, beginnt mit sgnl://linkdevice? (in Anfuehrungszeichen)")
+                sys.exit("Expects the content of the QR code, starting with sgnl://linkdevice? (in quotes)")
             return _show(c.post(f"{base}/v1/devices/{n}", json={"uri": uri}),
-                         f"Geraet verknuepft. Pruefen mit: python -m app.signal_setup devices {n}")
+                         f"Device linked. Check with: python -m app.signal_setup devices {n}")
         if a.cmd == "devices":
             resp = c.get(f"{base}/v1/devices/{n}")
             if resp.status_code >= 300:
@@ -130,30 +130,30 @@ def main(argv=None) -> int:
             for d in resp.json() or []:
                 seen = d.get("last_seen_timestamp")
                 seen = datetime.fromtimestamp(seen / 1000, timezone.utc).strftime("%Y-%m-%d") if seen else "-"
-                print(f"{d.get('id')}   {d.get('name') or '(ohne Namen)'}   zuletzt aktiv {seen}")
+                print(f"{d.get('id')}   {d.get('name') or '(no name)'}   last active {seen}")
             return 0
         if a.cmd == "unlink":
             if a.device_id == 1:
-                sys.exit("Geraet 1 ist das Hauptgeraet (dieser Server) und laesst sich nicht entfernen.")
-            return _show(c.delete(f"{base}/v1/devices/{n}/{a.device_id}"), f"Geraet {a.device_id} entfernt.")
+                sys.exit("Device 1 is the main device (this server) and can't be removed.")
+            return _show(c.delete(f"{base}/v1/devices/{n}/{a.device_id}"), f"Device {a.device_id} removed.")
         if a.cmd == "join":
             from urllib.parse import quote
             gid = a.group.strip()
             if not gid.startswith("group."):
-                sys.exit("Gruppen-ID bitte so, wie 'groups' sie anzeigt (beginnt mit group.)")
+                sys.exit("Please give the group ID as shown by 'groups' (starts with group.)")
             return _show(c.post(f"{base}/v1/groups/{n}/{quote(gid, safe='')}/join"),
-                         "Einladung angenommen. Jetzt testen: python -m app.notify --test")
+                         "Invitation accepted. Test it now: python -m app.notify --test")
         if a.cmd == "contacts":
             resp = c.get(f"{base}/v1/contacts/{n}")
             if resp.status_code >= 300:
                 return _show(resp, "")
             rows = resp.json() or []
             if not rows:
-                print("Keine Kontakte. Vom eigenen Handy eine Nachricht an die Bot-Nummer schicken, 1 Minute warten, erneut.")
+                print("No contacts. Send a message to the bot number from your own phone, wait 1 minute, try again.")
             for k in rows:
-                print(f"{k.get('uuid') or '-'}   {k.get('number') or '(Nummer verborgen)'}   {k.get('profile_name') or k.get('name') or ''}")
+                print(f"{k.get('uuid') or '-'}   {k.get('number') or '(number hidden)'}   {k.get('profile_name') or k.get('name') or ''}")
             if rows:
-                print("\nDie UUID als SIGNAL_RECIPIENTS eintragen, wenn der Versand an die Nummer mit UNREGISTERED scheitert.")
+                print("\nEnter the UUID as SIGNAL_RECIPIENTS if sending to the number fails with UNREGISTERED.")
             return 0
         if a.cmd == "groups":
             resp = c.get(f"{base}/v1/groups/{n}")
@@ -161,14 +161,14 @@ def main(argv=None) -> int:
                 return _show(resp, "")
             groups = resp.json() or []
             if not groups:
-                print("Keine Gruppen. Bot-Nummer in der Signal-App zu einer Gruppe hinzufuegen, 1-2 Minuten warten, erneut.")
+                print("No groups. Add the bot number to a group in the Signal app, wait 1-2 minutes, try again.")
             for grp in groups:
                 pending = grp.get("pending_invites") or grp.get("pendingInvites") or []
                 member = n in (grp.get("members") or [])
-                state = "Mitglied" if member else ("EINGELADEN -> mit 'join' annehmen" if n in pending else "?")
+                state = "member" if member else ("INVITED -> accept with 'join'" if n in pending else "?")
                 print(f"{grp.get('id')}   {grp.get('name')}   [{state}]")
             if groups:
-                print("\nDie Zeile mit 'group.' als SIGNAL_RECIPIENTS in die .env eintragen.")
+                print("\nEnter the line with 'group.' as SIGNAL_RECIPIENTS in .env.")
             return 0
     return 2
 

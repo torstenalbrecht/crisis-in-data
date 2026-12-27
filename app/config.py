@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # env_ignore_empty: leere Zeilen aus .env.example (z. B. TELEGRAM_API_ID=) gelten als nicht gesetzt -> Standardwert
+    # env_ignore_empty: empty lines from .env.example (e.g. TELEGRAM_API_ID=) count as not set -> default value
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
 
     database_url: str
@@ -14,79 +14,82 @@ class Settings(BaseSettings):
     dip_api_key: Optional[str] = None
     dip_lookback_days: int = 3
 
-    # Woechentliche Einordnung (Anthropic Claude, Batch API)
+    # Weekly analysis (Anthropic Claude, Batch API)
     anthropic_api_key: Optional[str] = None
     brief_model: str = "claude-sonnet-5-5"
 
-    # Zusaetzliche Suchbegriffe (kommagetrennt). Die Begriffe je Konflikt stehen in app/conflicts.py.
+    # Additional search terms (comma-separated). The terms per conflict are in app/conflicts.py.
     filter_keywords: str = ""
 
-    # Oeffentliche Social-Profile (Footer-Links mit rel="me", Autorenschaft-Meta fuer Mastodon)
+    # Public social profiles (footer links with rel="me", authorship meta tag for Mastodon)
     mastodon_profile_url: str = ""
     fediverse_creator: str = ""
     bluesky_handle: Optional[str] = None
-    # Bluesky-Domain-Verifizierung: DID aus bsky.app -> Einstellungen -> Handle -> "Ich habe meine eigene Domain"
+    # Bluesky domain verification: DID from bsky.app -> Settings -> Handle -> "I have my own domain"
     bluesky_did: str = ""
 
-    # PGP: oeffentlicher Schluessel (ASCII-armor) und Fingerabdruck fuer /kontakt und /pgp.asc
+    # PGP: public key (ASCII armor) and fingerprint for /kontakt and /pgp.asc
     pgp_key_file: str = "app/static/pgp-public.asc"
     pgp_fingerprint: str = ""
 
-    # Oeffentlicher Kontakt (Seite /kontakt). Signal-Link: Einstellungen -> Profil -> Benutzername
-    # -> Link teilen, z.B. https://signal.me/#eu/XXXX  (verraet die Rufnummer nicht)
+    # Public contact (page /kontakt). Signal link: Settings -> Profile -> Username
+    # -> Share link, e.g. https://signal.me/#eu/XXXX  (does not reveal the phone number)
     signal_url: str = ""
     signal_username: str = ""
     contact_email: str = "kontakt@crisisindata.org"
-    # GlobaLeaks: anonymer Hinweisgeber-Briefkasten (eigene Instanz). Leer = nirgends angezeigt.
-    # Oeffentliches Quellcode-Repo (Methodik-Seite, Footer). Leer = kein Link.
+    # GlobaLeaks: anonymous whistleblower drop box (own instance). Empty = not shown anywhere.
+    # Public source code repo (methodology page, footer). Empty = no link.
     source_repo_url: str = ""
     globaleaks_url: str = ""            # https://hinweise.crisisindata.org
-    globaleaks_onion: str = ""          # http://<56 Zeichen>.onion (Onion-Adresse der GlobaLeaks-Instanz)
+    globaleaks_onion: str = ""          # http://<56 characters>.onion (onion address of the GlobaLeaks instance)
 
     site_url: str = "https://crisisindata.org"
     site_name: str = "Crisis in Data"
 
     # ── Konfliktmonitor ─────────────────────────────────────────────────────
-    conflicts_enabled: str = ""   # Kuerzel aus app/conflicts.py, kommagetrennt; leer = alle
-    # ReliefWeb API v2: appname muss bei ReliefWeb beantragt und freigegeben sein
+    conflicts_enabled: str = ""   # codes from app/conflicts.py, comma-separated; empty = all
+    # ReliefWeb API v2: the appname has to be requested from and approved by ReliefWeb
     reliefweb_appname: str = ""
     reliefweb_lookback_days: int = 3
-    reliefweb_max_reports: int = 200        # je Konflikt und Lauf
-    # ACLED (myACLED-Konto, OAuth)
+    reliefweb_max_reports: int = 200        # per conflict and run
+    # ACLED (myACLED account, OAuth)
     acled_email: str = ""
     acled_password: str = ""
-    acled_lookback_days: int = 14           # ACLED ergaenzt nachtraeglich -> Zeitraum neu laden
+    acled_lookback_days: int = 14           # ACLED adds data later -> reload the period
     acled_max_pages: int = 20
-    # Laender fuer HDX HAPI ausser den Krisen: "auto" = alle mit UN-Hilfsplan, "" = keine, oder "AFG,SOM,..."
+    # Countries for HDX HAPI besides the crises: "auto" = all with a UN response plan, "" = none, or "AFG,SOM,..."
     hapi_countries: str = "auto"
-    # KI-Texte (woechentliche Einordnung je Krise, Berichte zu Orten). Aus: die Seite zeigt nur Zahlen und Grafiken,
-    # die Jobs "brief" und "reports" tun nichts, Feed und API liefern keine Texte.
+    # AI texts (weekly analysis per crisis, reports on places). Off: the site only shows figures and charts,
+    # the jobs "brief" and "reports" do nothing, feed and API return no texts.
     ai_texts: bool = False
-    # Berichte zu allen Orten, woechentlich per Batch (nur Orte mit geaenderten Zahlen); hoechstens so viele je Lauf
+    # Reports on all places, weekly by batch (only places with changed figures); at most this many per run
     report_model: str = "claude-haiku-5-5"
     report_batch_max: int = 5000
-    # ACLED-Zahlen auch ueber API und Downloads weitergeben? Nur mit Erlaubnis von ACLED (Nutzungsbedingungen).
+    # Pass on ACLED figures via API and downloads too? Only with permission from ACLED (terms of use).
     api_include_acled: bool = False
-    # Klimakrise (Seite /lage/klima): globale Messreihen (NASA, NOAA, NSIDC) und Katastrophen (ReliefWeb)
+    # Climate crisis (page /lage/klima): global measurement series (NASA, NOAA, NSIDC) and disasters (ReliefWeb)
     climate_enabled: bool = True
-    climate_disaster_days: int = 365        # wie weit zurueck Katastrophen geladen werden
-    # IDMC (Vertreibung durch Katastrophen): kostenlose client_id, siehe app/collectors/climate_collector.py
+    climate_disaster_days: int = 365        # how far back disasters are loaded
+    # IDMC (displacement by disasters): free client_id, see app/collectors/climate_collector.py
     idmc_client_id: str = ""
-    # HDX HAPI: app_identifier = Base64("anwendung:email"), siehe app/collectors/hapi_collector.py
+    # HDX HAPI: app_identifier = Base64("application:email"), see app/collectors/hapi_collector.py
     hapi_app_identifier: str = ""
     hapi_base_url: str = "https://hapi.humdata.org/api/v2"
     hapi_datasets: str = "conflict-events,food-security,idps,humanitarian-needs,refugees,funding"
     dip_max_pages: int = 10
+    # Assay (checking pictures and videos): the app forwards /assay/ to this service. Empty = /assay returns 404.
+    # Set to the gateway in docker-compose.yml: http://assay-gateway:8080
+    assay_upstream: str = ""
 
     @property
     def signal_link(self) -> str:
-        """Nur echte Signal-Links zulassen (https://signal.me/... bzw. https://signal.group/...)."""
+        """Only allow real Signal links (https://signal.me/... or https://signal.group/...)."""
         u = (self.signal_url or "").strip()
         return u if re.match(r"^https://signal\.(me|group)/#?[\w/.:=+%~-]+$", u) else ""
 
     @property
     def globaleaks_link(self) -> str:
-        """Nur https-Adressen ohne Sonderzeichen, die aus dem href-Attribut ausbrechen koennten."""
+        """Only https addresses without special characters that could break out of the href attribute."""
         u = (self.globaleaks_url or "").strip()
         return u if re.match(r"^https://[a-z0-9.-]+(:\d+)?(/[\w/.#?=&%~-]*)?$", u, re.I) else ""
 

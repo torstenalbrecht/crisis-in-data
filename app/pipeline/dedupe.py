@@ -1,4 +1,4 @@
-"""Berichte (ReliefWeb) und Bundestagsdokumente (DIP) speichern; Doppelte erkennt der Inhalts-Hash."""
+"""Store reports (ReliefWeb) and Bundestag documents (DIP); the content hash detects duplicates."""
 import logging
 
 from sqlalchemy.orm import Session
@@ -18,7 +18,7 @@ def persist_items(db: Session, items: list) -> int:
         rows.append({
             "source": item.source, "source_id": item.source_id,
             "channel_or_account": item.channel_or_account,
-            "bundesland": region_of(item),          # Konflikt-Kuerzel (GAZA/SUDAN) oder None
+            "bundesland": region_of(item),          # conflict code (GAZA/SUDAN) or None
             "author_display_name": item.author_display_name,
             "text": item.text, "url": item.url, "published_at": item.published_at,
             "content_hash": Post.make_content_hash(item.source, item.channel_or_account, item.text),
@@ -30,9 +30,9 @@ def persist_items(db: Session, items: list) -> int:
         from sqlalchemy.dialects.postgresql import insert
     else:
         from sqlalchemy.dialects.sqlite import insert
-    # RETURNING statt rowcount: bei mehrzeiligem INSERT ... ON CONFLICT liefert der Treiber rowcount=-1
+    # RETURNING instead of rowcount: with a multi-row INSERT ... ON CONFLICT the driver returns rowcount=-1
     stmt = insert(Post).values(rows).on_conflict_do_nothing(index_elements=["content_hash"]).returning(Post.id)
     inserted = len(db.execute(stmt).fetchall())
     db.commit()
-    logger.info("Gespeichert: %d/%d neu", inserted, len(rows))
+    logger.info("Stored: %d/%d new", inserted, len(rows))
     return inserted

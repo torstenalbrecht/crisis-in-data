@@ -1,9 +1,9 @@
-"""Diagramme als HTML + Inline-SVG, serverseitig erzeugt: kein JavaScript, keine Bibliothek.
+"""Charts as HTML + inline SVG, generated on the server: no JavaScript, no library.
 
-Farben kommen aus CSS-Variablen (--c = Farbe des Konflikts, --harm, --rule), damit Hell/Dunkel und die
-Konfliktfarbe ohne Sonderfall greifen. Die Balken liegen in einem SVG ohne Text (preserveAspectRatio=none,
-skaliert auf jede Breite); Achsenbeschriftungen sind HTML und bleiben auf dem Handy lesbar.
-Jedes Diagramm hat eine Wertetabelle zum Aufklappen (Barrierefreiheit, Nachpruefbarkeit).
+Colours come from CSS variables (--c = colour of the conflict, --harm, --rule), so that light/dark and the
+conflict colour work without special cases. The bars are in an SVG without text (preserveAspectRatio=none,
+scales to any width); axis labels are HTML and stay readable on a phone.
+Every chart has a table of values that can be unfolded (accessibility, verifiability).
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ SHORT_MONTHS = {"de": ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", 
 
 
 def nice_max(v: float) -> float:
-    """Kleinste 'runde' Zahl >= v (1, 2, 2.5, 5 mal Zehnerpotenz) fuer die Achse."""
+    """Smallest 'round' number >= v (1, 2, 2.5, 5 times a power of ten) for the axis."""
     if v <= 0:
         return 1
     exp = 10 ** math.floor(math.log10(v))
@@ -30,7 +30,7 @@ def nice_max(v: float) -> float:
 
 
 def compact(v: Optional[float], lang: str) -> str:
-    """12.345 bleibt, 2.400.000 -> '2,4 Mio.' bzw. '2.4M', 1,2 Mrd. bei USD."""
+    """12.345 stays, 2.400.000 -> '2,4 Mio.' or '2.4M', 1,2 Mrd. for USD."""
     if v is None:
         return "–"
     a = abs(v)
@@ -63,7 +63,7 @@ def _grid(top: float, lang: str, fmt: Callable) -> str:
 
 
 def _grid_range(lo: float, hi: float, lang: str, fmt: Callable) -> str:
-    """Gitterlinien oben, Mitte und -- wenn die Achse nicht bei 0 beginnt -- unten mit Wert."""
+    """Grid lines at the top, in the middle and -- if the axis does not start at 0 -- at the bottom, with values."""
     marks = [(100, hi), (50, (lo + hi) / 2)] + ([(0, lo)] if lo else [])
     return "".join(f'<span style="bottom:{p}%"><em>{escape(fmt(v, lang))}</em></span>' for p, v in marks)
 
@@ -92,9 +92,9 @@ def _table(points: list, cols: list, mode: str, lang: str, fmt: Callable) -> str
 def columns(points: list, key: str, lang: str, *, label: str, sub_key: Optional[str] = None,
             sub_label: Optional[str] = None, mode: str = "month", fmt: Callable = compact,
             back: bool = False, aria: str = "", table: bool = True) -> Markup:
-    """Saeulen je Zeitpunkt. sub_key: Teilmenge, die in der Saeule dunkler/andersfarbig liegt
-    (z. B. Tote durch gezielte Gewalt gegen Zivilisten). back=True: Hauptwert als blasse Flaeche,
-    Teilwert davor (z. B. Bedarf und Finanzierung)."""
+    """Columns per point in time. sub_key: a subset shown darker/in another colour inside the column
+    (e.g. deaths from violence targeting civilians). back=True: main value as a pale area,
+    partial value in front of it (e.g. requirements and funding)."""
     if not points:
         return Markup("")
     top = nice_max(max((p.get(key) or 0) for p in points))
@@ -132,8 +132,8 @@ def columns(points: list, key: str, lang: str, *, label: str, sub_key: Optional[
 
 def line(points: list, key: str, lang: str, *, label: str, mode: str = "month", fmt: Callable = compact,
          aria: str = "", floor: float = 0) -> Markup:
-    """Linie mit Flaeche (z. B. kumulierte Zahl oder Bestand ueber die Zeit). floor: Wert am unteren Rand
-    (z. B. 300 ppm bei CO2, damit der Anstieg sichtbar bleibt; die Achse ist dann beschriftet)."""
+    """Line with area (e.g. a cumulative number or a stock over time). floor: value at the lower edge
+    (e.g. 300 ppm for CO2, so that the rise stays visible; the axis is labelled in that case)."""
     pts = [p for p in points if p.get(key) is not None]
     if len(pts) < 2:
         return Markup("")
@@ -157,7 +157,7 @@ def line(points: list, key: str, lang: str, *, label: str, mode: str = "month", 
 
 def hbars(items: list, lang: str, *, key: str = "value", sub_key: Optional[str] = None, label: str = "",
           sub_label: str = "", fmt: Callable = compact, translate: Optional[Callable] = None) -> Markup:
-    """Waagerechte Balken mit Beschriftung (Gebiete, Laender, Sektoren)."""
+    """Horizontal bars with labels (areas, countries, sectors)."""
     if not items:
         return Markup("")
     top = max((i.get(key) or 0) for i in items) or 1
@@ -180,7 +180,7 @@ def hbars(items: list, lang: str, *, key: str = "value", sub_key: Optional[str] 
 
 
 def deg(v, lang: str, digits: int = 2) -> str:
-    """Temperaturabweichung mit Vorzeichen: +1,17 °C bzw. +1.17°C."""
+    """Temperature anomaly with sign: +1,17 °C or +1.17°C."""
     if v is None:
         return "–"
     s = f"{v:+.{digits}f}".replace("-", "−")
@@ -193,22 +193,22 @@ def deg1(v, lang: str) -> str:
 
 def diverging(points: list, key: str, lang: str, *, label: str, aria: str = "", fmt: Callable = deg,
               step: float = 0.25, ref: Optional[float] = None, ref_label: str = "") -> Markup:
-    """Abweichung je Jahr als Saeulen ueber bzw. unter der Nulllinie. Farbe nach Staerke in festen Stufen
-    (step, bei Temperatur 0,25 °C), damit dieselbe Abweichung in jedem Ausschnitt gleich aussieht."""
+    """Anomaly per year as columns above or below the zero line. Colour by strength in fixed steps
+    (step, 0.25 °C for temperature), so that the same anomaly looks the same in every excerpt."""
     pts = [p for p in points if p.get(key) is not None]
     if not pts:
         return Markup("")
-    # Achse in Schritten von step*2 (bei Temperatur 0,5 °C), damit kein Platz verschenkt wird
+    # Axis in steps of step*2 (0.5 °C for temperature), so that no space is wasted
     unit = 2 * step
     vals = [p[key] for p in pts]
     hi = max(0.0, math.ceil(max(vals) / unit - 1e-9) * unit)
     if ref is not None and hi <= ref + 1e-9:
-        hi = (math.floor(ref / unit + 1e-9) + 1) * unit        # Luft ueber der Bezugslinie fuer ihre Beschriftung
+        hi = (math.floor(ref / unit + 1e-9) + 1) * unit        # room above the reference line for its label
     lo = min(0.0, math.floor(min(vals) / unit + 1e-9) * unit)
     if hi - lo < 1e-9:
         hi = unit
     span = hi - lo
-    zero = 100 * hi / span                  # Abstand der Nulllinie vom oberen Rand in %
+    zero = 100 * hi / span                  # distance of the zero line from the top edge in %
     n = len(pts)
     w = 10
     rects = []
@@ -265,7 +265,7 @@ IPC_PHASES = ("1", "2", "3", "4", "5")
 
 
 def ipc_bar(phases: dict, lang: str) -> Markup:
-    """Ein Balken, aufgeteilt nach IPC-Phasen (Farben der IPC-Konvention)."""
+    """One bar, split by IPC phases (colours of the IPC convention)."""
     total = sum(phases.get(p) or 0 for p in IPC_PHASES)
     if not total:
         return Markup("")

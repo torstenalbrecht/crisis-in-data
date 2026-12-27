@@ -1,4 +1,4 @@
-"""app_state, pageview_daily, referrer_daily (Quellen-Gesundheit, Eigenstatistik)
+"""app_state, pageview_daily, referrer_daily (source health, own statistics)
 
 Revision ID: 0012_health_stats
 Revises: 0011_demonstrations

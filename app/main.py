@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app import i18n, stats
+from app import assay_proxy, i18n, stats
 from app.db import SessionLocal
 
 logger = logging.getLogger(__name__)
@@ -28,15 +28,15 @@ templates = Jinja2Templates(directory="app/templates")
 i18n.install(templates)
 from app import charts as _charts  # noqa: E402
 _charts.install(templates)
-# Innerste Schicht: entfernt /en vor dem Routing. Die aeusseren Middlewares (Admin-Schutz, Statistik ...) sehen
-# den echten Pfad, die Statistik zaehlt deutsche und englische Seiten also getrennt.
+# Innermost layer: removes /en before routing. The outer middlewares (admin protection, statistics ...) see
+# the real path, so the statistics count German and English pages separately.
 app.add_middleware(i18n.LangMiddleware)
 
 
 def _static_version() -> str:
-    """Inhalt der Stylesheet-Datei als Cache-Buster (?v=...) -- Cloudflare/Browser
-    laden nach jedem Deploy mit neuem CSS automatisch die neue Datei."""
-    # Inhalts-Hash statt Aenderungszeit: mtime bleibt beim Entpacken/Docker-COPY oft alt oder gleich
+    """Content of the stylesheet file as a cache buster (?v=...) -- Cloudflare/browsers
+    automatically load the new file after every deployment with new CSS."""
+    # Content hash instead of modification time: mtime often stays old or the same when unpacking/Docker COPY
     try:
         h = hashlib.sha1()
         for name in ("app/static/site.css", "app/static/site.js"):
@@ -51,7 +51,7 @@ templates.env.globals["static_v"] = _static_version()
 
 
 def _social() -> dict:
-    """Social-Profile fuer Footer (rel="me") und <meta name="fediverse:creator">."""
+    """Social profiles for the footer (rel="me") and <meta name="fediverse:creator">."""
     from app.config import get_settings
     c = get_settings()
     return {"mastodon": c.mastodon_link, "bluesky": c.bluesky_link, "creator": c.fediverse_creator_ok}
@@ -61,7 +61,7 @@ templates.env.globals["social"] = _social
 
 
 def _leaks() -> dict:
-    """GlobaLeaks-Briefkasten fuer Kopfzeile, Startseite, Kontakt und /hinweis."""
+    """GlobaLeaks drop box for header, home page, contact and /hinweis."""
     from app.config import get_settings
     c = get_settings()
     return {"url": c.globaleaks_link, "onion": c.globaleaks_onion_link,
@@ -72,7 +72,7 @@ templates.env.globals["leaks"] = _leaks
 
 
 def _http_url(u) -> bool:
-    """Links aus fremden Daten nur ausgeben, wenn sie http(s) sind -- kein javascript: o. ae."""
+    """Only output links from external data if they are http(s) -- no javascript: or similar."""
     return isinstance(u, str) and u.lower().startswith(("https://", "http://"))
 
 
@@ -89,7 +89,7 @@ templates.env.globals["source_repo_url"] = _source_repo_url
 
 
 def _crises() -> list:
-    """Beobachtete Krisen nach IRC-Watchlist-Platz (Navigation, Startseite), die Klimakrise zuletzt."""
+    """Crises watched by IRC watchlist rank (navigation, home page), the climate crisis last."""
     from app import climate, conflicts
     return [conflicts.get(c) for c in conflicts.by_watchlist(conflicts.enabled_codes())] + ([climate.META] if climate.enabled() else [])
 
@@ -117,11 +117,11 @@ def _country_name(ctx, iso3: str) -> str:
 templates.env.globals["country_name"] = _country_name
 
 from app.seo import SITE as _SITE  # noqa: E402
-templates.env.globals["site_url"] = _SITE   # oeffentliche Adresse (SITE_URL) fuer canonical/og im Layout
+templates.env.globals["site_url"] = _SITE   # public address (SITE_URL) for canonical/og in the layout
 
 ADMIN_SECRET = os.environ.get("ADMIN_SECRET", "")
-# Ohne ADMIN_SECRET und ohne Cloudflare Access bleibt /admin GESPERRT. Nur fuer die lokale
-# Entwicklung (und die Tests) laesst sich das mit ADMIN_ALLOW_OPEN=1 bewusst abschalten.
+# Without ADMIN_SECRET and without Cloudflare Access, /admin stays LOCKED. Only for local
+# development (and the tests) can this be switched off deliberately with ADMIN_ALLOW_OPEN=1.
 ADMIN_ALLOW_OPEN = os.environ.get("ADMIN_ALLOW_OPEN", "").lower() in ("1", "true", "yes")
 
 LOGIN_WINDOW = 15 * 60
@@ -129,10 +129,10 @@ LOGIN_MAX_FAILS = 10
 _login_fails: dict = defaultdict(list)
 
 
-# ── Herkunft einer Anfrage ──────────────────────────────────────────────────
-# Der Tor-Container leitet Besucher direkt an app:8000 weiter. Dort koennen sie JEDEN Header setzen
-# (Host, CF-Connecting-IP, X-Forwarded-For). Ob eine Anfrage ueber Tor kam, entscheidet deshalb die
-# Absender-IP der TCP-Verbindung (= IP des Tor-Containers), nie ein Header.
+# ── Origin of a request ──────────────────────────────────────────────────
+# The Tor container forwards visitors directly to app:8000. There they can set ANY header
+# (Host, CF-Connecting-IP, X-Forwarded-For). Whether a request came via Tor is therefore decided by the
+# sender IP of the TCP connection (= IP of the Tor container), never by a header.
 TOR_SERVICE_HOST = os.environ.get("TOR_SERVICE_HOST", "tor")
 _tor_ip_cache = {"ip": None, "at": 0.0}
 
@@ -157,14 +157,14 @@ def _via_tor(request: Request) -> bool:
 
 
 def _client_ip(request: Request) -> str:
-    """IP fuer Rate-Limits. Ueber Tor gibt es keine echte IP -- alle Tor-Besucher teilen sich einen Eimer."""
+    """IP for rate limits. There is no real IP via Tor -- all Tor visitors share one bucket."""
     if _via_tor(request):
         return "tor"
     return request.headers.get("CF-Connecting-IP") or (request.client.host if request.client else "?")
 
 
 def _prune(store: dict, window: float, limit: int = 50000) -> None:
-    """Rate-Limit-Speicher klein halten (sonst waechst er mit jeder gefaelschten IP)."""
+    """Keep the rate limit storage small (otherwise it grows with every forged IP)."""
     if len(store) <= limit:
         return
     cutoff = time.time() - window
@@ -175,7 +175,7 @@ def _prune(store: dict, window: float, limit: int = 50000) -> None:
 
 
 def _session_token(secret: str = None) -> str:
-    """Wert des Admin-Cookies: aus dem Passwort abgeleitet, aber nie das Passwort selbst."""
+    """Value of the admin cookie: derived from the password, but never the password itself."""
     import hmac
     secret = ADMIN_SECRET if secret is None else secret
     return hmac.new(secret.encode(), b"crisisindata-admin-session-v1", hashlib.sha256).hexdigest()
@@ -194,7 +194,7 @@ def _same_origin(request: Request) -> bool:
         return fetch_site in ("same-origin", "none")
     origin = request.headers.get("origin") or request.headers.get("referer")
     if not origin:
-        return True          # alte Clients / curl: kein Browser-CSRF moeglich
+        return True          # old clients / curl: no browser CSRF possible
     from urllib.parse import urlparse
     host = request.headers.get("host", "").split(":")[0].lower()
     return (urlparse(origin).hostname or "").lower() == host
@@ -204,13 +204,13 @@ class AdminProtectionMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if not request.url.path.startswith("/admin"):
             return await call_next(request)
-        # Der Tor-Dienst umgeht Cloudflare (und damit Access): Admin dort nicht ausliefern.
+        # The Tor service bypasses Cloudflare (and therefore Access): don't serve the admin area there.
         if _via_tor(request) and os.environ.get("ALLOW_ADMIN_ONION") != "1":
             return HTMLResponse("Not found", status_code=404)
-        # CSRF: schreibende Admin-Anfragen nur von der eigenen Seite (Browser setzen diese Header selbst)
+        # CSRF: writing admin requests only from our own site (browsers set these headers themselves)
         if request.method not in ("GET", "HEAD", "OPTIONS") and not _same_origin(request):
             return HTMLResponse("Anfrage von fremder Seite abgelehnt.", status_code=403)
-        # Nur ein *gueltig signiertes* Cloudflare-Access-Token gilt (siehe app/cf_access.py)
+        # Only a *validly signed* Cloudflare Access token counts (see app/cf_access.py)
         token = request.headers.get("Cf-Access-Jwt-Assertion")
         if token:
             from starlette.concurrency import run_in_threadpool
@@ -234,13 +234,13 @@ app.add_middleware(AdminProtectionMiddleware)
 
 # ─── Rate-Limiter ──────────────────────────────────────────────────────────
 _rate_store: dict = defaultdict(list)
-RATE_LIMIT_WINDOW = 60   # Sekunden
-RATE_LIMIT_MAX    = 60   # Requests pro Fenster pro IP
+RATE_LIMIT_WINDOW = 60   # seconds
+RATE_LIMIT_MAX    = 60   # requests per window per IP
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        # Nur API-Endpunkte limitieren
+        # Only limit API endpoints
         if not request.url.path.startswith("/api/"):
             return await call_next(request)
         ip = _client_ip(request)
@@ -262,7 +262,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 app.add_middleware(RateLimitMiddleware)
 
 
-# Fremde Dienste, die der Browser auf /bildzeuge direkt anfragt (Bilder, Archiv-Metadaten, Ortssuche, OSM-Abfrage)
+# External services the browser queries directly on /bildzeuge (images, archive metadata, place search, OSM query)
 BILDZEUGE_PATHS = {"/bildzeuge"}
 _AZ_TILES = "https://*.maptiles.arcgis.com https://tiles.maps.eox.at"
 BILDZEUGE_CSP = (
@@ -274,28 +274,43 @@ BILDZEUGE_CSP = (
 )
 
 
+ASSAY_PAGE_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "media-src blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
+    "form-action 'self'"
+)
+
+
 # ─── Security-HTTP-Headers ─────────────────────────────────────────────────
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
+        if assay_proxy.is_proxied(request.url.path):
+            return response      # responses from Assay carry its own, stricter headers
         response.headers["X-Content-Type-Options"]  = "nosniff"
         response.headers["X-Frame-Options"]          = "DENY"
         response.headers["X-XSS-Protection"]         = "1; mode=block"
         response.headers["Referrer-Policy"]           = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"]        = "geolocation=(), microphone=(), camera=()"
-        # Nur ueber Cloudflare erreichbar, daher kein HSTS noetig (CF macht das)
-        # Alles kommt vom eigenen Server: keine Fremd-Skripte, keine CDNs
+        # Only reachable via Cloudflare, so no HSTS needed (CF does that)
+        # Everything comes from our own server: no third-party scripts, no CDNs
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; "
             "base-uri 'self'; form-action 'self'"
         )
-        # Ausnahme Bildzeuge: Skripte bleiben eigene, aber der Browser holt Satellitenbilder und Ortssuche
-        # direkt bei Esri, EOX und den OpenStreetMap-Diensten (siehe Datenschutz) und darf den Standort fragen.
+        # Exception Bildzeuge: scripts stay our own, but the browser fetches satellite images and place search
+        # directly from Esri, EOX and the OpenStreetMap services (see privacy policy) and may ask for the location.
         if request.url.path.rstrip("/") in BILDZEUGE_PATHS:
             response.headers["Content-Security-Policy"] = BILDZEUGE_CSP
             response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(), camera=()"
-        # Server-Header entfernen
+        # Exception Assay: thumbnails and still frames come as data:/blob:, videos as blob:.
+        # No referrer to the image search engines; the page contains what someone is checking right now: don't store it.
+        if request.url.path == "/assay/":
+            response.headers["Content-Security-Policy"] = ASSAY_PAGE_CSP
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers["Cache-Control"] = "no-store"
+        # Remove the server header
         if "server" in response.headers: del response.headers["server"]
         return response
 
@@ -303,7 +318,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 app.add_middleware(SecurityHeadersMiddleware)
 
 
-# ─── Eigene Reichweitenmessung (kein Cookie, keine IP-Speicherung; siehe app/stats.py) ──────────
+# ─── Own audience measurement (no cookie, no IP storage; see app/stats.py) ──────────
 class StatsMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
@@ -324,7 +339,7 @@ class StatsMiddleware(BaseHTTPMiddleware):
             if stats.collector.due():
                 import asyncio
                 asyncio.get_running_loop().run_in_executor(None, _flush_stats)
-        except Exception:   # Messung darf nie eine Seite kaputt machen
+        except Exception:   # measuring must never break a page
             pass
         return response
 
@@ -387,7 +402,7 @@ async def admin_login(request: Request, secret: str = Form(...)):
             "admin_session", _session_token(),
             httponly=True, samesite="lax", secure=True, max_age=86400 * 30,
         )
-        response.delete_cookie("csrf_token")          # frueher lesbar und aus dem Passwort abgeleitet
+        response.delete_cookie("csrf_token")          # used to be readable and derived from the password
         return response
     _login_fails[ip].append(time.time())
     return HTMLResponse(content=_login_page(error=True), status_code=401)
@@ -403,9 +418,9 @@ def on_startup():
         import logging as _lg
         from app import cf_access as _cf
         if ADMIN_ALLOW_OPEN:
-            _lg.getLogger(__name__).warning("ADMIN_ALLOW_OPEN=1: Admin-Bereich ohne Anmeldung -- nur lokal verwenden!")
+            _lg.getLogger(__name__).warning("ADMIN_ALLOW_OPEN=1: admin area without login -- only use this locally!")
         elif not _cf.enabled():
-            _lg.getLogger(__name__).warning("Weder ADMIN_SECRET noch Cloudflare Access gesetzt: /admin ist gesperrt.")
+            _lg.getLogger(__name__).warning("Neither ADMIN_SECRET nor Cloudflare Access is set: /admin is locked.")
 
 
 @app.on_event("shutdown")
@@ -422,7 +437,7 @@ templates.env.filters["markdown"] = _tc.safe_markdown
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# OEFFENTLICHE SEITEN (Deutsch und Englisch, siehe app/i18n.py)
+# PUBLIC PAGES (German and English, see app/i18n.py)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def _is_climate(slug: str) -> bool:
@@ -454,7 +469,7 @@ def index(request: Request):
     return templates.TemplateResponse(request, "home.html", {"cards": cards})
 
 
-# Startseite: je Krise eine Hauptzahl. Gaza: Getoetete gesamt (aussagekraeftiger als ein Monat), sonst die erste Kachel.
+# Home page: one main figure per crisis. Gaza: people killed in total (more telling than one month), otherwise the first tile.
 _LEAD_FIRST = ("tile.killed_total",)
 
 
@@ -463,7 +478,7 @@ def _lead_tile(tiles: list):
 
 
 def _spark(card: dict, n: int = 12) -> list:
-    """Mini-Saeulen der letzten n Werte (Todesopfer je Monat bzw. Temperatur je Jahr), Hoehe in Prozent."""
+    """Mini columns of the last n values (fatalities per month or temperature per year), height in percent."""
     rows = card.get("temperature") if card.get("climate") else card.get("violence")
     key = "value" if card.get("climate") else "fatalities"
     vals = [max(0.0, float(r.get(key) or 0)) for r in (rows or [])][-n:]
@@ -483,7 +498,7 @@ def crisis_page(request: Request, slug: str):
     db = get_db()
     try:
         d = data.crisis(db, c.code, i18n.lang_of(request))
-        # Karte: Einzelereignisse, wenn ein ACLED-Zugang sie geliefert hat, sonst Kreiswerte aus HDX HAPI
+        # Map: single events if ACLED access provided them, otherwise district values from HDX HAPI
         from app.lage_data import district_map
         d["map_events"] = bool(db.scalar(select(func.count(ConflictEvent.id)).where(ConflictEvent.conflict == c.code)))
         dm = {} if d["map_events"] else district_map(db, c.code)
@@ -495,7 +510,7 @@ def crisis_page(request: Request, slug: str):
     return templates.TemplateResponse(request, "crisis.html", d)
 
 
-# ─── Orte: Suche, Ortsseiten (app/places.py), Faktenblaetter und Berichte (app/pipeline/place_*.py) ────────
+# ─── Places: search, place pages (app/places.py), fact sheets and reports (app/pipeline/place_*.py) ────────
 
 @app.get("/suche", response_class=HTMLResponse)
 def search_page(request: Request, q: str = ""):
@@ -513,7 +528,7 @@ def search_page(request: Request, q: str = ""):
 
 @app.get("/api/orte")
 def places_api(request: Request, q: str = "", lang: str = ""):
-    """Vorschlaege fuer das Suchfeld (klein, fuer die eigene Seite). Fuer Programme: /api/v1/orte."""
+    """Suggestions for the search field (small, for our own site). For programs: /api/v1/orte."""
     from app import places
     lang = lang if lang in i18n.LANGS else i18n.lang_of(request)
     db = get_db()
@@ -537,7 +552,7 @@ def _place_or_404(db, rest: str):
     return p
 
 
-# ── Offene Schnittstelle (nur lesend). Doku: /presse ──
+# ── Open interface (read-only). Docs: /presse ──
 API_HEADERS = {"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=900"}
 
 
@@ -649,7 +664,7 @@ def api_place(rest: str):
 
 
 def _csv_rows(sheet: dict) -> list:
-    """Faktenblatt flach: Kennzahl, Teil, Name, Zeitraum, Wert, Einheit, Quelle."""
+    """Fact sheet, flat: indicator, part, name, period, value, unit, source."""
     rows = []
     for key, ind in sheet.get("indicators", {}).items():
         src = ind.get("source", "")
@@ -776,8 +791,8 @@ def crisis_csv(slug: str):
 
 @app.get("/api/lage/{slug}/points")
 def crisis_points(slug: str, days: int = 30):
-    """Kartenpunkte: ACLED-Einzelereignisse je Ort (nur mit ACLED-API-Zugang), sonst ACLED-Zahlen je Kreis
-    aus HDX HAPI fuer die letzten drei Monate."""
+    """Map points: single ACLED events per place (only with ACLED API access), otherwise ACLED figures per district
+    from HDX HAPI for the last three months."""
     from app.lage_data import district_map, event_points
     if _is_climate(slug):
         from app import climate
@@ -833,8 +848,37 @@ def presse(request: Request):
 
 @app.get("/bildzeuge", response_class=HTMLResponse)
 def bildzeuge_page(request: Request):
-    """Satellitenbilder vorher und nachher; die Seite arbeitet ganz im Browser."""
+    """Satellite images before and after; the page works entirely in the browser."""
     return templates.TemplateResponse(request, "bildzeuge.html", {})
+
+
+# ─── Assay (eigener Dienst, siehe app/assay_proxy.py) ──────────────────────
+def _assay_upstream() -> str:
+    from app.config import get_settings
+    upstream = get_settings().assay_upstream
+    if not upstream:
+        raise HTTPException(404)
+    return upstream
+
+
+@app.get("/assay", include_in_schema=False)
+def assay_slash():
+    return RedirectResponse("/assay/", status_code=308)
+
+
+@app.get("/assay/", response_class=HTMLResponse)
+async def assay_page(request: Request):
+    """Check pictures and videos: the Assay tool inside the website's layout."""
+    tool = await assay_proxy.tool_html(_assay_upstream())
+    return templates.TemplateResponse(request, "assay.html", {"tool": tool}, status_code=200 if tool else 503)
+
+
+@app.api_route("/assay/{rest:path}", methods=["GET", "HEAD", "POST"], include_in_schema=False)
+async def assay_forward(request: Request, rest: str):
+    upstream = _assay_upstream()
+    if not assay_proxy.is_proxied(request.url.path):
+        raise HTTPException(404)
+    return await assay_proxy.forward(request, upstream)
 
 
 CUSTODY_LINKS = {
@@ -842,7 +886,7 @@ CUSTODY_LINKS = {
     "releases": "https://gitlab.com/privacy-and-activism/custody/-/releases",
     "issues": "https://gitlab.com/privacy-and-activism/custody/-/issues",
     "support_email": "custody@torstenalbrecht.com",
-    "amo": "https://addons.mozilla.org/en-US/firefox/addon/custody-evidence-capture/",   # nach der Freigabe: https://addons.mozilla.org/firefox/addon/<slug>/
+    "amo": "https://addons.mozilla.org/en-US/firefox/addon/custody-evidence-capture/",   # after approval: https://addons.mozilla.org/firefox/addon/<slug>/
 }
 
 
@@ -889,7 +933,7 @@ def healthz():
 
 @app.get("/feed/einordnung.rss", response_class=Response)
 def feed_briefs(lang: str = "en", region: str = ""):
-    """Woechentliche Einordnung als RSS: lang=de|en, region=<slug> (leer = alle Krisen). Nur mit AI_TEXTS."""
+    """Weekly analysis as RSS: lang=de|en, region=<slug> (empty = all crises). Only with AI_TEXTS."""
     from app import climate, conflicts
     from app.config import get_settings
     if not get_settings().ai_texts:
@@ -935,7 +979,7 @@ def feed_briefs(lang: str = "en", region: str = ""):
 
 @app.get("/.well-known/atproto-did", response_class=PlainTextResponse)
 def atproto_did():
-    """Bluesky-Verifizierung der Domain als Handle (alternativ per DNS-TXT _atproto)."""
+    """Bluesky verification of the domain as a handle (alternatively via DNS TXT _atproto)."""
     from app.config import get_settings
     did = get_settings().bluesky_did_ok
     if not did:
@@ -944,8 +988,8 @@ def atproto_did():
 
 
 def _pgp_public_key() -> Optional[str]:
-    """Oeffentlicher PGP-Schluessel aus PGP_KEY_FILE. Liefert nur einen *oeffentlichen* Block aus:
-    ein versehentlich abgelegter privater Schluessel wird nie ausgeliefert."""
+    """Public PGP key from PGP_KEY_FILE. Only ever serves a *public* block:
+    a private key put there by mistake is never served."""
     from app.config import get_settings
     try:
         with open(get_settings().pgp_key_file, "r", encoding="utf-8") as fh:
@@ -1003,7 +1047,7 @@ def datenschutz(request: Request):
 @app.get("/admin/statistik", response_class=HTMLResponse)
 def admin_statistik(request: Request, tage: int = 30):
     tage = tage if tage in (7, 14, 30, 90, 365) else 30
-    _flush_stats()                      # aktuelle Zaehler vorher wegschreiben
+    _flush_stats()                      # write the current counters first
     db = get_db()
     try:
         rep = stats.report(db, tage)
@@ -1037,7 +1081,7 @@ def robots_txt():
 
 @app.exception_handler(404)
 async def not_found(request: Request, exc):
-    """Eigene 404-Seite fuer Browser; API und Dateien bekommen weiter JSON bzw. Text."""
+    """Own 404 page for browsers; API and files still get JSON or text."""
     accept = request.headers.get("accept", "")
     path = request.url.path
     if "text/html" in accept and not path.startswith(("/api", "/admin", "/static", "/feed")):

@@ -1,12 +1,12 @@
-"""Konfliktmonitor: Ereignisse (ACLED) und humanitaere Kennzahlen (HDX HAPI)
+"""Conflict monitor: events (ACLED) and humanitarian indicators (HDX HAPI)
 
 Revision ID: 0016_conflict_monitor
 Revises: 0015_aw_meta_oparl
 
-Die Spalte ``bundesland`` (posts, daily_summaries, monitored_channels) bleibt bestehen und nimmt
-ab jetzt das Konflikt-Kuerzel auf (GAZA, SUDAN; siehe app/conflicts.py).
+The column ``bundesland`` (posts, daily_summaries, monitored_channels) stays and from now
+on holds the conflict code (GAZA, SUDAN; see app/conflicts.py).
 
-VOR dem Neustart der App ausfuehren:
+Run BEFORE restarting the app:
   docker compose run --rm app alembic upgrade head
 """
 import sqlalchemy as sa

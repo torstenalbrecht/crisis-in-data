@@ -35,7 +35,7 @@ logs/
 # Fine-Tuning
 vetcover-finetune/
 
-# GGUF-Modelle
+# GGUF models
 models/
 *.gguf
 *.safetensors
@@ -54,14 +54,14 @@ Makefile
 !README.md
 
 # ================================================================
-# WICHTIG
+# IMPORTANT
 # ================================================================
 !alembic.ini
 !migrations/
 !migrations/**
 
 # ================================================================
-# common/breed_health_data.json wird als Volume gemountet
-# (underwriting + intake) – kann trotzdem im Image bleiben
-# als Fallback falls kein Volume gemountet ist
+# common/breed_health_data.json is mounted as a volume
+# (underwriting + intake) – it can still stay in the image
+# as a fallback if no volume is mounted
 # ================================================================

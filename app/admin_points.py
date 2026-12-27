@@ -1,12 +1,12 @@
-"""Bezirks- und Provinznamen aus HDX HAPI auf Kartenpunkte abbilden (Mittelpunkte aus app/refdata/admin).
+"""Map district and province names from HDX HAPI to points on the map (centres from app/refdata/admin).
 
-HAPI nennt Gebiete nach den OCHA-Verwaltungsdaten (CODs), die Punkte stammen aus geoBoundaries. Die Namen
-stimmen meist ueberein, aber nicht immer in Schreibweise und Zusatz ("Kherson Oblast" / "Khersonska").
-Zuordnung, in dieser Reihenfolge:
-  1. Bezirk mit gleichem Namen (bei mehreren: der in der passenden Provinz),
-  2. Bezirk mit sehr aehnlichem Namen in der passenden Provinz,
-  3. sonst der Mittelpunkt der Provinz (die Karte zeigt dann den Provinznamen),
-  4. sonst nichts (der Wert fehlt auf der Karte; unmatched() listet solche Namen fuer /admin/health).
+HAPI names areas according to OCHA's administrative data (CODs), the points come from geoBoundaries. The names
+usually match, but not always in spelling and suffix ("Kherson Oblast" / "Khersonska").
+Matching, in this order:
+  1. a district with the same name (if there are several: the one in the matching province),
+  2. a district with a very similar name in the matching province,
+  3. otherwise the centre of the province (the map then shows the province name),
+  4. otherwise nothing (the value is missing on the map; unmatched() lists such names for /admin/health).
 """
 from __future__ import annotations
 
@@ -20,12 +20,12 @@ from typing import Optional
 
 DIR = Path(__file__).resolve().parent / "refdata" / "admin"
 
-# Zusaetze, die fuer den Vergleich keine Rolle spielen
+# Affixes that don't matter for the comparison
 _NOISE = re.compile(r"\b(oblast|governorate|state|region|province|district|division|raion|rayon|"
                     r"township|territory|territoire|ville|city|municipality|pca|muhafazat|wilayat)\b")
 
 
-# Gleiche Gebiete, andere Namen (nach norm())
+# Same areas, different names (after norm())
 ALIASES = {"jazirah": "gezira", "gaza strip": "gaza"}
 
 
@@ -34,8 +34,8 @@ def norm(name: str) -> str:
     s = s.replace("'", "").replace("`", "")
     s = _NOISE.sub(" ", s)
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
-    s = re.sub(r"^(al|el|ad|aj|ar|as|ash|at|az|an)\s+", "", s)     # arabischer Artikel
-    s = s.replace("ou", "u").replace("ee", "i")                    # Umschrift: Younis/Yunis, Jeenin/Jinin
+    s = re.sub(r"^(al|el|ad|aj|ar|as|ash|at|az|an)\s+", "", s)     # Arabic article
+    s = s.replace("ou", "u").replace("ee", "i")                    # transliteration: Younis/Yunis, Jeenin/Jinin
     s = re.sub(r"(.)\1", r"\1", s)                                  # Doppelbuchstaben
     return ALIASES.get(s, s)
 
@@ -45,7 +45,7 @@ def _skeleton(s: str) -> str:
 
 
 def _stem(s: str) -> str:
-    """Ukrainische/russische Endungen: Polohivskyi ~ Polohy, Khersonska ~ Kherson."""
+    """Ukrainian/Russian endings: Polohivskyi ~ Polohy, Khersonska ~ Kherson."""
     s = re.sub(r"(ivskyi|ivskij|ivsky|skyi|skij|sky|ska|ske|ivka)$", "", s)
     return re.sub(r"[aeiouy]+$", "", s)
 
@@ -60,7 +60,7 @@ def _similar(a: str, b: str) -> float:
     for x, y in ((a, b), (b, a)):          # "wad madani al kubra" ~ "madani al kubra"
         if " " in y and len(y) >= 8 and x.endswith(y):
             return 0.9
-    # ukrainische Adjektivformen ("khersonska", "donetska") gegen Grundform ("kherson", "donetsk")
+    # Ukrainian adjective forms ("khersonska", "donetska") against the base form ("kherson", "donetsk")
     for x, y in ((a, b), (b, a)):
         if x.startswith(y) and len(y) >= 4 and len(x) - len(y) <= 4:
             return 0.93
@@ -87,7 +87,7 @@ def attribution(iso3: str) -> str:
 
 @lru_cache(maxsize=4096)
 def locate(iso3: str, admin1: str, admin2: str = "") -> Optional[tuple]:
-    """(lat, lon, Anzeigename, Ebene) fuer ein Gebiet aus HAPI, oder None."""
+    """(lat, lon, display name, level) for an area from HAPI, or None."""
     d = _ref(iso3)
     if not d:
         return None
@@ -118,7 +118,7 @@ def locate(iso3: str, admin1: str, admin2: str = "") -> Optional[tuple]:
 
 
 def district_points(iso3: str, rows: list) -> tuple[list, list]:
-    """rows: (admin1, admin2, events, fatalities, civ_events, civ_fatalities). Gibt (Punkte, nicht zugeordnet)."""
+    """rows: (admin1, admin2, events, fatalities, civ_events, civ_fatalities). Returns (points, unmatched)."""
     pts: dict = {}
     missing = []
     for adm1, adm2, ev, fat, civ_ev, civ_fat in rows:
@@ -138,7 +138,7 @@ def district_points(iso3: str, rows: list) -> tuple[list, list]:
 
 
 if __name__ == "__main__":
-    # Welche Kreise aus HAPI lassen sich nicht zuordnen? python -m app.admin_points
+    # Which districts from HAPI can't be matched? python -m app.admin_points
     from app import conflicts
     from app.db import SessionLocal
     from app.lage_data import district_map
@@ -146,6 +146,6 @@ if __name__ == "__main__":
         for code in conflicts.enabled_codes():
             dm = district_map(db, code)
             n2 = sum(1 for p in dm["points"] if p["level"] == 2)
-            print(f"{code}: {n2} Kreise, {len(dm['points']) - n2} Provinzmittelpunkte, {len(dm['missing'])} ohne Ort")
+            print(f"{code}: {n2} districts, {len(dm['points']) - n2} province centres, {len(dm['missing'])} without a place")
             for m in dm["missing"]:
                 print("   ", m)

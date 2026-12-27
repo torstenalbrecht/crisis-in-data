@@ -1,0 +1,17 @@
+{% extends "site.html" %}
+{% block title %}Assay: check a picture or video step by step | {{ t('site.name') }}{% endblock %}
+{% block description %}Read a file's metadata, pull out frames, look for earlier copies, test the shadows and keep a record of what you found. The file is analysed in memory and deleted at once.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/assay/static/tool.css">{% endblock %}
+{% block content %}
+<div class="aspage">
+  <nav class="asnav" aria-label="Steps"><a href="#file">File</a><a href="#search">Search</a><a href="#sun">Shadows</a><a href="#record">Record</a></nav>
+  {% if tool %}
+  {{ tool | safe }}
+  {% else %}
+  <h1>Assay</h1>
+  <p class="lead">Assay is not reachable right now. Please try again in a few minutes.</p>
+  {% endif %}
+  <p class="asfoot">Assay is open source: <a href="https://gitlab.com/privacy-and-activism/crisis-in-data/-/tree/main/assay">source code</a>. How it handles your file: <a href="{{ url('/datenschutz') }}#assay">privacy policy</a>.</p>
+</div>
+{% endblock %}
+{% block scripts %}{% if tool %}<script type="module" src="/assay/static/app.js"></script>{% endif %}{% endblock %}

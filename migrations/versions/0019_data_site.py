@@ -1,12 +1,12 @@
-"""Umbau zur Datenseite: Social-Media-, Narrativ- und Lagebild-Tabellen entfernen, woechentliche
-Einordnung (briefs) anlegen.
+"""Change to the data site: remove the social media, narrative and situation summary tables, create the
+weekly analysis (briefs).
 
 Revision ID: 0019_data_site
 Revises: 0018_summary_translations
 
-Nicht umkehrbar: Kanaele, Beitraege aus Social Media/RSS, Reaktionen, Koordination, Lagebilder und
-ihre Uebersetzungen werden geloescht. Kennzahlen (humanitarian_indicators), ACLED-Ereignisse und die
-Berichte von ReliefWeb und Bundestag bleiben. Vorher sichern: ./deploy/backup-db.sh
+Not reversible: channels, posts from social media/RSS, reactions, coordination, situation summaries and
+their translations are deleted. Indicators (humanitarian_indicators), ACLED events and the
+reports from ReliefWeb and Bundestag stay. Back up first: ./deploy/backup-db.sh
 """
 import sqlalchemy as sa
 from alembic import op
@@ -50,4 +50,4 @@ def upgrade():
 
 
 def downgrade():
-    raise RuntimeError("0019 loescht Daten und ist nicht umkehrbar; Datenbank aus der Sicherung wiederherstellen.")
+    raise RuntimeError("0019 deletes data and is not reversible; restore the database from the backup.")

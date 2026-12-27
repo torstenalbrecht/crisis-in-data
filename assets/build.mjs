@@ -1,5 +1,5 @@
-// Baut app/static/vendor aus npm-Paketen: Schriften (selbst gehostet, keine Google-Fonts-Anfragen),
-// Leaflet und vereinfachte Laenderumrisse fuer die Karten (keine externen Kartenkacheln).
+// Builds app/static/vendor from npm packages: fonts (self-hosted, no requests to Google Fonts),
+// Leaflet and simplified country outlines for the maps (no external map tiles).
 //   cd assets && npm install && npm run build
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,7 +15,7 @@ function copy(src, dst) {
   copyFileSync(src, dst);
 }
 
-// ── Schriften ────────────────────────────────────────────────────────────────
+// ── Fonts ─── ────────────────────────────────────────────────────────────────
 for (const sub of ["latin", "latin-ext"]) {
   for (const w of ["400", "600"]) {
     for (const st of ["normal", "italic"]) {
@@ -23,7 +23,7 @@ for (const sub of ["latin", "latin-ext"]) {
       copy(join(nm, "@fontsource/literata/files", f), join(out, "fonts", f));
     }
   }
-  const a = `archivo-${sub}-wdth-normal.woff2`;      // variabel: Breite 62-125, Staerke 100-900
+  const a = `archivo-${sub}-wdth-normal.woff2`;      // variable: width 62-125, weight 100-900
   copy(join(nm, "@fontsource-variable/archivo/files", a), join(out, "fonts", a));
 }
 
@@ -31,7 +31,7 @@ for (const sub of ["latin", "latin-ext"]) {
 copy(join(nm, "leaflet/dist/leaflet.js"), join(out, "leaflet", "leaflet.js"));
 copy(join(nm, "leaflet/dist/leaflet.css"), join(out, "leaflet", "leaflet.css"));
 
-// ── Bildzeuge (/bildzeuge): Esri-Wayback-Archiv (ES-Module) und GPS aus Fotos ──────────────
+// ── Bildzeuge (/bildzeuge): Esri Wayback archive (ES modules) and GPS from photos ──────────────
 function copyTree(src, dst, keep) {
   for (const name of readdirSync(src)) {
     const s = join(src, name), d = join(dst, name);
@@ -42,7 +42,7 @@ function copyTree(src, dst, keep) {
 copyTree(join(nm, "@esri/wayback-core/dist"), join(out, "wayback-core"), (n) => n.endsWith(".js"));
 copy(join(nm, "exifr/dist/full.umd.js"), join(out, "exifr", "full.umd.js"));
 
-// ── Laenderumrisse je Konflikt (Natural Earth via world-atlas) ───────────────
+// ── Country outlines per conflict (Natural Earth via world-atlas) ───────────────
 const REGIONS = {
   gaza: { atlas: "countries-10m.json", focus: ["Palestine"], context: ["Israel", "Egypt", "Jordan", "Lebanon", "Syria"] },
   sudan: { atlas: "countries-50m.json", focus: ["Sudan"],
@@ -53,11 +53,11 @@ const REGIONS = {
   jemen: { atlas: "countries-50m.json", focus: ["Yemen"], context: ["Saudi Arabia", "Oman", "Eritrea", "Djibouti", "Somalia", "Ethiopia"] },
   ukraine: { atlas: "countries-50m.json", focus: ["Ukraine"],
              context: ["Russia", "Belarus", "Poland", "Slovakia", "Hungary", "Romania", "Moldova"] },
-  // Klima-Seite: alle Laender, grob (110m), ohne Antarktis
+  // Climate page: all countries, coarse (110m), without Antarctica
   welt: { atlas: "countries-110m.json", all: true, skip: ["Antarctica"] },
 };
-// Ringe, die ueber den 180. Laengengrad reichen (Fidschi, Tschukotka), sonst zieht Leaflet eine Linie quer
-// ueber die Karte: westliche Laengen auf > 180 verschieben.
+// Rings that cross the 180th meridian (Fiji, Chukotka), otherwise Leaflet draws a line right
+// across the map: move western longitudes to > 180.
 const ring = (r) => {
   const lons = r.map((p) => p[0]);
   return Math.max(...lons) - Math.min(...lons) > 180 ? r.map(([x, y]) => [x < 0 ? x + 360 : x, y]) : r;

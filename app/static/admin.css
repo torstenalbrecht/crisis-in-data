@@ -8,7 +8,7 @@
 body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;
      background:var(--bg);color:var(--text);line-height:1.6;}
 
-/* ===== Header (alle Seiten) ===== */
+/* ===== Header (all pages) ===== */
 header{position:relative;border-bottom:1px solid var(--border);}
 .header-rainbow{
   height:4px;
@@ -25,7 +25,7 @@ header{position:relative;border-bottom:1px solid var(--border);}
   font-weight:600;font-size:1rem;color:var(--text);
   text-decoration:none;display:flex;align-items:center;white-space:nowrap;
 }
-/* ===== Hauptnavigation: Bereiche mit Dropdown (CSS-only) ===== */
+/* ===== Main navigation: sections with dropdown (CSS-only) ===== */
 .nav{margin-left:auto;display:flex;gap:.15rem;align-items:center;}
 .nav-link{display:inline-block;padding:.35rem .65rem;border-radius:6px;border:0;background:none;
   font:inherit;font-size:.9rem;color:var(--muted);text-decoration:none;cursor:pointer;
@@ -64,7 +64,7 @@ header{position:relative;border-bottom:1px solid var(--border);}
   .nav-menu{display:block;position:static;border:0;box-shadow:none;padding:0 0 .25rem 1rem;min-width:0;}
 }
 
-/* ===== Site Hero (nur Startseite) ===== */
+/* ===== Site Hero (home page only) ===== */
 .site-hero{border-bottom:1px solid var(--border);background:var(--bg);}
 .hero-rainbow{
   height:4px;
@@ -186,7 +186,7 @@ h2{font-size:1.1rem;font-weight:500;margin:1.5rem 0 .5rem;}
 .published{color:var(--muted);}
 .post-list a{color:var(--accent);margin-left:auto;}
 
-/* ===== Programme / Candidates ===== */
+/* ===== Programmes / Candidates ===== */
 .program-list{list-style:none;padding:0;}
 .program-list li{padding:1rem 0;border-top:1px solid var(--border);}
 .program-header{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap;}
@@ -282,7 +282,7 @@ h2{font-size:1.1rem;font-weight:500;margin:1.5rem 0 .5rem;}
   color:var(--muted);cursor:pointer;}
 .btn-reject:hover{border-color:#b91c1c;color:#b91c1c;}
 
-/* ===== Reaktionen ===== */
+/* ===== Reactions ===== */
 .reaction-stats{font-size:.8rem;color:var(--muted);white-space:nowrap;}
 .sentiment-badge{font-size:.72rem;padding:.1rem .4rem;border-radius:4px;
                  cursor:help;white-space:nowrap;}
@@ -315,7 +315,7 @@ h2{font-size:1.1rem;font-weight:500;margin:1.5rem 0 .5rem;}
 .badge-verbesserung{background:#dbeafe;color:#1d4ed8;}
 .badge-fix{background:#fef9c3;color:#854d0e;}
 
-/* ===== Personen ===== */
+/* ===== People ===== */
 .persons-list{list-style:none;padding:0;}
 .persons-list li{padding:.75rem 0;border-top:1px solid var(--border);
                  display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap;}
@@ -325,7 +325,7 @@ h2{font-size:1.1rem;font-weight:500;margin:1.5rem 0 .5rem;}
 .person-links a{font-size:.8rem;color:var(--accent);text-decoration:none;}
 .person-profile{border:1px solid var(--border);border-radius:8px;padding:1rem;margin:1rem 0;}
 
-/* ===== Suche ===== */
+/* ===== Search ===== */
 .search-form{max-width:600px;margin:1.5rem 0;}
 .search-row{display:flex;gap:.5rem;}
 .search-input{flex:1;padding:.5rem .75rem;border:1px solid var(--border);
@@ -350,13 +350,13 @@ h2{font-size:1.1rem;font-weight:500;margin:1.5rem 0 .5rem;}
 .draft-actions{display:flex;align-items:center;gap:.75rem;margin-top:.75rem;flex-wrap:wrap;}
 .draft-check{display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.9rem;}
 
-/* ===== KI-Kennzeichnung ===== */
+/* ===== AI label ===== */
 .ki-hinweis{font-size:.82rem;color:var(--muted);border:1px solid var(--border);
   border-radius:6px;padding:.65rem .9rem;margin-top:1.5rem;
   background:rgba(0,0,0,.02);line-height:1.5;}
 .ki-hinweis a{color:var(--muted);text-decoration:underline;}
 
-/* ===== Markdown in Zusammenfassungen ===== */
+/* ===== Markdown in summaries ===== */
 .summary-text h1,.summary-text h2,.summary-text h3{
   font-size:1rem;font-weight:600;margin:1.25rem 0 .4rem;color:var(--text);}
 .summary-text h2{font-size:1.05rem;}
@@ -406,7 +406,7 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== Bundestag-Vergleich ===== */
+/* ===== Bundestag comparison ===== */
 .vergleich-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -470,7 +470,7 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 .vergleich-api code { font-size: .82rem; }
 .vergleich-api a { color: var(--accent); }
 
-/* ===== Anfragen-Analyse / Cross-Partei ===== */
+/* ===== Analysis of interpellations / cross-party ===== */
 .themen-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -544,7 +544,7 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 .vergleich-tabelle .cell-afd { font-weight: 600; color: #8b1a1a; }
 .vergleich-tabelle tr:hover { background: rgba(0,0,0,.02); }
 
-/* ===== Startseite: Kacheln + Karten-Umschalter ===== */
+/* ===== Home page: tiles + map switcher ===== */
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem;padding:0 1.5rem 1.5rem;}
 .tile{border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;background:var(--bg);
   display:flex;flex-direction:column;gap:.5rem;min-width:0;}
@@ -582,7 +582,7 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 @media(max-width:1000px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:560px){.tiles{grid-template-columns:1fr;padding:0 1rem 1rem;}}
 
-/* Admin-Tabellen (Gesundheit, Statistik) */
+/* Admin tables (health, statistics) */
 .admin-table{width:100%;border-collapse:collapse;margin:.5rem 0 1.5rem;font-size:.9rem;}
 .admin-table th,.admin-table td{padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;}
 .admin-table th{font-weight:600;color:var(--muted);font-size:.8rem;}
@@ -591,7 +591,7 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 
 .source-tag.umfeld{border-color:#7c3aed;color:#7c3aed;}
 
-/* ===== GlobaLeaks / Anonymer Hinweis ===== */
+/* ===== GlobaLeaks / anonymous tip ===== */
 .leak-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.38rem .9rem;border-radius:999px;
   background:#c0392b;border:1px solid #c0392b;color:#fff !important;font-size:.85rem;font-weight:600;
   text-decoration:none !important;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;}
@@ -599,10 +599,10 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 .leak-btn-big{font-size:1rem;padding:.6rem 1.2rem;}
 .leak-btn-ghost{background:transparent;color:#c0392b !important;}
 .leak-btn-ghost:hover{color:#fff !important;}
-/* Kopfzeile: gleiche Pillenform wie "Unterstuetzen", nur in Rot */
+/* Header: same pill shape as "Unterstuetzen", only in red */
 .header-leak{margin-left:.5rem;flex-shrink:0;background:transparent;color:#c0392b !important;font-weight:500;padding:.35rem .85rem;}
 .header-leak:hover{background:#c0392b;color:#fff !important;}
-/* Startseite: schmale Leiste zwischen Kopf und Karte */
+/* Home page: narrow bar between header and map */
 .leak-banner{display:flex;align-items:center;justify-content:space-between;gap:.75rem 1.25rem;flex-wrap:wrap;
   margin:0;padding:.6rem 1.5rem;border-bottom:1px solid var(--border);
   background:rgba(192,57,43,.06);box-shadow:inset 4px 0 0 #c0392b;font-size:.9rem;line-height:1.45;color:var(--text);}
@@ -619,10 +619,10 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
   .leak-banner{padding:.6rem 1rem;}
 }
 @media (max-width: 440px){
-  .header-leak+.header-donate{display:none;}   /* Spenden-Link bleibt im Footer */
+  .header-leak+.header-donate{display:none;}   /* the donation link stays in the footer */
 }
 
-/* ===== Abstimmungen / Werbung / Kommunen ===== */
+/* ===== Votes / ads / municipalities ===== */
 .filter-row{display:flex;gap:.75rem;align-items:center;margin:.75rem 0 1rem;font-size:.9rem;}
 .filter-row select{margin-left:.4rem;font:inherit;padding:.2rem .4rem;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);}
 .vote-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:.45rem 0 .25rem;max-width:520px;background:var(--border);}
@@ -649,7 +649,7 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 .statement-claim{margin:1.6rem 0;padding:.8rem 1rem;border-left:4px solid #c0392b;background:rgba(192,57,43,.06);}
 .statement-page h2{font-size:1.3rem;margin:1.6rem 0 .2rem;}
 
-/* ===== Dunkelmodus: Stellen mit festen hellen Farben ===== */
+/* ===== Dark mode: places with fixed light colours ===== */
 .tag-afd-exklusiv{font-size:1rem;background:#fee2e2;color:#991b1b;padding:.2rem .5rem;border-radius:4px;}
 @media(prefers-color-scheme:dark){
   .coordination-alert{background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.35);}
@@ -663,7 +663,7 @@ footer{border-top:1px solid var(--border);padding:1rem 1.5rem;
 }
 .source-tag-alert{border-color:#b91c1c;color:#b91c1c;}
 @media(prefers-color-scheme:dark){.source-tag-alert{border-color:#f87171;color:#f87171;}}
-/* Links ohne eigene Klasse: im Dunkelmodus nicht das Browser-Standardblau/-lila auf dunklem Grund */
+/* Links without a class of their own: in dark mode not the browser's default blue/purple on a dark background */
 @media(prefers-color-scheme:dark){
   main a:not([class]),main a[class=""],.section-header a{color:var(--accent);}
   main a:not([class]):visited,main a[class=""]:visited,.section-header a:visited{color:#b4a7f5;}

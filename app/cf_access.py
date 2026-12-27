@@ -1,12 +1,12 @@
 """Cloudflare-Access-Token pruefen.
 
-Cloudflare Access setzt nach dem Login den Header `Cf-Access-Jwt-Assertion` (ein signiertes JWT).
-Den Header darf die App NUR akzeptieren, wenn Signatur, Zielgruppe (AUD) und Aussteller stimmen --
-sonst kann jeder den Header selbst setzen. Ohne Konfiguration wird er nie akzeptiert.
+After the login, Cloudflare Access sets the header `Cf-Access-Jwt-Assertion` (a signed JWT).
+The app may ONLY accept the header if signature, audience (AUD) and issuer are correct --
+otherwise anyone can set the header themselves. Without configuration it is never accepted.
 
 .env:
     CF_ACCESS_TEAM_DOMAIN=meinteam.cloudflareaccess.com
-    CF_ACCESS_AUD=<Application Audience (AUD) Tag der Access-Anwendung>
+    CF_ACCESS_AUD=<Application Audience (AUD) tag of the Access application>
 """
 import logging
 import os
@@ -40,7 +40,7 @@ def _signing_key(token: str):
 
 
 def verify(token: str, key_getter: Optional[Callable] = None) -> Optional[dict]:
-    """Gibt die Claims zurueck, wenn das Token gueltig ist, sonst None (nie eine Ausnahme)."""
+    """Returns the claims if the token is valid, otherwise None (never an exception)."""
     if not token or not enabled():
         return None
     team, aud = _config()
@@ -49,5 +49,5 @@ def verify(token: str, key_getter: Optional[Callable] = None) -> Optional[dict]:
         return jwt.decode(token, key.key if hasattr(key, "key") else key, algorithms=["RS256"],
                           audience=aud, issuer=f"https://{team}", options={"require": ["exp", "iss", "aud"]})
     except Exception as e:
-        logger.warning("Cloudflare-Access-Token abgelehnt: %s", type(e).__name__)
+        logger.warning("Cloudflare Access token rejected: %s", type(e).__name__)
         return None

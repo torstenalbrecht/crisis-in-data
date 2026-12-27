@@ -19,7 +19,7 @@ def token(key=KEY, aud=AUD, iss=f"https://{TEAM}", exp=3600):
                       key, algorithm="RS256")
 
 
-def getter(tok):   # Ersatz fuer den JWKS-Abruf: liefert den oeffentlichen Schluessel von KEY
+def getter(tok):   # replacement for the JWKS retrieval: returns the public key of KEY
     return KEY.public_key()
 
 
@@ -51,7 +51,7 @@ def client(monkeypatch):
 
 def test_forged_header_no_longer_bypasses(client):
     r = client.get("/admin/channels", headers={"Cf-Access-Jwt-Assertion": "gefaelscht"})
-    assert r.status_code == 401                     # frueher: durchgelassen
+    assert r.status_code == 401                     # used to be let through
 
 
 def test_no_credentials_blocked(client):
@@ -60,7 +60,7 @@ def test_no_credentials_blocked(client):
 
 def test_valid_token_passes_middleware(client):
     r = client.get("/admin/channels", headers={"Cf-Access-Jwt-Assertion": token()})
-    assert r.status_code != 401                     # (500 wegen leerer Test-DB ist hier egal)
+    assert r.status_code != 401                     # (500 because of the empty test DB doesn't matter here)
 
 
 def test_wrong_signature_blocked(client):
@@ -92,7 +92,7 @@ def test_cookie_never_contains_password(client):
     r = client.post("/admin/login", data={"secret": "geheim"}, follow_redirects=False)
     assert r.status_code == 303
     assert "geheim" not in r.headers.get("set-cookie", "")
-    assert client.get("/admin/channels", cookies={"admin_session": "geheim"}).status_code == 401   # altes Klartext-Cookie
+    assert client.get("/admin/channels", cookies={"admin_session": "geheim"}).status_code == 401   # old plain-text cookie
 
 
 def test_login_bruteforce_limited(client):

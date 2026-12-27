@@ -1,7 +1,7 @@
-"""Abfragen fuer die Seiten: Zeitreihen und Kennzahlen je Konflikt, fertig fuer Diagramme.
+"""Queries for the pages: time series and key figures per conflict, ready for charts.
 
-Alles kommt aus humanitarian_indicators (HDX HAPI und Opferzahlen) sowie den Linklisten in posts.
-Keine Web-Abhaengigkeiten; jede Funktion liefert einfache dicts/listen.
+Everything comes from humanitarian_indicators (HDX HAPI and casualty figures) and the link lists in posts.
+No web dependencies; every function returns plain dicts/lists.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _today() -> date:
 
 def _rows(db: Session, code: str, dataset: str, like: Optional[str] = None, admin1: Optional[str] = None,
           admin1_prefix: Optional[str] = None) -> list:
-    """admin1: nur dieses Teilgebiet (Ortsseiten); admin1_prefix: alle Kreise eines Gebiets ("Provinz|")."""
+    """admin1: only this subdivision (place pages); admin1_prefix: all districts of an area ("Province|")."""
     from app.models import HumanitarianIndicator as H
     stmt = select(H.indicator, H.admin1, H.value, H.period_start, H.period_end, H.source, H.collected_at).where(
         H.conflict == code, H.dataset == dataset, H.value.is_not(None))
@@ -46,12 +46,12 @@ def _add_months(d: date, n: int) -> date:
     return date(d.year + y, m + 1, 1)
 
 
-# ── Gewalt (ACLED, von HDX monatlich aggregiert) ───────────────────────────────────────────────
+# ── Violence (ACLED, aggregated monthly by HDX) ───────────────────────────────────────────────
 
 def violence_monthly(db: Session, code: str, months: int = 24, admin1: Optional[str] = None,
                      dataset: str = "conflict-events") -> list:
-    """Je Monat: Ereignisse und Todesopfer politischer Gewalt, davon gezielt gegen Zivilisten.
-    Aelteste zuerst, bis zum juengsten Monat mit Daten; fehlende Monate dazwischen mit 0."""
+    """Per month: events and fatalities of political violence, and those targeting civilians.
+    Oldest first, up to the latest month with data; missing months in between as 0."""
     acc: dict = defaultdict(lambda: {"events": 0.0, "fatalities": 0.0, "civ_events": 0.0, "civ_fatalities": 0.0})
     for ind, _adm, val, start, *_ in _rows(db, code, dataset, admin1=admin1):
         if not start:
@@ -74,8 +74,8 @@ def violence_monthly(db: Session, code: str, months: int = 24, admin1: Optional[
 
 
 def violence_regions(db: Session, code: str, months: int = 3, limit: int = 12, admin1: Optional[str] = None) -> dict:
-    """Todesopfer und Ereignisse je Gebiet (admin1) in den letzten `months` Monaten mit Daten. Mit admin1: je Kreis
-    innerhalb dieses Gebiets (aus den Kreiswerten der letzten 13 Monate)."""
+    """Fatalities and events per area (admin1) in the last `months` months with data. With admin1: per district
+    within this area (from the district values of the last 13 months)."""
     if admin1:
         rows = [_R(r.indicator, r.admin1.split("|", 1)[1], r.value, r.period_start)
                 for r in _rows(db, code, "conflict-events-adm2", admin1_prefix=f"{admin1}|") if r.period_start]
@@ -99,10 +99,10 @@ def violence_regions(db: Session, code: str, months: int = 3, limit: int = 12, a
     return {"items": items[:limit], "since": since, "until": last}
 
 
-# ── Opferzahlen Gaza und Westjordanland (Tech for Palestine) ──────────────────────────────────
+# ── Casualty figures Gaza and West Bank (Tech for Palestine) ──────────────────────────────────
 
 def casualties(db: Session, area: str, weeks: int = 52) -> Optional[dict]:
-    """Letzte Werte, Todesopfer je Woche (aus der Differenz der kumulierten Zahl) und Verlauf."""
+    """Latest values, fatalities per week (from the difference of the cumulative number) and trend."""
     rows = [r for r in _rows(db, "GAZA", "casualties") if r.admin1 == area and r.period_start]
     if not rows:
         return None
@@ -112,12 +112,12 @@ def casualties(db: Session, area: str, weeks: int = 52) -> Optional[dict]:
     cum = by_ind.get("killed_cum") or {}
     latest_day = max(cum) if cum else max(r.period_start for r in rows)
     latest = {ind: s[max(s)] for ind, s in by_ind.items() if s}
-    # Wochenende (Sonntag) -> letzter kumulierter Stand der Woche
+    # weekend (Sunday) -> last cumulative figure of the week
     week_end: dict = {}
     for d in sorted(cum):
         week_end[d + timedelta(days=6 - d.weekday())] = cum[d]
     ordered = sorted(week_end.items())
-    # nur abgeschlossene Wochen (die laufende Woche waere sonst kuenstlich niedrig)
+    # only completed weeks (the current week would otherwise be artificially low)
     weekly = [{"x": we - timedelta(days=6), "killed": max(0, int(v - ordered[i - 1][1]))}
               for i, (we, v) in enumerate(ordered) if i > 0 and we <= latest_day]
     return {"area": area, "latest_day": latest_day, "latest": latest, "weekly": weekly[-weeks:],
@@ -133,8 +133,8 @@ def _national(rows: list) -> list:
 
 
 def ipc(db: Session, code: str, admin1: Optional[str] = None) -> Optional[dict]:
-    """Juengste aktuelle IPC-Analyse: Menschen je Phase (landesweit oder ueber Gebiete summiert),
-    dazu die juengste Projektion und der Verlauf von Phase 3+ ueber alle Analysen. Mit admin1: nur dieses Gebiet."""
+    """Latest current IPC analysis: people per phase (nationwide or summed over areas),
+    plus the latest projection and the trend of phase 3+ over all analyses. With admin1: only this area."""
     rows = _rows(db, code, "food-security", admin1=admin1)
     if not rows:
         return None
@@ -171,11 +171,11 @@ def ipc(db: Session, code: str, admin1: Optional[str] = None) -> Optional[dict]:
     return {"current": current, "projection": analysis("Projektion 1"), "trend": trend}
 
 
-# ── Vertreibung ───────────────────────────────────────────────────────────────────────────────
+# ── Displacement ──────────────────────────────────────────────────────────────────────────────
 
 def idps(db: Session, code: str, points: int = 36, admin1: Optional[str] = None) -> dict:
-    """Binnenvertriebene je Erhebungszeitpunkt. Mehrere Erhebungsarten im selben Zeitraum werden nicht
-    addiert: es zaehlt die groesste Reihe (je Reihe ueber Gebiete summiert)."""
+    """Internally displaced people per survey date. Several kinds of survey in the same period are not
+    added up: the largest series counts (each series summed over areas)."""
     per: dict = defaultdict(lambda: defaultdict(float))
     src = ""
     for ind, adm, val, start, _e, source, _c in _rows(db, code, "idps", admin1=admin1):
@@ -187,7 +187,7 @@ def idps(db: Session, code: str, points: int = 36, admin1: Optional[str] = None)
 
 
 def refugees(db: Session, code: str, limit: int = 10) -> dict:
-    """Gefluechtete und Asylsuchende aus dem Konfliktland: juengster Stand je Aufnahmeland, dazu Verlauf."""
+    """Refugees and asylum seekers from the conflict country: latest figure per host country, plus trend."""
     rows = [r for r in _rows(db, code, "refugees") if r.period_start and
             r.indicator.split(" · ")[0] in ("Gefluechtete", "Asylsuchende")]
     if not rows:
@@ -206,10 +206,10 @@ def refugees(db: Session, code: str, limit: int = 10) -> dict:
             "series": [{"x": k, "value": int(v)} for k, v in sorted(per_period.items())]}
 
 
-# ── Bedarf und Finanzierung ───────────────────────────────────────────────────────────────────
+# ── Requirements and funding ───────────────────────────────────────────────────────────────────
 
 def needs(db: Session, code: str, limit: int = 8, admin1: Optional[str] = None) -> dict:
-    """Menschen in Not: juengste Erhebung, sektoruebergreifend (groesster Wert) und je Sektor."""
+    """People in need: latest survey, across sectors (largest value) and per sector."""
     rows = [r for r in _rows(db, code, "humanitarian-needs", "Menschen in Not%", admin1=admin1) if r.period_start]
     if not rows:
         return {"total": None, "sectors": [], "as_of": None, "source": ""}
@@ -224,7 +224,7 @@ def needs(db: Session, code: str, limit: int = 8, admin1: Optional[str] = None) 
 
 
 def funding(db: Session, code: str, years: int = 6) -> list:
-    """Je Jahr: Bedarf und Finanzierung aller Hilfsaufrufe (USD), aelteste zuerst."""
+    """Per year: requirements and funding of all appeals (USD), oldest first."""
     acc: dict = defaultdict(lambda: {"required": 0.0, "funded": 0.0})
     for ind, _adm, val, start, *_ in _rows(db, code, "funding"):
         if not start:
@@ -249,10 +249,10 @@ def documents(db: Session, code: str, source: str, limit: int = 8) -> list:
              "published_at": p.published_at} for p in db.scalars(stmt)]
 
 
-# ── Einordnung ────────────────────────────────────────────────────────────────────────────────
+# ── Analysis ── ────────────────────────────────────────────────────────────────────────────────
 
 def briefs(db: Session, code: str, lang: str, limit: int = 6) -> list:
-    """Woechentliche KI-Einordnung; leer, solange KI-Texte abgeschaltet sind (AI_TEXTS)."""
+    """Weekly AI analysis; empty as long as AI texts are switched off (AI_TEXTS)."""
     from app.config import get_settings
     from app.models import Brief
     if not get_settings().ai_texts:
@@ -262,10 +262,10 @@ def briefs(db: Session, code: str, lang: str, limit: int = 6) -> list:
     return [{"week_start": b.week_start, "text": b.text, "created_at": b.created_at} for b in rows]
 
 
-# ── Zusammenstellung je Seite ─────────────────────────────────────────────────────────────────
+# ── Putting it together per page ─────────────────────────────────────────────────────────────────
 
 def freshness(db: Session, code: str) -> dict:
-    """Juengster Zeitraum und letzter Abruf je Datensatz."""
+    """Latest period and last retrieval per dataset."""
     from app.models import HumanitarianIndicator as H
     rows = db.execute(select(H.dataset, func.max(H.period_start), func.max(H.collected_at))
                       .where(H.conflict == code).group_by(H.dataset)).all()
@@ -275,7 +275,7 @@ def freshness(db: Session, code: str) -> dict:
 def headline(db: Session, code: str, v: Optional[list] = None, cas: Optional[dict] = None,
              food: Optional[dict] = None, disp: Optional[dict] = None, need: Optional[dict] = None,
              fund: Optional[list] = None) -> list:
-    """Kacheln oben auf der Seite. Jede Kachel: key (i18n), value, as_of, source, optional delta."""
+    """Tiles at the top of the page. Every tile: key (i18n), value, as_of, source, optional delta."""
     v = violence_monthly(db, code, months=2) if v is None else v
     tiles = []
     if v:
@@ -332,8 +332,8 @@ def overview(db: Session, lang: str) -> list:
 
 
 def export_rows(db: Session, code: str) -> list:
-    """Alle Kennzahlen eines Konflikts fuer den CSV-Download. ACLED-Zahlen bleiben aussen vor (Lizenz):
-    sie gibt es direkt bei HDX bzw. ACLED."""
+    """All key figures of a conflict for the CSV download. ACLED figures are left out (licence):
+    they are available directly from HDX or ACLED."""
     from app.models import HumanitarianIndicator as H
     stmt = (select(H).where(H.conflict == code, H.dataset.notin_(("conflict-events", "conflict-events-adm2")))
             .order_by(H.dataset, H.indicator, H.admin1, H.period_start))

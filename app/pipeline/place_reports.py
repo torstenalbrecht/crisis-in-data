@@ -1,8 +1,8 @@
-"""Berichte zu allen Orten, einmal pro Woche per Batch (Anthropic Batch API, REPORT_MODEL).
+"""Reports on all places, once a week by batch (Anthropic Batch API, REPORT_MODEL).
 
-Fuer jeden Ort, dessen juengstes Faktenblatt noch keinen Bericht hat, schreibt Claude einen kurzen Text auf
-Deutsch und Englisch -- ausschliesslich aus diesem Faktenblatt. Unveraenderte Orte kosten also nichts. Der Bericht
-haelt fest, aus welcher Fassung des Faktenblatts er entstand (facts_id).
+For every place whose latest fact sheet has no report yet, Claude writes a short text in
+German and English -- only from this fact sheet. So unchanged places cost nothing. The report
+records which version of the fact sheet it was written from (facts_id).
 
     python -m app.pipeline.place_reports [--limit N]
 """
@@ -50,7 +50,7 @@ def enabled() -> bool:
 
 
 def pending(db: Session, limit: int) -> list:
-    """Juengste Faktenblaetter ohne Bericht, Laender zuerst, dann Gebiete, dann Kreise."""
+    """Latest fact sheets without a report, countries first, then areas, then districts."""
     from app.models import PlaceFacts, PlaceReport
     newest = select(func.max(PlaceFacts.id).label("id")).group_by(PlaceFacts.place_key).subquery()
     done = select(PlaceReport.facts_id).where(PlaceReport.facts_id.is_not(None))
@@ -62,12 +62,12 @@ def pending(db: Session, limit: int) -> list:
 def run(db: Session, limit: int | None = None, submit=submit_and_wait) -> int:
     from app.models import PlaceReport
     if not enabled():
-        logger.info("Ortsberichte: abgeschaltet oder ANTHROPIC_API_KEY fehlt.")
+        logger.info("Place reports: switched off or ANTHROPIC_API_KEY is missing.")
         return 0
     s = get_settings()
     todo = pending(db, limit or s.report_batch_max)
     if not todo:
-        logger.info("Ortsberichte: nichts zu tun.")
+        logger.info("Place reports: nothing to do.")
         return 0
     results = submit([{"custom_id": f"place-{f.id}", "max_tokens": 1800, "system": PROMPT, "model": s.report_model,
                        "messages": [{"role": "user", "content": f.facts}]} for f in todo])
@@ -76,19 +76,19 @@ def run(db: Session, limit: int | None = None, submit=submit_and_wait) -> int:
     for f in todo:
         texts = parse(results.get(f"place-{f.id}"))
         if not texts:
-            logger.warning("Ortsbericht %s: keine verwertbare Antwort", f.place_key)
+            logger.warning("Place report %s: no usable answer", f.place_key)
             continue
         for lang, text in texts.items():
             db.add(PlaceReport(place_key=f.place_key, lang=lang, text=text, facts=None, model=s.report_model,
                                created_at=now, facts_id=f.id))
         n += 1
     db.commit()
-    logger.info("Ortsberichte: %d von %d geschrieben", n, len(todo))
+    logger.info("Place reports: %d of %d written", n, len(todo))
     return n
 
 
 def report_for(db: Session, key: str, lang: str):
-    """Juengster Bericht eines Ortes (oder None; immer None, solange KI-Texte abgeschaltet sind)."""
+    """Latest report on a place (or None; always None as long as AI texts are switched off)."""
     from app.models import PlaceReport
     if not get_settings().ai_texts:
         return None
@@ -102,8 +102,8 @@ def report_for(db: Session, key: str, lang: str):
 
 if __name__ == "__main__":
     from app.db import SessionLocal
-    ap = argparse.ArgumentParser(description="Ortsberichte per Batch schreiben")
-    ap.add_argument("--limit", type=int, default=None, help="hoechstens so viele Orte (Standard: REPORT_BATCH_MAX)")
+    ap = argparse.ArgumentParser(description="Write place reports by batch")
+    ap.add_argument("--limit", type=int, default=None, help="at most this many places (default: REPORT_BATCH_MAX)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     with SessionLocal() as sess:

@@ -1,4 +1,4 @@
-"""Cache-Tabellen für Analyse-Ergebnisse
+"""Cache tables for analysis results
 
 Revision ID: 0010_analyse_cache
 Revises: 0009_archiv_faktencheck

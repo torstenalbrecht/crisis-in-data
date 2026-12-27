@@ -1,10 +1,10 @@
-"""ReliefWeb (UN OCHA): Lageberichte, Situation Reports und Appeals zu den beobachteten Krisen.
+"""ReliefWeb (UN OCHA): situation reports and appeals on the crises watched.
 
-API v2: https://apidoc.reliefweb.int/ -- jede Anfrage braucht eine von ReliefWeb *freigegebene*
-appname (RELIEFWEB_APPNAME). Seit November 2025 werden nicht beantragte Namen abgewiesen.
+API v2: https://apidoc.reliefweb.int/ -- every request needs an appname *approved* by ReliefWeb
+(RELIEFWEB_APPNAME). Since November 2025 names that were not requested are rejected.
 
-Die Berichte werden als normale Beitraege (Post, source="reliefweb") gespeichert: Sie laufen damit
-als verlinkte Liste auf der Seite des Konflikts und als Material fuer die woechentliche Einordnung.
+The reports are stored as normal posts (Post, source="reliefweb"): so they appear
+as a list of links on the conflict's page and serve as material for the weekly analysis.
 """
 import logging
 from datetime import datetime, timedelta, timezone
@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 RELIEFWEB_URL = "https://api.reliefweb.int/v2/reports"
 PAGE_SIZE = 100
-MAX_TEXT = 4000          # Berichte koennen sehr lang sein; fuer Suche/Zusammenfassung reicht der Anfang
+MAX_TEXT = 4000          # reports can be very long; the beginning is enough for search/summary
 FIELDS = ["title", "url", "url_alias", "date.created", "date.original", "source.shortname", "source.name",
           "primary_country.iso3", "format.name", "body"]
 
@@ -36,7 +36,7 @@ class ReliefWebCollector(BaseCollector):
     def collect(self) -> list:
         appname = (self.settings.reliefweb_appname or "").strip()
         if not appname:
-            logger.warning("RELIEFWEB_APPNAME fehlt -- ReliefWeb wird uebersprungen (Name bei ReliefWeb beantragen).")
+            logger.warning("RELIEFWEB_APPNAME is missing -- skipping ReliefWeb (request a name from ReliefWeb).")
             return []
         since = datetime.now(timezone.utc) - timedelta(days=self.lookback_days)
         items = []
@@ -47,11 +47,11 @@ class ReliefWebCollector(BaseCollector):
                 try:
                     items.extend(self._collect_country(client, appname, c, since))
                 except Exception:
-                    logger.exception("ReliefWeb-Abruf fuer %s fehlgeschlagen", code)
+                    logger.exception("ReliefWeb retrieval for %s failed", code)
         finally:
             if self._client is None:
                 client.close()
-        logger.info("ReliefWeb: %d Berichte", len(items))
+        logger.info("ReliefWeb: %d reports", len(items))
         return items
 
     def _collect_country(self, client: httpx.Client, appname: str, c, since: datetime) -> list:

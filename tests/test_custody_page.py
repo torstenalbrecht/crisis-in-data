@@ -1,4 +1,4 @@
-"""Custody-Seite: auf Englisch, Bilder vorhanden, Links gesetzt; alte /en-Adressen leiten um."""
+"""Custody page: in English, images present, links set; old /en addresses redirect."""
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -13,7 +13,7 @@ def test_custody_page():
     en = c.get("/custody")
     assert en.status_code == 200 and "<h1>Custody</h1>" in en.text and "Three ways to use it" in en.text
     assert "gitlab.com/privacy-and-activism/custody" in en.text
-    # Hinweis, dass Crisis in Data selbst keine sozialen Medien sammelt
+    # Note that Crisis in Data itself collects no social media
     assert "does not collect social media" in en.text
     assert c.get("/en/custody", follow_redirects=False).headers["location"] == "/custody"
 
@@ -34,7 +34,7 @@ def test_custody_support():
     assert "mailto:custody@torstenalbrecht.com" in r.text
     assert "/-/issues" in r.text
     assert "post_unavailable_everywhere" in r.text
-    # Hauptseite verlinkt den Support
+    # Main page links to the support page
     assert "/custody/support" in c.get("/custody").text
 
 
@@ -44,6 +44,6 @@ def test_custody_privacy():
     assert r.status_code == 200 and "Privacy policy" in r.text
     for host in ("api.fxtwitter.com", "api.vxtwitter.com", "cdn.syndication.twimg.com"):
         assert host in r.text
-    # von Support- und Hauptseite verlinkt
+    # linked from the support page and the main page
     assert "/custody/privacy" in c.get("/custody/support").text
     assert "/custody/privacy" in c.get("/custody").text

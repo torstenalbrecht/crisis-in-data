@@ -1,6 +1,6 @@
-/* Bildzeuge (/bildzeuge): Satellitenbilder vorher und nachher.
-   Alle Regeln gelten nur innerhalb von .bz, damit site.css und diese Seite sich nicht stoeren. */
-.bz{/* Palette von Custody / crisisindata.org */--bg:#EEF1F3;--bg2:#F7F9FA;--p2:#E4E8EC;--ink:#1D2430;--mut:#5A6472;--acc:#2F6F8F;--line:#C9D0D7;--ok:#4E7F2F;--warn:#A8742A;--bad:#B3302A;--run:#2C5F94;--sans:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;--serif:"Literata","Iowan Old Style",Georgia,serif;--mono:ui-monospace,Menlo,monospace;color-scheme:light}
+/* Bildzeuge (/bildzeuge): satellite images before and after.
+   All rules only apply inside .bz, so that site.css and this page don't interfere. */
+.bz{/* palette of Custody / crisisindata.org */--bg:#EEF1F3;--bg2:#F7F9FA;--p2:#E4E8EC;--ink:#1D2430;--mut:#5A6472;--acc:#2F6F8F;--line:#C9D0D7;--ok:#4E7F2F;--warn:#A8742A;--bad:#B3302A;--run:#2C5F94;--sans:"Archivo","Arial Narrow","Helvetica Neue",Arial,sans-serif;--serif:"Literata","Iowan Old Style",Georgia,serif;--mono:ui-monospace,Menlo,monospace;color-scheme:light}
 .bz *{box-sizing:border-box;min-width:0}
 .bz{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);overflow-x:clip}
 .bz h1,.bz h2,.bz h3{font-family:var(--sans);font-weight:800;letter-spacing:-.015em;line-height:1.05;margin:0 0 .4em}

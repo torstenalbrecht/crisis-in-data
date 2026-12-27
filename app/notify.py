@@ -1,14 +1,14 @@
-"""Benachrichtigungen an alle eingerichteten Kanaele: ntfy, Telegram-Bot, Signal.
+"""Notifications to all channels that are set up: ntfy, Telegram bot, Signal.
 
-    python -m app.notify "Titel" "Text"     # z. B. aus dem systemd-OnFailure-Dienst
-    python -m app.notify --test             # Testnachricht an alle Kanaele
+    python -m app.notify "Title" "Text"     # e.g. from the systemd OnFailure service
+    python -m app.notify --test             # test message to all channels
 
-Signal laeuft ueber den Container signal-cli-rest-api (bbernhard/signal-cli-rest-api):
+Signal runs via the container signal-cli-rest-api (bbernhard/signal-cli-rest-api):
   SIGNAL_API_URL      http://signal:8080
-  SIGNAL_SENDER       eigene Bot-Nummer im Format +49...
-  SIGNAL_RECIPIENTS   kommagetrennt: Nummern (+49...) und/oder Gruppen-IDs (group.xxxxx)
-Ein Kanal, der nicht eingerichtet ist, wird still uebersprungen. Ein Fehler in einem Kanal
-haelt die anderen nicht auf; send() meldet True, wenn mindestens einer geklappt hat.
+  SIGNAL_SENDER       your own bot number in the format +49...
+  SIGNAL_RECIPIENTS   comma-separated: numbers (+49...) and/or group IDs (group.xxxxx)
+A channel that is not set up is skipped silently. An error in one channel
+does not stop the others; send() returns True if at least one worked.
 """
 import logging
 import os
@@ -25,8 +25,8 @@ _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 
 def signal_recipients(raw: str) -> list:
-    """Nur gueltige Empfaenger: Nummern (+49...), Konto-UUIDs oder group.-IDs; Rest mit Warnung verwerfen.
-    Die UUID braucht es, wenn der Empfaenger in Signal "Ueber Nummer auffindbar: Niemand" eingestellt hat."""
+    """Only valid recipients: numbers (+49...), account UUIDs or group. IDs; discard the rest with a warning.
+    The UUID is needed if the recipient has set "Who can find me by number: Nobody" in Signal."""
     out = []
     for r in (x.strip() for x in (raw or "").split(",")):
         if not r:
@@ -34,7 +34,7 @@ def signal_recipients(raw: str) -> list:
         if _E164.match(r) or _GROUP.match(r) or _UUID.match(r):
             out.append(r)
         else:
-            logger.warning("Signal-Empfaenger ignoriert (erwartet +49... oder group.…): %s", r[:4] + "…")
+            logger.warning("Signal recipient ignored (expected +49... or group.…): %s", r[:4] + "…")
     return out
 
 
@@ -42,7 +42,7 @@ def _ntfy(title: str, message: str) -> bool:
     url = os.environ.get("NTFY_URL")
     if not url:
         return False
-    headers = {"Title": "Crisis in Data"}                     # HTTP-Header: nur ASCII/Latin-1
+    headers = {"Title": "Crisis in Data"}                     # HTTP-Header: ASCII/Latin-1
     if os.environ.get("NTFY_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['NTFY_TOKEN']}"
     body = f"{title}\n{message}" if title and title != "Crisis in Data" else message
@@ -65,7 +65,7 @@ def _signal(title: str, message: str) -> bool:
     if not (api and sender and recipients):
         return False
     if not _E164.match(sender):
-        raise ValueError("SIGNAL_SENDER muss eine Nummer im Format +49... sein")
+        raise ValueError("SIGNAL_SENDER must be a number in the format +49...")
     r = httpx.post(f"{api}/v2/send", json={"message": f"{title}\n{message}", "number": sender,
                                            "recipients": recipients}, timeout=30)
     if r.status_code >= 400:
@@ -82,15 +82,15 @@ def send(title: str, message: str) -> bool:
         try:
             sent = fn(title, message) or sent
         except Exception:
-            logger.exception("%s-Benachrichtigung fehlgeschlagen", name)
+            logger.exception("%s notification failed", name)
     if not sent:
-        logger.warning("Keine Benachrichtigung verschickt (kein Kanal eingerichtet oder alle fehlgeschlagen): %s",
+        logger.warning("No notification sent (no channel set up or all of them failed): %s",
                        message[:200])
     return sent
 
 
 def configured() -> list:
-    """Namen der eingerichteten Kanaele (ohne zu senden)."""
+    """Names of the channels that are set up (without sending)."""
     env = os.environ.get
     out = []
     if env("NTFY_URL"):
@@ -106,8 +106,8 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = sys.argv[1:]
     if args[:1] == ["--test"]:
-        print("Eingerichtet:", ", ".join(configured()) or "nichts")
-        ok = send("Crisis in Data", "Testnachricht: Benachrichtigungen funktionieren.")
+        print("Set up:", ", ".join(configured()) or "nothing")
+        ok = send("Crisis in Data", "Test message: notifications work.")
     elif len(args) >= 2:
         ok = send(args[0], " ".join(args[1:]))
     else:

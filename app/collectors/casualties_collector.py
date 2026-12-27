@@ -1,15 +1,15 @@
-"""Gemeldete Opferzahlen Gaza und Westjordanland, taeglich (Tech for Palestine, offene Daten).
+"""Reported casualty figures for Gaza and the West Bank, daily (Tech for Palestine, open data).
 
-  https://data.techforpalestine.org/api/v2/casualties_daily.json            Gazastreifen
-  https://data.techforpalestine.org/api/v2/west_bank_daily.json             Westjordanland
+  https://data.techforpalestine.org/api/v2/casualties_daily.json            Gaza Strip
+  https://data.techforpalestine.org/api/v2/west_bank_daily.json             West Bank
 
-Gaza: Tagesmeldungen des Gesundheitsministeriums in Gaza. Westjordanland: UN OCHA (Flash Updates,
-noch nicht verifiziert, inzwischen woechentlich).
-Luecken fuellt Tech for Palestine mit hochgerechneten Werten (Felder mit Praefix ext_), die wir nur
-verwenden, wenn der gemeldete Wert fehlt. Kein Zugang noetig.
+Gaza: daily reports of the Ministry of Health in Gaza. West Bank: UN OCHA (Flash Updates,
+not yet verified, now weekly).
+Tech for Palestine fills gaps with extrapolated values (fields with the prefix ext_), which we only
+use if the reported value is missing. No access needed.
 
-Gespeichert als HumanitarianIndicator: dataset "casualties", admin1 "Gaza" bzw. "Westjordanland",
-indicator = Feldname (killed_cum, injured_cum ...), period_start = Meldetag.
+Stored as HumanitarianIndicator: dataset "casualties", admin1 "Gaza" or "Westjordanland",
+indicator = field name (killed_cum, injured_cum ...), period_start = reporting day.
 
     python -m app.collectors.casualties_collector
 """
@@ -29,9 +29,9 @@ logger = logging.getLogger(__name__)
 BASE = "https://data.techforpalestine.org/api/v2"
 SOURCE_URL = "https://data.techforpalestine.org/docs/datasets/"
 UPDATE_COLS = ("value", "unit", "period_end", "source", "source_url", "collected_at")
-REFETCH_DAYS = 45            # spaetere Korrekturen der letzten Wochen mitnehmen
+REFETCH_DAYS = 45            # include later corrections of the last weeks
 
-# Gebiet -> (Datei, {gespeicherter Name: [Felder in Reihenfolge der Bevorzugung]})
+# area -> (file, {stored name: [fields in order of preference]})
 SERIES = {
     "Gaza": ("casualties_daily.json", {
         "killed": ["killed"],
@@ -116,10 +116,10 @@ class CasualtiesCollector:
                     total += upsert(db, H, rows, ["conflict", "dataset", "indicator", "admin1", "period_start"],
                                     UPDATE_COLS)
                     db.commit()
-                    logger.info("Opferzahlen %s: %d Werte%s", area, len(rows), f" ab {since}" if since else "")
+                    logger.info("Casualty figures %s: %d values%s", area, len(rows), f" from {since}" if since else "")
                 except Exception:
                     db.rollback()
-                    logger.exception("Opferzahlen %s fehlgeschlagen", area)
+                    logger.exception("Casualty figures %s failed", area)
         finally:
             if self._client is None:
                 client.close()

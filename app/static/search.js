@@ -1,4 +1,4 @@
-// Ortssuche: Vorschlaege beim Tippen (/api/orte). Ohne JavaScript funktioniert das Formular als normale Suche.
+// Place search: suggestions while typing (/api/orte). Without JavaScript the form works as a normal search.
 (function () {
   "use strict";
   var input = document.getElementById("ps-q");

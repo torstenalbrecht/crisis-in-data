@@ -1,9 +1,9 @@
-"""Kategorie 'Umfeld-Medium': posts.category, monitored_channels.category
+"""Category 'Umfeld-Medium': posts.category, monitored_channels.category
 
 Revision ID: 0013_umfeld_category
 Revises: 0012_health_stats
 
-WICHTIG: VOR dem Neustart der App ausfuehren (die App liest die neuen Spalten bei jeder Post-Abfrage):
+IMPORTANT: run BEFORE restarting the app (the app reads the new columns on every post query):
   docker compose run --rm app alembic upgrade head
 """
 import sqlalchemy as sa
@@ -16,7 +16,7 @@ depends_on = None
 
 
 def upgrade():
-    # nullable ohne Default: in PostgreSQL ohne Tabellenumschreibung (schnell, auch bei grosser posts-Tabelle)
+    # nullable without a default: in PostgreSQL without rewriting the table (fast, even with a large posts table)
     op.add_column("posts", sa.Column("category", sa.String(16), nullable=True))
     op.add_column("monitored_channels",
                   sa.Column("category", sa.String(16), nullable=False, server_default="partei"))

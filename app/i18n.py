@@ -1,14 +1,14 @@
-"""Zweisprachigkeit (Deutsch/Englisch) fuer die oeffentlichen Seiten.
+"""Two languages (German/English) for the public pages.
 
-URL-Schema: Deutsch ohne Praefix (/lage/gaza), Englisch unter /en (/en/lage/gaza). Die Middleware
-entfernt das Praefix, bevor geroutet wird, und legt die Sprache in ``scope["lang"]`` ab; alle Routen
-gelten damit fuer beide Sprachen. Admin, API und statische Dateien gibt es nur ohne Praefix.
+URL scheme: German without a prefix (/lage/gaza), English under /en (/en/lage/gaza). The middleware
+removes the prefix before routing and stores the language in ``scope["lang"]``; all routes
+therefore apply to both languages. Admin, API and static files only exist without a prefix.
 
-In Templates (siehe ``install``):
-  t("key", n=...)        Text aus CATALOG; Platzhalter werden HTML-escaped, ausser sie sind Markup
-  url("/lage/gaza")      Pfad in der aktuellen Sprache
-  alt_url("en")          dieselbe Seite in der anderen Sprache (Sprachumschalter, hreflang)
-  num(1234)              1.234 bzw. 1,234
+In templates (see ``install``):
+  t("key", n=...)        text from CATALOG; placeholders are HTML-escaped unless they are Markup
+  url("/lage/gaza")      path in the current language
+  alt_url("en")          the same page in the other language (language switcher, hreflang)
+  num(1234)              1.234 or 1,234
   date_long(d) / date_short(d) / month(d)
   lang()                 "de" | "en"
 """
@@ -20,17 +20,17 @@ from typing import Optional
 from jinja2 import pass_context
 from markupsafe import Markup, escape
 
-# Die Seite erscheint nur noch auf Englisch, ohne Sprachpraefix. Die deutschen Texte bleiben im Katalog,
-# damit sich eine zweite Sprache spaeter wieder einschalten laesst (LANGS, DEFAULT, PREFIXES, LangMiddleware).
+# The site is now published in English only, without a language prefix. The German texts stay in the catalogue
+# so that a second language can be switched on again later (LANGS, DEFAULT, PREFIXES, LangMiddleware).
 LANGS = ("en",)
 DEFAULT = "en"
 PREFIXES = {"en": ""}
-# Diese Bereiche gibt es nur in einer Fassung (ohne Sprachpraefix)
+# These areas only exist in one version (without a language prefix)
 NO_PREFIX = ("/admin", "/api", "/static", "/feed", "/healthz", "/robots.txt", "/sitemap.xml", "/pgp.asc", "/.well-known")
 
 
 class LangMiddleware:
-    """Reine ASGI-Middleware: alte englische Adressen /en/... leiten dauerhaft (301) auf denselben Pfad ohne /en um."""
+    """Plain ASGI middleware: old English addresses /en/... redirect permanently (301) to the same path without /en."""
 
     def __init__(self, app):
         self.app = app
@@ -66,8 +66,8 @@ def prefixed(path: str, lang: str) -> str:
     return prefix if path == "/" else prefix + path
 
 
-# ── Texte ──
-# Kurze Oberflaechentexte. Laengere Seiten (Methodik, Datenschutz ...) stehen zweisprachig im Template.
+# ── Texts ──
+# Short interface texts. Longer pages (methodology, privacy ...) are in both languages in the template.
 CATALOG: dict[str, dict[str, str]] = {
     "site.name": {"de": "Crisis in Data", "en": "Crisis in Data"},
     "site.tagline": {"de": "Krisen in Zahlen", "en": "Crises in numbers"},
@@ -215,7 +215,7 @@ CATALOG: dict[str, dict[str, str]] = {
 
     "chart.table": {"de": "Werte als Tabelle", "en": "Values as a table"},
 
-    # ── Orte: Suche, Ortsseiten, Bericht auf Knopfdruck ──
+    # ── Places: search, place pages, report on demand ──
     "nav.places": {"de": "Orte", "en": "Places"},
     "nav.crises": {"de": "Krisen", "en": "Crises"},
     "nav.satellite": {"de": "Bildzeuge", "en": "Visual Aids"},
@@ -393,13 +393,13 @@ PLURALS = {
 
 def text(key: str, lang: str, **kw) -> Markup:
     entry = CATALOG.get(key)
-    if entry is None:                       # unbekannt: Teil nach dem Praefix zeigen (z. B. neuer ACLED-Typ)
+    if entry is None:                       # unknown: show the part after the prefix (e.g. a new ACLED type)
         return Markup(escape(key.split(".", 1)[-1]))
     tmpl = Markup(entry.get(lang) or entry.get(DEFAULT, key))
     return tmpl.format(**kw) if kw else tmpl
 
 
-# Kennzahl-Namen aus dem HAPI-Collector (deutsch gespeichert) fuer die Tabellen
+# Indicator names from the HAPI collector (stored in German) for the tables
 IPC_LABELS = {
     "de": [("Bevoelkerung analysiert", "Bevölkerung analysiert"), ("Projektion", "Prognose")],
     "en": [("Bevoelkerung analysiert", "Population analysed"), ("(aktuell)", "(current)"),
@@ -419,7 +419,7 @@ def plural(n: int, key: str, lang: str) -> str:
     return one if n == 1 else many
 
 
-# ── Zahlen und Daten ──
+# ── Numbers and dates ──
 MONTHS = {
     "de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
            "November", "Dezember"],
@@ -477,7 +477,7 @@ def fmt_month(v, lang: str) -> str:
 
 # ── Jinja ──
 def install(templates) -> None:
-    """Hilfsfunktionen als Template-Globale registrieren (Sprache kommt aus dem Request im Kontext)."""
+    """Register helper functions as template globals (the language comes from the request in the context)."""
 
     def _lang(ctx) -> str:
         return lang_of(ctx.get("request"))

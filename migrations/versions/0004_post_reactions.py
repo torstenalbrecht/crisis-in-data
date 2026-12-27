@@ -28,7 +28,7 @@ def upgrade() -> None:
         ),
         sa.Column("fetched_at", sa.DateTime(timezone=True), nullable=False,
                   server_default=sa.func.now()),
-        # Kennzahlen
+        # Key figures
         sa.Column("retweet_count", sa.Integer(), nullable=True),
         sa.Column("like_count", sa.Integer(), nullable=True),
         sa.Column("reply_count", sa.Integer(), nullable=True),

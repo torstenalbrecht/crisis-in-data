@@ -12,7 +12,7 @@ NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
 
 def parse(xml):
-    root = ET.fromstring(xml.encode("utf-8"))   # wirft bei kaputtem XML
+    root = ET.fromstring(xml.encode("utf-8"))   # raises on broken XML
     return {u.find("s:loc", NS).text: (u.find("s:lastmod", NS).text if u.find("s:lastmod", NS) is not None else None)
             for u in root.findall("s:url", NS)}
 
@@ -48,10 +48,10 @@ def test_collect_entries(db):
     db.commit()
     got = {e.path: e.lastmod for e in collect_entries(db)}
     assert got["/"] == date(2026, 9, 29) and got["/lage/sudan"] == date(2026, 9, 29)
-    assert not any(p.startswith("/en") for p in got)           # nur noch eine Sprache
-    assert got["/methodik"] is None                        # keine erfundenen lastmod-Werte
+    assert not any(p.startswith("/en") for p in got)           # only one language now
+    assert got["/methodik"] is None                        # no made-up lastmod values
     assert not any(p.startswith(("/summaries", "/narrative", "/lagebilder")) for p in got)
-    parse(build_sitemap(list(collect_entries(db))))        # Ergebnis ist valides XML
+    parse(build_sitemap(list(collect_entries(db))))        # the result is valid XML
 
 
 def test_empty_db(db):

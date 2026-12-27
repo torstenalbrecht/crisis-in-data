@@ -15,7 +15,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # GIN-Index fuer Volltextsuche auf text + channel_or_account
+    # GIN index for full-text search on text + channel_or_account
     op.execute("""
         CREATE INDEX ix_posts_fulltext
         ON posts

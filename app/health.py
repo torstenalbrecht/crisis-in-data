@@ -1,11 +1,11 @@
-"""Laufen die Datenquellen noch? Prueft, wann jede Quelle zuletzt erfolgreich geliefert hat.
+"""Are the data sources still running? Checks when each source last delivered successfully.
 
-- HDX HAPI und Opferzahlen: Zeitpunkt des letzten Abrufs (collected_at wird bei jedem Upsert erneuert).
-- ReliefWeb und Bundestag: wann der letzte NEUE Eintrag ankam (ruhige Wochen beim Bundestag sind normal).
-- Einordnung: wann die letzte woechentliche Einordnung geschrieben wurde.
+- HDX HAPI and casualty figures: time of the last retrieval (collected_at is renewed on every upsert).
+- ReliefWeb and Bundestag: when the last NEW entry arrived (quiet weeks at the Bundestag are normal).
+- Analysis: when the last weekly analysis was written.
 
-Aenderungen am Zustand (neues Problem, behoben, taeglich bei Dauerproblem) gehen ueber app/notify.py
-an ntfy, Telegram oder Signal. Aufruf per Timer: python -m app.health
+Changes in state (new problem, resolved, daily for a lasting problem) go via app/notify.py
+to ntfy, Telegram or Signal. Called by a timer: python -m app.health
 """
 import json
 import logging
@@ -50,13 +50,13 @@ def _aware(v):
 
 def humanize(ts: Optional[datetime], now: datetime) -> str:
     if ts is None:
-        return "noch nie"
+        return "never"
     h = (now - ts).total_seconds() / 3600
     if h < 1:
-        return "vor weniger als 1 Stunde"
+        return "less than 1 hour ago"
     if h < 48:
-        return f"vor {h:.0f} Stunden"
-    return f"vor {h / 24:.0f} Tagen"
+        return f"{h:.0f} hours ago"
+    return f"{h / 24:.0f} days ago"
 
 
 def age_status(ts: Optional[datetime], now: datetime, warn_h: float, stale_h: float) -> str:
@@ -71,7 +71,7 @@ def _q(db: Session, fn: Callable):
         return _aware(fn())
     except Exception:
         db.rollback()
-        logger.exception("Health-Abfrage fehlgeschlagen")
+        logger.exception("Health query failed")
         return None
 
 
@@ -80,21 +80,21 @@ def build_report(db: Session, now: Optional[datetime] = None) -> Report:
     now = now or datetime.now(timezone.utc)
     hapi_sets = ("conflict-events", "food-security", "idps", "humanitarian-needs", "refugees", "funding")
     checks = [
-        ("hapi", "HDX HAPI (Gewalt, Hunger, Vertreibung, Finanzierung)", 36, 96,
+        ("hapi", "HDX HAPI (violence, hunger, displacement, funding)", 36, 96,
          lambda: db.scalar(select(func.max(H.collected_at)).where(H.dataset.in_(hapi_sets)))),
-        ("casualties", "Opferzahlen Gaza/Westjordanland", 36, 96,
+        ("casualties", "Casualty figures Gaza/West Bank", 36, 96,
          lambda: db.scalar(select(func.max(H.collected_at)).where(H.dataset == "casualties"))),
-        ("reliefweb", "ReliefWeb (neuer Bericht)", 48, 24 * 5,
+        ("reliefweb", "ReliefWeb (new report)", 48, 24 * 5,
          lambda: db.scalar(select(func.max(Post.collected_at)).where(Post.source == "reliefweb"))),
-        ("dip", "Bundestag DIP (neues Dokument)", 24 * 10, 24 * 30,
+        ("dip", "Bundestag DIP (new document)", 24 * 10, 24 * 30,
          lambda: db.scalar(select(func.max(Post.collected_at)).where(Post.source == "bundestag_dip"))),
-        ("climate", "Klima-Messreihen (NASA, Copernicus, NOAA, NSIDC)", 36, 96,
+        ("climate", "Climate series (NASA, Copernicus, NOAA, NSIDC)", 36, 96,
          lambda: db.scalar(select(func.max(H.collected_at)).where(H.conflict == "KLIMA",
                                                                    H.dataset.in_(("temperature", "temperature-era5", "co2",
                                                                                    "sea-ice"))))),
-        ("disasters", "Katastrophen (ReliefWeb)", 48, 24 * 5,
+        ("disasters", "Disasters (ReliefWeb)", 48, 24 * 5,
          lambda: db.scalar(select(func.max(Disaster.collected_at)))),
-        ("brief", "Wöchentliche Einordnung", 24 * 8, 24 * 15,
+        ("brief", "Weekly analysis", 24 * 8, 24 * 15,
          lambda: db.scalar(select(func.max(Brief.created_at)))),
     ]
     from app import climate
@@ -131,7 +131,7 @@ def _save_state(db: Session, state: dict) -> None:
 
 
 def decide_notification(problems: list, state: dict, now: datetime):
-    """("new"|"remind"|"resolved"|None, neuer Zustand). Meldet nur bei Aenderung bzw. einmal taeglich."""
+    """("new"|"remind"|"resolved"|None, new state). Only reports on a change or once a day."""
     prev, cur = set(state.get("keys", [])), set(problems)
     last_sent = state.get("notified_at")
     last_sent = datetime.fromisoformat(last_sent) if last_sent else None
@@ -145,9 +145,9 @@ def decide_notification(problems: list, state: dict, now: datetime):
 
 
 def format_message(kind: str, rep: Report) -> str:
-    head = {"new": "Datenquellen: neues Problem", "remind": "Datenquellen: Problem besteht weiter",
-            "resolved": "Datenquellen: alles wieder in Ordnung"}[kind]
-    lines = [head] + [f"{'AUSFALL' if s.status == STALE else 'verzögert'}: {s.label} (zuletzt {s.detail})"
+    head = {"new": "Data sources: new problem", "remind": "Data sources: problem persists",
+            "resolved": "Data sources: everything is fine again"}[kind]
+    lines = [head] + [f"{'DOWN' if s.status == STALE else 'delayed'}: {s.label} (last {s.detail})"
                       for s in rep.stages if s.status in (WARN, STALE) and kind != "resolved"]
     return "\n".join(lines)[:1500]
 
@@ -162,7 +162,7 @@ def run_check(db: Session, notify: bool = True, now: Optional[datetime] = None, 
     rep = build_report(db, now)
     kind, new_state = decide_notification(rep.problems, _load_state(db), now)
     if kind and notify and not sender("Crisis in Data", format_message(kind, rep)):
-        return rep          # Senden gescheitert: Zustand nicht fortschreiben, naechster Lauf versucht es erneut
+        return rep          # sending failed: don't update the state, the next run tries again
     _save_state(db, new_state)
     return rep
 
@@ -170,8 +170,8 @@ def run_check(db: Session, notify: bool = True, now: Optional[datetime] = None, 
 if __name__ == "__main__":
     import argparse
     from app.db import SessionLocal
-    ap = argparse.ArgumentParser(description="Datenquellen pruefen und bei Aenderung melden")
-    ap.add_argument("--no-notify", action="store_true", help="nur ausgeben, nichts senden")
+    ap = argparse.ArgumentParser(description="Check the data sources and report changes")
+    ap.add_argument("--no-notify", action="store_true", help="only print, send nothing")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO)
     with SessionLocal() as s:

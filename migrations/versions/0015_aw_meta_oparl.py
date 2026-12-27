@@ -1,9 +1,9 @@
-"""abgeordnetenwatch (Mandate, Abstimmungen, Nebeneinkuenfte), Meta-Werbebibliothek, OParl-Kommunalvorlagen
+"""abgeordnetenwatch (mandates, votes, side income), Meta ad library, OParl municipal papers
 
 Revision ID: 0015_aw_meta_oparl
 Revises: 0014_reply_analysis
 
-VOR dem Neustart der App ausfuehren:
+Run BEFORE restarting the app:
   docker compose run --rm app alembic upgrade head
 """
 import sqlalchemy as sa

@@ -1,4 +1,4 @@
-"""initial schema — alle Tabellen in einer Migration
+"""initial schema — all tables in one migration
 
 Revision ID: 0001_initial
 Revises:

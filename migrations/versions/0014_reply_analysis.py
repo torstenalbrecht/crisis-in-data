@@ -1,9 +1,9 @@
-"""Antwort-Analyse: post_reply_analyses (nur aggregierte Zaehler, keine Texte, keine Konten)
+"""Reply analysis: post_reply_analyses (aggregated counters only, no texts, no accounts)
 
 Revision ID: 0014_reply_analysis
 Revises: 0013_umfeld_category
 
-VOR dem Neustart der App ausfuehren:
+Run BEFORE restarting the app:
   docker compose run --rm app alembic upgrade head
 """
 import sqlalchemy as sa

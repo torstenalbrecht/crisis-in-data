@@ -1,4 +1,4 @@
-"""Bildzeuge: Seite, eigene CSP-Ausnahme, Link in der Navigation und auf Ortsseiten."""
+"""Bildzeuge: page, own CSP exception, link in the navigation and on place pages."""
 from fastapi.testclient import TestClient
 
 from app import main, places

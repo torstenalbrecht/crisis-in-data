@@ -1,11 +1,11 @@
-"""Mittelpunkte aller Laender fuer die Katastrophen-Karte der Klima-Seite (app/refdata/country_points.json)
-und Laendernamen auf Deutsch und Englisch fuer Suche und Ortsseiten (app/refdata/countries.json).
+"""Centres of all countries for the disaster map of the climate page (app/refdata/country_points.json)
+and country names in German and English for search and place pages (app/refdata/countries.json).
 
-ReliefWeb liefert zu einer Katastrophe nur das Land (ISO3), keine Koordinaten. Dieses Skript berechnet je Land einen
-Punkt, der sicher an Land liegt (repraesentativer Punkt der groessten Teilflaeche, damit z. B. Frankreich nicht
-nach Franzoesisch-Guayana und die USA nicht nach Alaska rutschen). Quelle: Natural Earth 1:50m ueber world-atlas.
+For a disaster ReliefWeb only gives the country (ISO3), no coordinates. This script computes one point per country
+that is certain to be on land (representative point of the largest partial area, so that e.g. France does not slip
+to French Guiana and the USA to Alaska). Source: Natural Earth 1:50m via world-atlas.
 
-Einmalig bzw. bei Bedarf, nach `make assets` (braucht assets/node_modules):
+Once or when needed, after `make assets` (needs assets/node_modules):
 
     pip install shapely pycountry
     python scripts/build_country_points.py
@@ -21,12 +21,12 @@ ROOT = Path(__file__).resolve().parent.parent
 ATLAS = ROOT / "assets" / "node_modules" / "world-atlas" / "countries-50m.json"
 OUT = ROOT / "app" / "refdata" / "country_points.json"
 NAMES = ROOT / "app" / "refdata" / "countries.json"
-# Kurzformen, wo die ISO-Namen sperrig sind ("Congo, The Democratic Republic of the")
+# Short forms where the ISO names are unwieldy ("Congo, The Democratic Republic of the")
 NAME_FIX = {"COD": ("DR Kongo", "DR Congo"), "COG": ("Republik Kongo", "Republic of the Congo"),
             "PSE": ("Palästina", "Palestine"), "RUS": ("Russland", "Russia"), "XKX": ("Kosovo", "Kosovo"),
             "CIV": ("Elfenbeinküste", "Côte d’Ivoire"), "MKD": ("Nordmazedonien", "North Macedonia"),
             "GBR": ("Vereinigtes Königreich", "United Kingdom"), "USA": ("Vereinigte Staaten", "United States")}
-# Gebiete ohne ISO-Nummer in Natural Earth, die ReliefWeb mit eigenem Code fuehrt
+# Areas without an ISO number in Natural Earth that ReliefWeb lists with a code of their own
 EXTRA = {"XKX": (42.6, 20.9, "Kosovo")}
 
 JS = """
@@ -72,7 +72,7 @@ def main():
     print(f"{OUT.relative_to(ROOT)}: {len(out)} Laender")
     nm = names()
     NAMES.write_text(json.dumps(nm, ensure_ascii=False, separators=(",", ":")) + "\n")
-    print(f"{NAMES.relative_to(ROOT)}: {len(nm)} Namen")
+    print(f"{NAMES.relative_to(ROOT)}: {len(nm)} names")
 
 
 if __name__ == "__main__":

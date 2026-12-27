@@ -1,37 +1,37 @@
-# Mitmachen
+# Contributing
 
-Danke für dein Interesse. Crisis in Data wird von einer Person nebenbei betrieben. Beiträge sind willkommen, aber
-nicht jeder Vorschlag kann umgesetzt werden.
+Thank you for your interest. Crisis in Data is run by one person on the side. Contributions are welcome, but not every
+suggestion can be implemented.
 
-## Was besonders hilft
+## What helps most
 
-- **Fehlerberichte** mit Schritten zum Nachvollziehen. Sicherheitslücken bitte nicht hier melden, sondern nach
+- **Bug reports** with steps to reproduce. Please don't report security issues here, but as described in
   [SECURITY.md](SECURITY.md).
-- **Neue offene Datenquellen** zu den beobachteten Krisen (etwa weitere HDX-Datensätze), möglichst mit Link zur
-  Dokumentation der Schnittstelle und zu den Nutzungsbedingungen.
-- **Bessere Diagramme und Auswertungen** mit einem Test, der zeigt, was vorher falsch lief.
-- **Barrierefreiheit** und Darstellung auf kleinen Bildschirmen.
+- **New open data sources** on the crises covered (such as further HDX datasets), if possible with a link to the
+  documentation of the interface and to the terms of use.
+- **Better charts and analyses** with a test that shows what went wrong before.
+- **Accessibility** and display on small screens.
 
-## Grundsätze für Beiträge
+## Principles for contributions
 
-- **Nur offene, veröffentlichte Daten.** Keine sozialen Medien, keine Scraper, keine Leaks, keine Daten über
-  Privatpersonen. Siehe die [Methodik](https://crisisindata.org/methodik).
-- **Keine Geheimnisse.** Vor jedem Commit `gitleaks git --staged` oder `make secrets` ausführen.
-- **Tests:** `pytest -q` muss durchlaufen. Neue Funktionen bringen eigene Tests mit.
-- Code und Kommentare sind deutsch, Bezeichner im Code meist englisch, wie im Bestand.
+- **Open, published data only.** No social media, no scrapers, no leaks, no data about private individuals.
+  See the [methodology](https://crisisindata.org/methodik).
+- **No secrets.** Run `gitleaks git --staged` or `make secrets` before every commit.
+- **Tests:** `pytest -q` must pass. New features bring their own tests.
+- Existing code comments are in German, identifiers mostly in English.
 
-## Lokal starten
+## Running locally
 
 ```
-cp .env.example .env              # Werte eintragen
+cp .env.example .env              # enter values
 docker compose up -d db
 docker compose run --rm app alembic upgrade head
 docker compose up app             # http://localhost:3016
 docker compose run --rm app python scripts/run_data.py
 ```
 
-Mit `make test` laufen die Tests ohne Datenbank (SQLite im Speicher).
+`make test` runs the tests without a database (SQLite in memory).
 
-## Lizenz
+## Licence
 
-Mit einem Beitrag stimmst du zu, dass er unter der [GNU AGPL-3.0](LICENSE) veröffentlicht wird.
+By contributing you agree that your contribution is published under the [GNU AGPL-3.0](LICENSE).

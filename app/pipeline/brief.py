@@ -1,10 +1,10 @@
-"""Woechentliche Einordnung je Konflikt: Claude schreibt aus den Zahlen der Seite einen kurzen Text,
-auf Deutsch und Englisch, gekennzeichnet als KI-Text.
+"""Weekly analysis per conflict: Claude writes a short text from the figures on the page,
+in German and English, labelled as an AI text.
 
-Grundlage sind ausschliesslich die Kennzahlen, die auch die Seite zeigt (app/data.py), plus die Titel der
-neuesten ReliefWeb-Berichte. Die uebergebenen Fakten werden mit dem Text gespeichert (briefs.facts), damit
-jede Aussage nachpruefbar bleibt. Laeuft montags; ein bereits vorhandener Text der Woche wird nicht ersetzt
-(ausser mit --force).
+It is based only on the key figures the page shows as well (app/data.py), plus the titles of the
+latest ReliefWeb reports. The facts passed on are stored with the text (briefs.facts), so that
+every statement can be verified. Runs on Mondays; a text that already exists for the week is not replaced
+(except with --force).
 
     python -m app.pipeline.brief [--force]
 """
@@ -61,7 +61,7 @@ def _iso(v):
 
 
 def facts(db: Session, code: str) -> dict:
-    """Die Zahlen, die Claude bekommt: kompakt, mit Quelle und Stand, nur was die Seite auch zeigt."""
+    """The figures Claude receives: compact, with source and date, only what the page shows as well."""
     c = conflicts.get(code)
     f: dict = {"konflikt": c.title, "heute": date.today().isoformat()}
     v = data.violence_monthly(db, code, months=6)
@@ -117,7 +117,7 @@ def facts(db: Session, code: str) -> dict:
 
 
 def parse(text: Optional[str]) -> Optional[dict]:
-    """JSON aus der Antwort holen (auch wenn Claude es in ```json einfasst)."""
+    """Get the JSON out of the answer (even if Claude wraps it in ```json)."""
     if not text:
         return None
     m = re.search(r"\{.*\}", text, re.S)
@@ -137,7 +137,7 @@ def generate(db: Session, force: bool = False, today: Optional[date] = None) -> 
     from app.models import Brief
     from app.upsert import upsert
     if not get_settings().ai_texts:
-        logger.info("Einordnung: KI-Texte sind abgeschaltet (AI_TEXTS=false), nichts zu tun")
+        logger.info("Analysis: AI texts are switched off (AI_TEXTS=false), nothing to do")
         return 0
     ws = week_start(today)
     todo = []
@@ -148,11 +148,11 @@ def generate(db: Session, force: bool = False, today: Optional[date] = None) -> 
             continue
         fx = climate.facts(db) if code == climate.CODE else facts(db, code)
         if len(fx) <= 2:
-            logger.warning("Einordnung %s: keine Daten, uebersprungen", code)
+            logger.warning("Analysis %s: no data, skipped", code)
             continue
         todo.append((code, fx))
     if not todo:
-        logger.info("Einordnung: nichts zu tun (Woche ab %s)", ws)
+        logger.info("Analysis: nothing to do (week from %s)", ws)
         return 0
     results = submit_and_wait([
         {"custom_id": f"brief-{code}", "max_tokens": 1500,
@@ -164,7 +164,7 @@ def generate(db: Session, force: bool = False, today: Optional[date] = None) -> 
     for code, fx in todo:
         texts = parse(results.get(f"brief-{code}"))
         if not texts:
-            logger.warning("Einordnung %s: keine verwertbare Antwort", code)
+            logger.warning("Analysis %s: no usable answer", code)
             continue
         rows = [{"conflict": code, "week_start": ws, "lang": lang, "text": t, "model": model,
                  "facts": json.dumps(fx, ensure_ascii=False), "created_at": datetime.now(timezone.utc)}
@@ -172,14 +172,14 @@ def generate(db: Session, force: bool = False, today: Optional[date] = None) -> 
         upsert(db, Brief, rows, ["conflict", "week_start", "lang"], ("text", "model", "facts", "created_at"))
         db.commit()
         n += 1
-    logger.info("Einordnung: %d von %d Konflikten geschrieben (Woche ab %s)", n, len(todo), ws)
+    logger.info("Analysis: %d of %d conflicts written (week from %s)", n, len(todo), ws)
     return n
 
 
 if __name__ == "__main__":
     from app.db import SessionLocal
-    ap = argparse.ArgumentParser(description="Woechentliche Einordnung schreiben")
-    ap.add_argument("--force", action="store_true", help="vorhandenen Text dieser Woche ersetzen")
+    ap = argparse.ArgumentParser(description="Write the weekly analysis")
+    ap.add_argument("--force", action="store_true", help="replace the existing text of this week")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     with SessionLocal() as s:

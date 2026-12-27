@@ -19,9 +19,9 @@ def test_age_status_and_humanize():
     assert H.age_status(ago(hours=1), NOW, 6, 24) == H.OK
     assert H.age_status(ago(hours=7), NOW, 6, 24) == H.WARN
     assert H.age_status(ago(hours=25), NOW, 6, 24) == H.STALE
-    assert H.humanize(None, NOW) == "noch nie"
-    assert H.humanize(ago(hours=5), NOW) == "vor 5 Stunden"
-    assert H.humanize(ago(days=3), NOW) == "vor 3 Tagen"
+    assert H.humanize(None, NOW) == "never"
+    assert H.humanize(ago(hours=5), NOW) == "5 hours ago"
+    assert H.humanize(ago(days=3), NOW) == "3 days ago"
 
 
 def test_decide_notification_flow():
@@ -70,13 +70,13 @@ def test_report_and_notification(db, ai_on):
         sent.append(msg)
         return not fail["on"]
 
-    H.run_check(db, now=NOW, sender=sender)                       # Senden scheitert -> Zustand nicht gespeichert
-    assert len(sent) == 1 and "AUSFALL: Opferzahlen" in sent[0]
+    H.run_check(db, now=NOW, sender=sender)                       # sending fails -> state not saved
+    assert len(sent) == 1 and "DOWN: Casualty figures" in sent[0]
     fail["on"] = False
     H.run_check(db, now=NOW + timedelta(minutes=30), sender=sender)
     assert len(sent) == 2
     H.run_check(db, now=NOW + timedelta(minutes=60), sender=sender)
-    assert len(sent) == 2                                          # jetzt ruhig
+    assert len(sent) == 2                                          # quiet now
 
 
 def test_admin_health_page(db, monkeypatch):

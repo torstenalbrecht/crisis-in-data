@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app.config import get_settings
 from app.db import Base
-from app import models  # noqa: F401  (alle Modelle registrieren)
+from app import models  # noqa: F401  (register all models)
 
 config = context.config
 config.set_main_option("sqlalchemy.url", get_settings().database_url)

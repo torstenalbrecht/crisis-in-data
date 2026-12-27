@@ -1,13 +1,13 @@
-"""Mittelpunkte der Verwaltungsgebiete fuer die Bezirkskarte erzeugen (einmalig bzw. bei neuen Krisen).
+"""Create the centres of the administrative areas for the district map (once, or for new crises).
 
-Quelle: geoBoundaries (gbOpen, vereinfachte Grenzen), https://www.geoboundaries.org -- Lizenz je Land in der
-Ausgabedatei. Ergebnis: app/refdata/admin/<ISO3>.json mit
+Source: geoBoundaries (gbOpen, simplified borders), https://www.geoboundaries.org -- licence per country in the
+output file. Result: app/refdata/admin/<ISO3>.json with
   adm1: [{"n": Name, "lat", "lon"}]
-  adm2: [{"n": Name, "a1": Name des umgebenden adm1, "lat", "lon"}]
-Die Karte ordnet die Bezirksnamen aus HDX HAPI diesen Punkten zu (app/admin_points.py).
+  adm2: [{"n": name, "a1": name of the surrounding adm1, "lat", "lon"}]
+The map matches the district names from HDX HAPI to these points (app/admin_points.py).
 
-    python scripts/build_admin_points.py            # alle Krisen aus app/conflicts.py
-    python scripts/build_admin_points.py SDN COD    # nur diese
+    python scripts/build_admin_points.py            # all crises from app/conflicts.py
+    python scripts/build_admin_points.py SDN COD    # only these
 """
 import json
 import sys
@@ -26,7 +26,7 @@ def fetch(url: str):
 
 
 def ring_area_centroid(ring):
-    """Flaeche (mit Vorzeichen) und Schwerpunkt eines Rings (Gauss'sche Trapezformel)."""
+    """Area (signed) and centroid of a ring (Gauss's shoelace formula)."""
     a = cx = cy = 0.0
     for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
         f = x1 * y2 - x2 * y1
@@ -49,7 +49,7 @@ def polygons(geom):
 
 
 def centroid(geom):
-    """Schwerpunkt des groessten Teilpolygons (Inseln und Exklaven ziehen den Punkt nicht ins Meer)."""
+    """Centroid of the largest partial polygon (islands and exclaves don't pull the point into the sea)."""
     best = None
     for poly in polygons(geom):
         a, c = ring_area_centroid([tuple(p[:2]) for p in poly[0]])

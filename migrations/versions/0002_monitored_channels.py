@@ -21,8 +21,8 @@ def upgrade() -> None:
         "monitored_channels",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("kind", sa.String(32), nullable=False),        # "telegram" | "rss" | "tiktok"
-        sa.Column("handle", sa.String(512), nullable=False),     # Kanal-Username / Feed-URL
-        sa.Column("bundesland", sa.String(32), nullable=True),   # None = Bund
+        sa.Column("handle", sa.String(512), nullable=False),     # channel username / feed URL
+        sa.Column("bundesland", sa.String(32), nullable=True),   # None = federal level
         sa.Column("active", sa.Boolean(), nullable=False, server_default=sa.true()),
         sa.Column("added_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column("added_from_candidate_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("candidate_sources.id"), nullable=True),

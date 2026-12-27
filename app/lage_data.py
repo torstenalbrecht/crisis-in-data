@@ -1,8 +1,8 @@
-"""Daten fuer die Karte.
+"""Data for the map.
 
-- district_map: ACLED-Zahlen je Kreis aus HDX HAPI (kein ACLED-Konto noetig), Standard.
-- event_points: ACLED-Einzelereignisse, nur wenn ein ACLED-API-Zugang besteht.
-ACLED-Bedingungen: Ereignisse werden nur aggregiert gezeigt (Zahlen je Ort), keine Einzelereignis-Texte.
+- district_map: ACLED figures per district from HDX HAPI (no ACLED account needed), default.
+- event_points: single ACLED events, only if there is ACLED API access.
+ACLED terms: events are only shown aggregated (numbers per place), no texts of single events.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def _today() -> date:
 
 
 def event_points(db: Session, code: str, days: int = 30, today: Optional[date] = None) -> list:
-    """Ereignisse je Ort (gerundete Koordinaten) fuer die Karte -- nur Zaehlungen, keine Einzeltexte."""
+    """Events per place (rounded coordinates) for the map -- counts only, no single texts."""
     from app.models import ConflictEvent as E
     today = today or _today()
     rows = db.execute(select(E.location, E.admin1, E.latitude, E.longitude, E.fatalities, E.civilian_targeting)
@@ -39,7 +39,7 @@ MAP_MONTHS = 3
 
 
 def district_map(db: Session, code: str, months: int = MAP_MONTHS) -> dict:
-    """ACLED-Ereignisse und Todesopfer je Kreis der letzten `months` Monate (HDX HAPI), mit Kartenpunkten."""
+    """ACLED events and fatalities per district of the last `months` months (HDX HAPI), with map points."""
     from app import admin_points, conflicts
     from app.collectors.hapi_collector import ADM2_DATASET
     from app.models import HumanitarianIndicator as H

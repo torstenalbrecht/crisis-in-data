@@ -16,7 +16,7 @@ def test_safe_markdown_strips_script_and_js_links():
 
 
 def test_no_inline_scripts_in_templates():
-    """CSP erlaubt nur Skripte vom eigenen Server: keine Inline-Skripte oder Event-Handler in Templates."""
+    """The CSP only allows scripts from our own server: no inline scripts or event handlers in templates."""
     import glob
     for path in glob.glob("app/templates/*.html"):
         src = open(path).read()

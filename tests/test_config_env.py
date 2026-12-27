@@ -1,4 +1,4 @@
-"""Leere Werte aus .env.example duerfen den Start nicht verhindern (z. B. DIP_API_KEY=)."""
+"""Empty values from .env.example must not prevent the start (e.g. DIP_API_KEY=)."""
 from app.config import Settings
 
 

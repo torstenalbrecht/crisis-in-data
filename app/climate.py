@@ -1,11 +1,11 @@
-"""Klimakrise: Seite /lage/klima.
+"""Climate crisis: page /lage/klima.
 
-Anders als die anderen Krisen ist die Klimakrise kein Land. Die Seite zeigt deshalb globale Messreihen
-(Temperatur, CO2, arktisches Meereis) und wetterbedingte Katastrophen weltweit. Sie steht nicht in
-app/conflicts.py, damit die laenderbezogenen Collectors (HDX HAPI, ACLED, ReliefWeb-Berichte) sie nicht
-anfassen; Navigation, Startseite, Sitemap und Einordnung nehmen sie ueber dieses Modul auf.
+Unlike the other crises, the climate crisis is not a country. The page therefore shows global measurement series
+(temperature, CO2, Arctic sea ice) and weather-related disasters worldwide. It is not in
+app/conflicts.py, so that the country-based collectors (HDX HAPI, ACLED, ReliefWeb reports) don't
+touch it; navigation, home page, sitemap and analysis include it via this module.
 
-Abschalten: CLIMATE_ENABLED=false.
+Switch off: CLIMATE_ENABLED=false.
 """
 from __future__ import annotations
 
@@ -22,15 +22,15 @@ from app.collectors.climate_collector import (CATEGORY_ORDER, CODE, IND_CO2, IND
 from app.config import get_settings
 
 SLUG = "klima"
-ACTIVE = ("alert", "current", "ongoing")   # ReliefWeb-Status einer noch laufenden Katastrophe
+ACTIVE = ("alert", "current", "ongoing")   # ReliefWeb status of a disaster that is still ongoing
 BASELINE = "1951–1980"           # NASA GISTEMP
-BASELINE_PI = "1850–1900"        # vorindustriell (Copernicus, Bezug des 1,5-Grad-Ziels)
-BASELINE_COMMON = "1991–2020"    # gemeinsamer Bezug fuer den Vergleich beider Quellen
+BASELINE_PI = "1850–1900"        # pre-industrial (Copernicus, reference of the 1.5 degree target)
+BASELINE_COMMON = "1991–2020"    # common reference for comparing both sources
 
 
 @dataclass(frozen=True)
 class ClimateMeta:
-    """Gleiche Schnittstelle wie Conflict, soweit Navigation, Startseite und Feed sie brauchen."""
+    """Same interface as Conflict, as far as navigation, home page and feed need it."""
     code: str = CODE
     slug: str = SLUG
     label: str = "Klima"
@@ -70,10 +70,10 @@ def _today() -> date:
     return datetime.now(timezone.utc).date()
 
 
-# ── Messreihen ─────────────────────────────────────────────────────────────────────────────────
+# ── Measurement series ─────────────────────────────────────────────────────────────────────────────
 
 def temperature(db: Session) -> dict:
-    """Jahresmittel seit 1880, juengster Monat und Mittel des laufenden Jahres bisher."""
+    """Annual means since 1880, latest month and mean of the current year so far."""
     years = [{"x": r.period_start, "value": round(r.value, 2)} for r in _rows(db, "temperature", IND_TEMP_YEAR)]
     months = [{"x": r.period_start, "value": r.value} for r in _rows(db, "temperature", IND_TEMP_MONTH)]
     out = {"years": years, "latest_month": months[-1] if months else None, "ytd": None, "warmest": None}
@@ -81,7 +81,7 @@ def temperature(db: Session) -> dict:
         last = months[-1]["x"]
         cur = [m["value"] for m in months if m["x"].year == last.year]
         if years and years[-1]["x"].year == last.year:
-            cur = []            # Jahr ist schon vollstaendig
+            cur = []            # the year is already complete
         if cur:
             out["ytd"] = {"year": last.year, "months": len(cur), "value": round(sum(cur) / len(cur), 2)}
     if years:
@@ -96,7 +96,7 @@ def temperature(db: Session) -> dict:
 
 
 def era5(db: Session) -> dict:
-    """Copernicus ERA5: Jahresmittel gegenueber 1850-1900 seit 1940, laufendes Jahr bisher, juengster Tag."""
+    """Copernicus ERA5: annual means against 1850-1900 since 1940, current year so far, latest day."""
     years = [{"x": r.period_start, "value": round(r.value, 2)} for r in _rows(db, "temperature-era5",
                                                                               IND_ERA5[("year", "pi")])]
     days = _rows(db, "temperature-era5", IND_ERA5[("day", "pi")])
@@ -118,9 +118,9 @@ def era5(db: Session) -> dict:
 
 
 def compare(db: Session, n: int = 10) -> dict:
-    """NASA und Copernicus auf denselben Bezug (1991-2020) gebracht: NASA-Werte minus ihr eigenes Mittel
-    1991-2020. So zeigt sich, ob beide Quellen dasselbe sagen; die Bezugszeitraeume der Anbieter selbst
-    sind nicht vergleichbar."""
+    """NASA and Copernicus brought to the same reference (1991-2020): NASA values minus their own mean
+    1991-2020. This shows whether both sources say the same; the reference periods of the providers themselves
+    are not comparable."""
     nasa = {r.period_start.year: r.value for r in _rows(db, "temperature", IND_TEMP_YEAR)}
     ref = [nasa[y] for y in range(1991, 2021) if y in nasa]
     era = {r.period_start.year: r.value for r in _rows(db, "temperature-era5", IND_ERA5[("year", "91")])}
@@ -134,7 +134,7 @@ def compare(db: Session, n: int = 10) -> dict:
 
 
 def co2(db: Session) -> dict:
-    """Jahresmittel (nur volle Jahre) und juengster Monat; Vergleich mit demselben Monat ein Jahr vorher."""
+    """Annual means (full years only) and latest month; comparison with the same month a year before."""
     rows = _rows(db, "co2", IND_CO2)
     if not rows:
         return {"years": [], "latest": None}
@@ -163,7 +163,7 @@ def sea_ice(db: Session) -> dict:
             "loss_pct": round(100 * (1 - years[-1]["value"] / first["value"])) if first["value"] else None}
 
 
-# ── Katastrophen ───────────────────────────────────────────────────────────────────────────────
+# ── Disasters ── ───────────────────────────────────────────────────────────────────────────────
 
 def _disaster_rows(db: Session, days: int) -> list:
     from app.models import Disaster
@@ -201,7 +201,7 @@ def disaster_points(db: Session, days: int = 365) -> list:
 
 
 def displacement(db: Session, months: int = 6, limit: int = 10) -> dict:
-    """IDMC: Vertreibungen durch wetterbedingte Katastrophen je Land, juengste `months` Monate mit Daten."""
+    """IDMC: displacements by weather-related disasters per country, latest `months` months with data."""
     rows = _rows(db, "disaster-displacement", IND_DISPLACED)
     if not rows:
         return {"items": [], "total": 0}
@@ -216,7 +216,7 @@ def displacement(db: Session, months: int = 6, limit: int = 10) -> dict:
             "since": since, "until": last}
 
 
-# ── Zusammenstellung ───────────────────────────────────────────────────────────────────────────
+# ── Putting it together ───────────────────────────────────────────────────────────────────────────
 
 def tiles(temp: dict, c: dict, ice: dict, dis: dict, disp: dict, e5: Optional[dict] = None) -> list:
     out = []
@@ -273,20 +273,20 @@ def page(db: Session, lang: str) -> dict:
 
 
 def card(db: Session, lang: str) -> dict:
-    """Startseite: Kacheln und die Temperaturkurve der letzten Jahrzehnte."""
+    """Home page: tiles and the temperature curve of the last decades."""
     from app import data
     temp, c, ice, e5 = temperature(db), co2(db), sea_ice(db), era5(db)
     dis, disp = disasters(db), displacement(db)
     b = data.briefs(db, CODE, lang, limit=1)
     t = tiles(temp, c, ice, dis, disp, e5)
-    if any(x.get("era5") for x in t):          # auf der Startseite nur eine Temperatur-Kachel
+    if any(x.get("era5") for x in t):          # only one temperature tile on the home page
         t = [x for x in t if x["source"] != "NASA GISTEMP"]
     return {"conflict": META, "climate": True, "tiles": t[:4],
             "temperature": temp["years"][-75:], "brief": b[0] if b else None}
 
 
 def facts(db: Session) -> dict:
-    """Zahlen fuer die woechentliche Einordnung (app/pipeline/brief.py)."""
+    """Figures for the weekly analysis (app/pipeline/brief.py)."""
     temp, c, ice = temperature(db), co2(db), sea_ice(db)
     dis, disp = disasters(db, days=30, limit=15), displacement(db, months=3)
     f: dict = {"thema": "Klimakrise (global)", "heute": _today().isoformat()}

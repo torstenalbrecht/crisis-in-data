@@ -1,10 +1,10 @@
-# Mittelpunkte der Verwaltungsgebiete
+# Centroids of administrative areas
 
-Erzeugt mit `python scripts/build_admin_points.py` aus **geoBoundaries** (gbOpen, vereinfachte Grenzen),
-<https://www.geoboundaries.org>. Je Land steht die Lizenz der Ausgangsdaten in der Datei (`license`, `provider`):
-CC BY 4.0, CC BY 3.0 IGO, ODbL 1.0 (OpenStreetMap) oder gemeinfrei. Die Dateien enthalten nur Namen und
-Mittelpunkte, keine Grenzen. Für Inhalte unter ODbL gilt: Weitergabe unter derselben Lizenz, Quelle nennen.
+Generated with `python scripts/build_admin_points.py` from **geoBoundaries** (gbOpen, simplified boundaries),
+<https://www.geoboundaries.org>. For each country the file states the licence of the source data (`license`, `provider`):
+CC BY 4.0, CC BY 3.0 IGO, ODbL 1.0 (OpenStreetMap) or public domain. The files only contain names and centroids, no
+boundaries. For content under ODbL: share under the same licence and name the source.
 
-Neue Krise: ISO3 in `app/conflicts.py` eintragen, dann `python scripts/build_admin_points.py <ISO3>`.
-Nicht zugeordnete Kreisnamen aus HDX HAPI zeigt `python -m app.admin_points`; fehlende Schreibweisen
-gehören in `ALIASES` in `app/admin_points.py`.
+New crisis: enter the ISO3 code in `app/conflicts.py`, then run `python scripts/build_admin_points.py <ISO3>`.
+`python -m app.admin_points` shows district names from HDX HAPI that couldn't be matched; missing spellings belong in
+`ALIASES` in `app/admin_points.py`.

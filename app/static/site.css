@@ -1,6 +1,6 @@
-/* Crisis in Data — oeffentliche Seiten.
-   Kuehles Kartenpapier, blauschwarze Tinte; Konfliktfarben geografisch (Mittelmeer, Sahel),
-   Pflaume nur fuer Gewalt gegen Zivilisten. Literata fuer Lesetext, Archivo schmal fuer Zahlen und Navigation. */
+/* Crisis in Data — public pages.
+   Cool map paper, blue-black ink; conflict colours by geography (Mediterranean, Sahel),
+   plum only for violence against civilians. Literata for reading text, condensed Archivo for figures and navigation. */
 
 @font-face { font-family: "Literata"; font-style: normal; font-weight: 400; font-display: swap;
   src: url("/static/vendor/fonts/literata-latin-400-normal.woff2") format("woff2");
@@ -34,14 +34,14 @@
   --jemen: #A34A35;
   --ukraine: #24877F;
   --klima: #B4531F;
-  /* Temperaturabweichung: kalt bis warm (an die "Warming Stripes" angelehnt) */
+  /* Temperature anomaly: cold to warm (based on the "Warming Stripes") */
   --cold-3: #2C5F94; --cold-2: #5B8CC0; --cold-1: #9CB9DA;
   --warm-1: #E7A58A; --warm-2: #D46A4A; --warm-3: #B3302A; --warm-4: #7E1620;
   /* Katastrophenarten */
   --dis-flood: #2F6F8F; --dis-storm: #6658A6; --dis-drought: #A8742A;
   --dis-heat: #C0392B; --dis-fire: #D9661F; --dis-cold: #5FA3C9;
   --harm: #90286B;
-  --c: var(--ink);                 /* Farbe des jeweiligen Konflikts */
+  --c: var(--ink);                 /* colour of the conflict in question */
   --serif: "Literata", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --measure: 66ch;
@@ -88,7 +88,7 @@ a:hover { text-decoration-thickness: 2px; }
 .skip:focus { left: .5rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* ── Kopf ── */
+/* ── Header ── */
 .masthead {
   display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
   padding: 1.1rem var(--gutter); border-bottom: 1px solid var(--rule);
@@ -118,7 +118,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 main { padding: 0 var(--gutter) 4rem; max-width: 78rem; margin: 0 auto; }
 
-/* ── Typografie ── */
+/* ── Typography ── */
 h1, h2, h3 { font-family: var(--sans); font-weight: 650; line-height: 1.12; letter-spacing: -.01em; margin: 0; }
 h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-stretch: 75%; }
 h2 { font-size: clamp(1.35rem, 2.4vw, 1.7rem); font-stretch: 82%; }
@@ -146,7 +146,7 @@ p { margin: 0 0 1em; }
 .crumbs a { color: var(--muted); }
 .conflict-head { border-left: 6px solid var(--c); padding-left: 1rem; }
 
-/* ── Die beiden Konfliktschauplaetze ── */
+/* ── The two conflict theatres ── */
 .theatres { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem); margin: 1rem 0 3rem; }
 .theatre { border-top: 6px solid var(--c); padding-top: 1rem; }
 .theatre h2 a { text-decoration: none; }
@@ -163,7 +163,7 @@ p { margin: 0 0 1em; }
 .klima { --c: var(--klima); }
 .theatre .more { font-family: var(--sans); font-stretch: 92%; margin-top: .4rem; }
 
-/* ── Abschnitte ── */
+/* ── Sections ── */
 .section { margin: 3rem 0; }
 .section > h2 { margin-bottom: 1rem; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20rem); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
@@ -179,7 +179,7 @@ p { margin: 0 0 1em; }
 .provenance dt { font-family: var(--sans); font-weight: 650; font-stretch: 88%; }
 .provenance dd { margin: .2rem 0 0; color: var(--muted); font-size: .98rem; }
 
-/* ── Karte ── */
+/* ── Map ── */
 .map { height: clamp(20rem, 55vh, 34rem); background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; }
 .map .leaflet-container, .map.leaflet-container { background: var(--paper); font-family: var(--sans); }
 .map-fallback { padding: 1rem; }
@@ -189,14 +189,14 @@ p { margin: 0 0 1em; }
 .leaflet-control-attribution a { color: var(--muted); }
 .leaflet-bar a { background: var(--paper); color: var(--ink); border-color: var(--rule); }
 
-/* ── Tabellen ── */
+/* ── Tables ── */
 table.data { width: 100%; border-collapse: collapse; font-family: var(--sans); font-stretch: 90%; font-size: .97rem; }
 .data caption { text-align: left; font-weight: 650; font-stretch: 85%; font-size: 1.1rem; padding-bottom: .5rem; }
 .data th, .data td { padding: .45rem .2rem; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
 .data thead th { font-weight: 500; color: var(--muted); border-bottom-color: var(--ink); }
 .data .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* ── Listen von Beitraegen ── */
+/* ── Lists of posts ── */
 .items { list-style: none; padding: 0; margin: 0; }
 .items li { padding: .7rem 0; border-bottom: 1px solid var(--rule); }
 .items li:first-child { border-top: 1px solid var(--rule); }
@@ -212,7 +212,7 @@ details.brief-old[open] summary { margin-bottom: .8rem; }
   background: var(--ink); color: var(--paper); border-radius: 2px; cursor: pointer; text-decoration: none; display: inline-block; }
 .btn.ghost { background: transparent; color: var(--ink); }
 
-/* ── Kennzahl-Kacheln ── */
+/* ── Key figure tiles ── */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 1.25rem 1.75rem; margin: 0 0 2rem; }
 .tile { display: flex; flex-direction: column; border-top: 2px solid var(--c); padding-top: .6rem; }
 .tile dt { order: 2; font-family: var(--sans); font-stretch: 92%; font-size: .98rem; line-height: 1.3; margin-top: .25rem; }
@@ -224,7 +224,7 @@ details.brief-old[open] summary { margin-bottom: .8rem; }
 @media (min-width: 900px) { .detail > .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .fig.big { font-size: clamp(2rem, 4vw, 2.8rem); margin: .3rem 0; }
 
-/* ── Diagramme ── */
+/* ── Charts ── */
 .chart-title { font-size: 1rem; font-stretch: 88%; font-weight: 620; margin: .2rem 0 .7rem; line-height: 1.3; }
 .chart { margin: 0 0 1rem; }
 .plot { position: relative; height: 11rem; border-bottom: 1px solid var(--ink); margin-top: 1.1rem; }
@@ -258,7 +258,7 @@ details.chart-data summary { cursor: pointer; font-family: var(--sans); font-str
 details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4rem; }
 .data.compact { margin-top: .8rem; font-size: .9rem; }
 
-/* Waagerechte Balken */
+/* Horizontal bars */
 .hbars { list-style: none; padding: 0; margin: 0; font-family: var(--sans); font-stretch: 90%; font-size: .93rem; }
 .hbars li { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr) 4.2rem; align-items: center; gap: .6rem; padding: .28rem 0; }
 .hbars .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -268,7 +268,7 @@ details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4re
 .hbars .s { background: var(--harm); }
 .hbars .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
-/* IPC-Phasen (Farben der IPC-Konvention) */
+/* IPC phases (colours of the IPC convention) */
 .ipc { display: flex; height: 2.4rem; gap: 2px; margin: .2rem 0 .8rem; }
 .ipc span { min-width: 2px; }
 .p1 { background: #CDFACD; } .p2 { background: #FAE61E; } .p3 { background: #E67800; } .p4 { background: #C80000; } .p5 { background: #640000; }
@@ -356,7 +356,7 @@ details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4re
 .items.disasters li { break-inside: avoid; }
 .tile .fig .u { font-size: .55em; font-weight: 600; letter-spacing: 0; }
 
-/* ── Orte: Suche und Ortsseiten ── */
+/* ── Places: search and place pages ── */
 .placesearch { position: relative; max-width: 36rem; margin: 0 0 1rem; font-family: var(--sans); }
 .placesearch label { display: block; font-weight: 650; font-stretch: 90%; margin-bottom: .35rem; }
 .placesearch .ps-row { display: flex; gap: .5rem; }
@@ -378,11 +378,11 @@ details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4re
 .crisis-tag { font-size: .8rem; font-weight: 650; color: var(--c); }
 .btn + .btn { margin-left: .5rem; }
 
-/* IRC-Watchlist-Platz auf der Startseite */
+/* IRC watchlist rank on the home page */
 .watchlist-note { margin: 0 0 1rem; max-width: 70ch; }
 .theatre .rank { margin: -.2rem 0 .4rem; font-weight: 600; }
 
-/* ── Startseite (Ortssuche oben, laufende Krisen, Bildzeuge, Presse) ── */
+/* ── Home page (place search at the top, current crises, Bildzeuge, press) ── */
 .home-hero { padding: clamp(2rem, 6vw, 4rem) 0 2.5rem; max-width: 52rem; }
 .home-hero h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); line-height: 1.05; max-width: 16ch; margin: 0; }
 .home-hero .lede { margin: 1rem 0 1.75rem; }
@@ -434,3 +434,12 @@ details.chart-data .scroll { max-height: 16rem; overflow: auto; margin-top: .4re
 .btn.inv { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .btn.inv.ghost { background: transparent; color: var(--paper); }
 .home-press a:focus-visible { outline-color: var(--paper); }
+
+/* ─── Assay (/assay/): the tool comes from Assay (tool.css), only layout and colours here ─── */
+.aspage { max-width: 1080px; margin: 0 auto; padding: 1.5rem var(--gutter) 3rem; }
+.as { --acc: var(--gaza); --ok: var(--kongo); --bad: var(--warm-3); --note: var(--sudan); --panel: var(--rule);
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; scroll-margin-top: 4rem; }
+.as section { scroll-margin-top: 4rem; }
+.asnav { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-family: var(--sans); font-size: .92rem; margin: 0 0 1.2rem; }
+.asnav a { text-decoration: none; color: var(--muted); } .asnav a:hover { color: var(--ink); }
+.asfoot { font-family: var(--sans); font-size: .85rem; color: var(--muted); border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1rem; }

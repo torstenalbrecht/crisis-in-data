@@ -1,4 +1,4 @@
-"""Uebersetzungen der Lagebilder (englische Fassung fuer conflictsindata.org/en)
+"""Translations of the situation summaries (English version for conflictsindata.org/en)
 
 Revision ID: 0018_summary_translations
 Revises: 0017_remove_afd_tables

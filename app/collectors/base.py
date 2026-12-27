@@ -14,7 +14,7 @@ class RawItem:
     url: Optional[str]
     published_at: datetime
     bundesland: Optional[str] = None
-    category: Optional[str] = None   # ungenutzt (frueher Akteurskanaele)
+    category: Optional[str] = None   # unused (formerly channels of actors)
 
 
 class BaseCollector(ABC):

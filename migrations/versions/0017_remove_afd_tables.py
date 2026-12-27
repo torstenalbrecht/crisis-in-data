@@ -1,10 +1,10 @@
-"""Altlasten des AfD-Monitors entfernen: Tabellen fuer Programme, Personen, Changelog, Demos,
-abgeordnetenwatch, Meta-Werbebibliothek, OParl und die Analyse-Caches.
+"""Remove leftovers of the AfD-Monitor: tables for programmes, persons, changelog, demos,
+abgeordnetenwatch, Meta ad library, OParl and the analysis caches.
 
 Revision ID: 0017_remove_afd_tables
 Revises: 0016_conflict_monitor
 
-Nicht umkehrbar: die Daten werden geloescht. Vorher sichern, falls sie noch gebraucht werden:
+Not reversible: the data is deleted. Back it up first if it is still needed:
   pg_dump -t 'aw_*' -t meta_ads -t council_papers ... > afd_altdaten.sql
 """
 from alembic import op
@@ -24,7 +24,7 @@ TABLES = (
 
 
 def upgrade():
-    # Verknuepfung YouTube -> Person faellt weg (DROP COLUMN entfernt auch den Fremdschluessel)
+    # The link YouTube -> person goes away (DROP COLUMN also removes the foreign key)
     op.execute("ALTER TABLE youtube_videos DROP COLUMN IF EXISTS person_id")
     op.execute("ALTER TABLE youtube_channels DROP COLUMN IF EXISTS person_id")
     op.execute("DROP TABLE IF EXISTS persons CASCADE")
@@ -33,4 +33,4 @@ def upgrade():
 
 
 def downgrade():
-    raise RuntimeError("0017 loescht Daten und ist nicht umkehrbar; Datenbank aus der Sicherung wiederherstellen.")
+    raise RuntimeError("0017 deletes data and is not reversible; restore the database from the backup.")

@@ -1,4 +1,4 @@
-"""Orte: Index aus den Daten, Suche, Ortsseiten, Bericht auf Knopfdruck, HAPI-Laenderliste, Sitemap."""
+"""Places: index from the data, search, place pages, report on demand, HAPI list of countries, sitemap."""
 import json
 import os
 from datetime import date, datetime, timezone
@@ -51,7 +51,7 @@ def world(site):
     places._INDEX.places = []
 
 
-# ── Index und Suche ──
+# ── Index and search ──
 
 def test_index_comes_from_the_data(world):
     from app import places
@@ -60,7 +60,7 @@ def test_index_comes_from_the_data(world):
     idx = places.index(s)
     keys = {p.key for p in idx}
     assert {"AFG", "PSE", "SDN", "AFG/Kabul", "AFG/Hérat", "AFG/Kabul/Kabul City", "SDN/Nord"} <= keys
-    assert "AFG/Afghanistan HRP 2026" not in keys and "SDN/Plan" not in keys       # Aufrufnamen sind keine Orte
+    assert "AFG/Afghanistan HRP 2026" not in keys and "SDN/Plan" not in keys       # names of appeals are not places
     assert not any(p.code == "KLIMA" for p in idx)
     sdn = places.resolve(s, "sdn")
     assert sdn.code == "SUDAN" and sdn.crisis.slug == "sudan"
@@ -82,12 +82,12 @@ def test_search_ranks_and_folds(world):
     assert places.search(s, "herat")[0].key == "AFG/Hérat"
     assert places.search(s, "city")[0].key == "AFG/Kabul/Kabul City"
     kab = [p.key for p in places.search(s, "kabul")]
-    assert kab[:2] == ["AFG/Kabul", "AFG/Kabul/Kabul City"]                  # Gebiet vor Kreis
+    assert kab[:2] == ["AFG/Kabul", "AFG/Kabul/Kabul City"]                  # area before district
     assert places.search(s, "a") == [] and places.search(s, "") == []
     s.close()
 
 
-# ── Seiten ──
+# ── Pages ──
 
 def test_search_page_api_and_nav(world):
     c, _ = world
@@ -136,7 +136,7 @@ def test_area_queries_are_filtered(world):
     _, factory = world
     s = factory()
     assert data.ipc(s, "AFG", admin1="Kabul")["current"]["phases"]["1"] == 1000
-    assert data.ipc(s, "AFG")["current"]["phases"]["1"] == 10000                 # landesweit, nicht summiert
+    assert data.ipc(s, "AFG")["current"]["phases"]["1"] == 10000                 # nationwide, not summed up
     assert data.idps(s, "AFG", admin1="Hérat")["latest"]["value"] == 900
     reg = data.violence_regions(s, "AFG", admin1="Kabul")
     assert [r["label"] for r in reg["items"]] == ["Kabul City", "Paghman"] and reg["items"][0]["fatalities"] == 60
@@ -145,7 +145,7 @@ def test_area_queries_are_filtered(world):
     s.close()
 
 
-# ── Faktenblaetter, Berichte, Schnittstelle ──
+# ── Fact sheets, reports, interface ──
 
 def run_facts(factory, now=None):
     from app.pipeline import place_facts
@@ -174,7 +174,7 @@ def test_factsheets_version_only_on_change(world):
     assert country["appeal_funding"]["years"][0]["funded_pct"] == 30 and country["weather_disasters"]["count"] == 1
     n_before = s.scalar(select(func.count(m.PlaceFacts.id)))
     s.close()
-    st = run_facts(factory, datetime(2026, 12, 2, tzinfo=timezone.utc))           # nichts geaendert
+    st = run_facts(factory, datetime(2026, 12, 2, tzinfo=timezone.utc))           # nothing changed
     assert st["new"] == 0 and st["changed"] == 0 and st["unchanged"] >= 10
     s = factory()
     assert s.scalar(select(func.count(m.PlaceFacts.id))) == n_before
@@ -186,7 +186,7 @@ def test_factsheets_version_only_on_change(world):
     s.commit()
     s.close()
     st = run_facts(factory, datetime(2026, 12, 3, tzinfo=timezone.utc))
-    assert st["changed"] >= 2                                                    # Kabul und Afghanistan
+    assert st["changed"] >= 2                                                    # Kabul and Afghanistan
     s = factory()
     assert json.loads(place_facts.latest(s, "AFG/Kabul").facts)["indicators"]["internally_displaced"]["people"] == 5000
     s.close()
@@ -210,10 +210,10 @@ def test_weekly_reports_only_for_changed_sheets(world, monkeypatch, ai_on):
     s = factory()
     n = place_reports.run(s, submit=fake)
     assert n == len(sent) >= 10 and sent[0]["model"] == get_settings().report_model
-    assert json.loads(sent[0]["messages"][0]["content"])["place"]["level"] == "country"    # Laender zuerst
+    assert json.loads(sent[0]["messages"][0]["content"])["place"]["level"] == "country"    # countries first
     assert "Faktenblatt" in sent[0]["system"]
     sent.clear()
-    assert place_reports.run(s, submit=fake) == 0 and not sent                    # nichts geaendert, nichts bezahlt
+    assert place_reports.run(s, submit=fake) == 0 and not sent                    # nothing changed, nothing paid
     s.close()
     page = c.get("/ort/afg/kabul").text
     assert "Report AFG/Kabul" in page and "AI" in page and "Newer figures" not in page
@@ -275,9 +275,9 @@ def test_api_and_downloads(world, monkeypatch):
     assert hist["key"] == "AFG/Kabul" and len(hist["versions"]) == 1
     vid = hist["versions"][0]["id"]
     assert c.get(f"/api/v1/ort/afg/kabul/version/{vid}").json()["version"]["id"] == vid
-    assert c.get(f"/api/v1/ort/afg/herat/version/{vid}").status_code == 404     # Fassung eines anderen Ortes
+    assert c.get(f"/api/v1/ort/afg/herat/version/{vid}").status_code == 404     # version of another place
     assert c.get("/api/v1/ort/afg/nowhere").status_code == 404
-    sdn = c.get("/api/v1/ort/sdn").json()                                         # Krisenland: Daten, keine Weiterleitung
+    sdn = c.get("/api/v1/ort/sdn").json()                                         # crisis country: data, no redirect
     assert sdn["place"]["key"] == "SDN" and sdn["facts"]["indicators"]["people_in_need"]["people"] == 5000
     csv = c.get("/ort/afg/kabul/daten.csv")
     assert csv.status_code == 200 and "crisisindata-afg-kabul.csv" in csv.headers["content-disposition"]
@@ -315,7 +315,7 @@ def test_hapi_country_codes(monkeypatch):
     codes = hc.country_codes(httpx.Client(transport=httpx.MockTransport(ok)))
     assert codes[:2] == [("GAZA", "PSE"), ("SUDAN", "SDN")]
     assert ("AFG", "AFG") in codes and ("HTI", "HTI") in codes
-    assert ("SDN", "SDN") not in codes and ("PSE", "PSE") not in codes        # schon als Krise dabei
+    assert ("SDN", "SDN") not in codes and ("PSE", "PSE") not in codes        # already included as a crisis
     fail = hc.country_codes(httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500))))
     assert {iso for _, iso in fail} >= set(FALLBACK_HRP)
 

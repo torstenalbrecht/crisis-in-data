@@ -1,9 +1,9 @@
-"""Integrationstest gegen ein ECHTES PostgreSQL (uebersprungen, wenn TEST_PG_URL fehlt).
+"""Integration test against a REAL PostgreSQL (skipped if TEST_PG_URL is missing).
 
   TEST_PG_URL=postgresql+psycopg2://postgres@localhost:5432/cidtest pytest tests/test_postgres.py
 
-Prueft, was SQLite nicht kann: Upserts und Abfragen der Datenseite auf PostgreSQL.
-Legt die Tabellen selbst an und loescht sie danach wieder -> NUR gegen eine Testdatenbank verwenden!
+Checks what SQLite can't do: upserts and queries of the data site on PostgreSQL.
+Creates the tables itself and drops them afterwards -> ONLY use it with a test database!
 """
 import os
 from datetime import datetime, timezone
@@ -40,7 +40,7 @@ def test_stats_upsert(db):
     c.record("/a", "web", ip="3.3.3.3", ua="Firefox", now=now)
     assert c.flush(db) > 0
     r = db.query(P).filter(P.path == "/a").one()
-    assert (r.views, r.visitors) == (3, 3)        # Aufrufe addiert; Tages-Hashes bleiben im RAM -> 3 verschiedene Besucher
+    assert (r.views, r.visitors) == (3, 3)        # views added; daily hashes stay in RAM -> 3 different visitors
 
 
 def test_health_state_and_sitemap(db):
@@ -55,7 +55,7 @@ def test_health_state_and_sitemap(db):
     health.run_check(db, notify=False)
     assert db.get(m.AppState, health.STATE_KEY) is not None
     paths = {e.path for e in collect_entries(db)}
-    assert "/lage/gaza" in paths and not any(p.startswith("/en") for p in paths)   # nur Englisch, ohne Praefix
+    assert "/lage/gaza" in paths and not any(p.startswith("/en") for p in paths)   # English only, without a prefix
 
 
 def test_persist_items_dedupe_on_pg(db):

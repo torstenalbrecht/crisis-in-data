@@ -1,6 +1,6 @@
-/* Crisis in Data: Karte auf der Lagebild-Seite.
-   Keine Kachel-Server: Ländergrenzen kommen als GeoJSON aus /static/vendor/geo,
-   Ereignisse aus /api/lage/<code>/points. Alles vom eigenen Server. */
+/* Crisis in Data: map on the situation page.
+   No tile servers: country borders come as GeoJSON from /static/vendor/geo,
+   events from /api/lage/<code>/points. Everything from our own server. */
 (function () {
   "use strict";
   var el = document.getElementById("map");
@@ -43,13 +43,13 @@
   fetch(el.dataset.geo).then(function (r) { return r.ok ? r.json() : null; }).then(function (geo) {
     if (!geo) return;
     function isFocus(f) { return !!(f.properties && f.properties.focus); }
-    // Nachbarlaender zuerst, das Konfliktgebiet obenauf
+    // neighbouring countries first, the conflict area on top
     var context = L.geoJSON(geo, { interactive: false, filter: function (f) { return !isFocus(f); },
       style: { color: rule, weight: 0.8, fillColor: rule, fillOpacity: 0.35 } }).addTo(map);
     var focus = L.geoJSON(geo, { interactive: false, filter: isFocus,
       style: { color: muted, weight: 1.2, fillColor: raise, fillOpacity: 1 } }).addTo(map);
     focus.bringToBack();
-    context.bringToBack();   // Reihenfolge: Nachbarn, Konfliktgebiet, Ereignisse
+    context.bringToBack();   // order: neighbours, conflict area, events
     var fb = focus.getBounds();
     if (fb.isValid() && !world) map.fitBounds(fb, { padding: [12, 12] });
   }).catch(function () {});
@@ -61,11 +61,11 @@
       var pts = data.points || [];
       if (data.mode === "disasters") { drawDisasters(pts); return; }
       var maxF = pts.reduce(function (m, p) { return Math.max(m, p.fatalities); }, 1);
-      // grösste zuerst zeichnen, damit kleine Kreise oben liegen
+      // draw the largest first so that small circles are on top
       pts.slice().sort(function (a, b) { return b.fatalities - a.fatalities; }).forEach(function (p) {
         var r = 2.5 + 13 * Math.sqrt(p.fatalities / maxF);
-        // Einzelereignisse: Ort mit mindestens einem Angriff auf Zivilisten; Kreise: mindestens die Haelfte
-        // der Todesopfer bei gezielter Gewalt gegen Zivilisten (sonst waere fast jeder Kreis markiert)
+        // Single events: place with at least one attack on civilians; districts: at least half
+        // of the fatalities in violence targeting civilians (otherwise almost every district would be marked)
         var civ = data.mode === "districts" ? (p.civilian_fatalities > 0 && 2 * p.civilian_fatalities >= p.fatalities)
                                             : p.civilian > 0;
         var m = L.circleMarker([p.lat, p.lon], {
@@ -82,10 +82,10 @@
     })
     .catch(function () {});
 
-  // Klima-Seite: eine Katastrophe je Punkt, Farbe nach Art, kraeftig = noch aktuell
+  // Climate page: one disaster per point, colour by type, strong = still current
   function drawDisasters(pts) {
     var df = new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "short", year: "numeric" });
-    // mehrere Katastrophen im selben Land leicht versetzen, damit sie nicht exakt uebereinander liegen
+    // slightly offset several disasters in the same country so that they don't lie exactly on top of each other
     var seen = {};
     pts.slice().reverse().forEach(function (p) {
       var key = p.lat.toFixed(2) + "," + p.lon.toFixed(2);

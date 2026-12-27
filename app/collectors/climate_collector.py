@@ -1,20 +1,20 @@
-"""Klimakrise: globale Messreihen und wetterbedingte Katastrophen, alles ohne Konto.
+"""Climate crisis: global measurement series and weather-related disasters, all without an account.
 
-  NASA GISTEMP v4      globale Temperaturabweichung je Monat und Jahr (gegenueber 1951-1980)
-  Copernicus ERA5      globale Lufttemperatur je Tag (Climate Pulse, C3S/ECMWF), gegenueber 1991-2020 und
-                       umgerechnet auf die vorindustrielle Zeit 1850-1900; gespeichert als Jahres-, Monats- und
-                       (fuer die letzten zwei Jahre) Tageswerte
-  NOAA GML             CO2-Konzentration am Mauna Loa je Monat (ppm)
-  NSIDC Sea Ice Index  Ausdehnung des arktischen Meereises im September (Jahresminimum)
-  ReliefWeb            Fluten, Duerren, Stuerme, Hitzewellen, Waldbraende, Kaeltewellen weltweit; Status
+  NASA GISTEMP v4      global temperature anomaly per month and year (against 1951-1980)
+  Copernicus ERA5      global air temperature per day (Climate Pulse, C3S/ECMWF), against 1991-2020 and
+                       converted to the pre-industrial period 1850-1900; stored as annual, monthly and
+                       (for the last two years) daily values
+  NOAA GML             CO2 concentration at Mauna Loa per month (ppm)
+  NSIDC Sea Ice Index  extent of the Arctic sea ice in September (annual minimum)
+  ReliefWeb            floods, droughts, storms, heat waves, wildfires, cold waves worldwide; status
                        alert | current | past
-                       (braucht dieselbe freigegebene RELIEFWEB_APPNAME wie die Berichte)
-  IDMC (optional)      Vertreibungen durch Katastrophen der letzten 180 Tage je Land und Monat; nur mit
-                       IDMC_CLIENT_ID (kostenlos: https://www.internal-displacement.org/database/api-documentation/)
+                       (needs the same approved RELIEFWEB_APPNAME as the reports)
+  IDMC (optional)      displacements by disasters of the last 180 days per country and month; only with
+                       IDMC_CLIENT_ID (free: https://www.internal-displacement.org/database/api-documentation/)
 
-Die Messreihen landen in humanitarian_indicators mit conflict = "KLIMA" (Datensaetze temperature, co2,
-sea-ice, disaster-displacement), die Katastrophen in der Tabelle disasters. Jeder Teil laeuft fuer sich:
-faellt eine Quelle aus, laufen die anderen weiter.
+The series end up in humanitarian_indicators with conflict = "KLIMA" (datasets temperature, co2,
+sea-ice, disaster-displacement), the disasters in the table disasters. Every part runs on its own:
+if one source fails, the others continue.
 
     python -m app.collectors.climate_collector
 """
@@ -38,12 +38,12 @@ logger = logging.getLogger(__name__)
 CODE = "KLIMA"
 GISTEMP_URL = "https://data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv"
 ERA5_URL = "https://sites.ecmwf.int/data/climatepulse/data/series/era5_daily_series_2t_global.csv"
-# C3S: das Mittel 1991-2020 liegt 0,88 °C ueber dem vorindustriellen Mittel 1850-1900 (so rechnet Copernicus
-# in seinen Klimaberichten um). Steht in der Datei ein anderer Wert, gilt der.
+# C3S: the mean 1991-2020 is 0.88 °C above the pre-industrial mean 1850-1900 (this is how Copernicus
+# converts in its climate bulletins). If the file gives another value, that one applies.
 ERA5_PREINDUSTRIAL_OFFSET = 0.88
 ERA5_DAYS = 730
 CO2_URL = "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.csv"
-# NSIDC hat den Sea Ice Index 2025 auf Version 4 umgestellt; die alte Datei bleibt als Rueckfall
+# NSIDC moved the Sea Ice Index to version 4 in 2025; the old file stays as a fallback
 SEAICE_URLS = ("https://noaadata.apps.nsidc.org/NOAA/G02135/north/monthly/data/N_09_extent_v4.0.csv",
                "https://noaadata.apps.nsidc.org/NOAA/G02135/north/monthly/data/N_09_extent_v3.0.csv")
 RELIEFWEB_URL = "https://api.reliefweb.int/v2/disasters"
@@ -64,8 +64,8 @@ IND_CO2 = "CO2 Mauna Loa (Monatsmittel)"
 IND_SEAICE = "Arktisches Meereis im September"
 IND_DISPLACED = "Vertreibungen durch Katastrophen"
 
-# ReliefWeb-Katastrophenarten, die wetter- bzw. klimabedingt sind, und ihre Gruppe auf der Seite.
-# Bewusst nicht dabei: Erdbeben, Tsunamis, Vulkane, Epidemien, Erdrutsche (oft, aber nicht immer Regen).
+# ReliefWeb disaster types that are weather- or climate-related, and their group on the page.
+# Deliberately not included: earthquakes, tsunamis, volcanoes, epidemics, landslides (often, but not always rain).
 CATEGORIES = {
     "Flood": "flood", "Flash Flood": "flood", "Storm Surge": "flood",
     "Tropical Cyclone": "storm", "Extratropical Cyclone": "storm", "Severe Local Storm": "storm",
@@ -77,8 +77,8 @@ CATEGORIES = {
 CATEGORY_ORDER = ("flood", "storm", "drought", "heat", "fire", "cold")
 RW_FIELDS = ["name", "glide", "status", "date.event", "date.created", "primary_type.name", "type.name",
              "primary_country.name", "primary_country.iso3", "country.name", "url_alias", "url"]
-# ReliefWeb fuehrt zu Katastrophen keine Koordinaten; der Punkt auf der Karte ist der Mittelpunkt des Landes
-# (app/refdata/country_points.json, erzeugt mit scripts/build_country_points.py)
+# ReliefWeb has no coordinates for disasters; the point on the map is the centre of the country
+# (app/refdata/country_points.json, created with scripts/build_country_points.py)
 _POINTS: Optional[dict] = None
 
 
@@ -112,15 +112,15 @@ def _month_end(y: int, m: int) -> date:
     return (date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1))
 
 
-# ── Parser (rein funktional, testbar) ──────────────────────────────────────────────────────────
+# ── Parsers (purely functional, testable) ──────────────────────────────────────────────────────────
 
 def parse_gistemp(text: str) -> list:
-    """GLB.Ts+dSST.csv: erste Zeile Titel, dann "Year,Jan,...,Dec,J-D,...". Fehlwerte als "***".
-    Liefert Monatswerte und Jahresmittel (nur vollstaendige Jahre) in Grad Celsius."""
+    """GLB.Ts+dSST.csv: first line title, then "Year,Jan,...,Dec,J-D,...". Missing values as "***".
+    Returns monthly values and annual means (complete years only) in degrees Celsius."""
     lines = text.splitlines()
     start = next((i for i, ln in enumerate(lines) if ln.startswith("Year,")), None)
     if start is None:
-        raise ValueError("GISTEMP: Kopfzeile nicht gefunden")
+        raise ValueError("GISTEMP: header line not found")
     reader = csv.DictReader(lines[start:])
     src, url = "NASA GISTEMP v4", "https://data.giss.nasa.gov/gistemp/"
     months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -141,7 +141,7 @@ def parse_gistemp(text: str) -> list:
 
 
 def era5_offset(text: str) -> float:
-    """Abstand 1991-2020 zu 1850-1900 aus den Kommentarzeilen der Datei, sonst der C3S-Standardwert."""
+    """Difference of 1991-2020 to 1850-1900 from the comment lines of the file, otherwise the C3S default value."""
     import re
     for ln in text.splitlines():
         if ln.startswith("#") and "1850" in ln:
@@ -154,20 +154,20 @@ def era5_offset(text: str) -> float:
 
 
 def parse_era5(text: str, today: Optional[date] = None) -> list:
-    """Climate Pulse era5_daily_series_2t_global.csv: Kommentare mit #, dann date,2t,clim_91-20,ano_91-20,status.
-    Liefert Jahresmittel (nur volle Jahre), Monatsmittel (der laufende Monat nur, wenn er vollstaendig ist,
-    sonst als Mittel bis zum letzten Tag) und Tageswerte der letzten ERA5_DAYS Tage -- jeweils gegenueber
-    1991-2020 und gegenueber 1850-1900."""
+    """Climate Pulse era5_daily_series_2t_global.csv: comments with #, then date,2t,clim_91-20,ano_91-20,status.
+    Returns annual means (full years only), monthly means (the current month only if it is complete,
+    otherwise as the mean up to the last day) and daily values of the last ERA5_DAYS days -- each against
+    1991-2020 and against 1850-1900."""
     offset = era5_offset(text)
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     if not lines:
-        raise ValueError("ERA5: keine Daten")
+        raise ValueError("ERA5: no data")
     reader = csv.reader(lines)
     head = [h.strip().lower() for h in next(reader)]
     try:
         i_ano = next(i for i, h in enumerate(head) if h.startswith("ano") and "91" in h)
     except StopIteration:
-        raise ValueError(f"ERA5: keine Anomalie-Spalte in {head}")
+        raise ValueError(f"ERA5: no anomaly column in {head}")
     days = []
     for r in reader:
         try:
@@ -205,7 +205,7 @@ def parse_era5(text: str, today: Optional[date] = None) -> list:
 
 
 def parse_co2(text: str) -> list:
-    """co2_mm_mlo.csv: Kommentarzeilen mit #, dann year,month,decimal date,average,deseasonalized,..."""
+    """co2_mm_mlo.csv: comment lines with #, then year,month,decimal date,average,deseasonalized,..."""
     lines = [ln for ln in text.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
     out = []
     for r in csv.DictReader(lines):
@@ -214,7 +214,7 @@ def parse_co2(text: str) -> list:
         except (TypeError, ValueError, KeyError):
             continue
         v = _num(r.get("average"))
-        if v is None or v < 0:          # -99.99 = fehlt
+        if v is None or v < 0:          # -99.99 = missing
             continue
         out.append(_row("co2", IND_CO2, date(y, m, 1), _month_end(y, m), v, "ppm", "NOAA GML (Mauna Loa)",
                         "https://gml.noaa.gov/ccgg/trends/"))
@@ -222,7 +222,7 @@ def parse_co2(text: str) -> list:
 
 
 def parse_seaice(text: str) -> list:
-    """N_09_extent_v*.csv: year, mo, source_dataset/data-type, region, extent, area (Mio. km²); -9999 = fehlt."""
+    """N_09_extent_v*.csv: year, mo, source_dataset/data-type, region, extent, area (million km²); -9999 = missing."""
     lines = [ln for ln in text.splitlines() if ln.strip()]
     if not lines:
         return []
@@ -231,7 +231,7 @@ def parse_seaice(text: str) -> list:
     try:
         iy, ie = head.index("year"), head.index("extent")
     except ValueError:
-        raise ValueError(f"Meereis: unbekannte Spalten {head}")
+        raise ValueError(f"Sea ice: unknown columns {head}")
     out = []
     for r in reader:
         try:
@@ -247,7 +247,7 @@ def parse_seaice(text: str) -> list:
 
 
 def category_of(types: list) -> Optional[str]:
-    """Gruppe einer Katastrophe: zuerst der Haupttyp, sonst der erste passende weitere Typ."""
+    """Group of a disaster: first the main type, otherwise the first other type that fits."""
     for t in types:
         if t in CATEGORIES:
             return CATEGORIES[t]
@@ -282,7 +282,7 @@ def parse_disaster(entry: dict) -> Optional[dict]:
 
 
 def aggregate_idmc(items: list) -> list:
-    """IDMC IDU: Vertreibungen durch wetterbedingte Katastrophen je Land und Monat (empfohlene Zahl)."""
+    """IDMC IDU: displacements by weather-related disasters per country and month (recommended figure)."""
     acc: dict = defaultdict(float)
     for it in items:
         if str(it.get("displacement_type") or "").lower() != "disaster":
@@ -307,7 +307,7 @@ def aggregate_idmc(items: list) -> list:
             for (c, m), v in sorted(acc.items())]
 
 
-# ── Abruf ──────────────────────────────────────────────────────────────────────────────────────
+# ── Retrieval ──────────────────────────────────────────────────────────────────────────────────
 
 class ClimateCollector:
     def __init__(self, client: Optional[httpx.Client] = None, settings=None):
@@ -325,10 +325,10 @@ class ClimateCollector:
                          ("CO2", self._co2), ("Meereis", self._seaice)):
             try:
                 part = fn(client)
-                logger.info("Klima %s: %d Werte", name, len(part))
+                logger.info("Climate %s: %d values", name, len(part))
                 rows += part
             except Exception:
-                logger.exception("Klima %s: Abruf fehlgeschlagen", name)
+                logger.exception("Climate %s: retrieval failed", name)
         return rows
 
     def _temperature(self, client) -> list:
@@ -352,7 +352,7 @@ class ClimateCollector:
     def disasters(self, client: httpx.Client) -> list:
         appname = (self.settings.reliefweb_appname or "").strip()
         if not appname:
-            logger.warning("RELIEFWEB_APPNAME fehlt -- Katastrophen werden uebersprungen.")
+            logger.warning("RELIEFWEB_APPNAME is missing -- skipping disasters.")
             return []
         since = datetime.now(timezone.utc) - timedelta(days=self.settings.climate_disaster_days)
         out, offset = [], 0
@@ -369,14 +369,14 @@ class ClimateCollector:
             }
             r = client.post(RELIEFWEB_URL, params={"appname": appname}, json=body)
             if r.status_code >= 400:
-                logger.error("ReliefWeb antwortet %s: %s", r.status_code, r.text[:500])
+                logger.error("ReliefWeb responds %s: %s", r.status_code, r.text[:500])
             r.raise_for_status()
             data = r.json().get("data", [])
             out += [d for d in (parse_disaster(e) for e in data) if d]
             if len(data) < 500:
                 break
             offset += 500
-        logger.info("Klima Katastrophen: %d", len(out))
+        logger.info("Climate disasters: %d", len(out))
         return out
 
     def displacement(self, client: httpx.Client) -> list:
@@ -387,7 +387,7 @@ class ClimateCollector:
         if isinstance(items, dict):
             items = items.get("results") or items.get("data") or []
         rows = aggregate_idmc(items)
-        logger.info("Klima IDMC: %d Land-Monat-Werte", len(rows))
+        logger.info("Climate IDMC: %d country-month values", len(rows))
         return rows
 
     def run(self, db: Session) -> int:
@@ -400,9 +400,9 @@ class ClimateCollector:
             try:
                 rows += self.displacement(client)
             except Exception:
-                logger.exception("Klima IDMC: Abruf fehlgeschlagen")
+                logger.exception("Climate IDMC: retrieval failed")
             total += upsert(db, HumanitarianIndicator, rows, INDEX, UPDATE_COLS)
-            # Tageswerte nur fuer die letzten zwei Jahre behalten
+            # Only keep daily values for the last two years
             cutoff = datetime.now(timezone.utc).date() - timedelta(days=ERA5_DAYS + 7)
             db.execute(delete(HumanitarianIndicator).where(
                 HumanitarianIndicator.conflict == CODE, HumanitarianIndicator.dataset == "temperature-era5",
@@ -416,7 +416,7 @@ class ClimateCollector:
                 db.commit()
             except Exception:
                 db.rollback()
-                logger.exception("Klima Katastrophen: Abruf fehlgeschlagen")
+                logger.exception("Climate disasters: retrieval failed")
         finally:
             if self._client is None:
                 client.close()
@@ -427,4 +427,4 @@ if __name__ == "__main__":
     from app.db import SessionLocal
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     with SessionLocal() as s:
-        print(ClimateCollector().run(s), "Zeilen")
+        print(ClimateCollector().run(s), "rows")

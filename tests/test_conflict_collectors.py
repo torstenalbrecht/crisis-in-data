@@ -1,4 +1,4 @@
-"""Collectors fuer den Konfliktmonitor: ReliefWeb, ACLED, HDX HAPI, DIP -- ohne Netz (httpx.MockTransport)."""
+"""Collectors for the conflict monitor: ReliefWeb, ACLED, HDX HAPI, DIP -- without network (httpx.MockTransport)."""
 import json
 from datetime import date, datetime, timezone
 from types import SimpleNamespace
@@ -53,7 +53,7 @@ def test_reliefweb_queries_each_conflict_and_parses_reports():
                        "date": {"created": "2026-10-27T10:00:00+00:00", "original": "2026-10-27T08:00:00+00:00"},
                        "source": [{"shortname": "OCHA", "name": "UN OCHA"}], "format": [{"name": "Situation Report"}],
                        "body": "Body text"}},
-            {"id": "x", "fields": {"title": ""}},          # ohne Titel -> verworfen
+            {"id": "x", "fields": {"title": ""}},          # no title -> discarded
         ]})
 
     items = ReliefWebCollector(client=_client(handler), settings=_settings()).collect()
@@ -69,8 +69,8 @@ def test_reliefweb_queries_each_conflict_and_parses_reports():
 def test_reliefweb_without_appname_does_nothing():
     from app.collectors.reliefweb_collector import ReliefWebCollector
 
-    def handler(req):  # pragma: no cover - darf nicht aufgerufen werden
-        raise AssertionError("kein Abruf ohne appname")
+    def handler(req):  # pragma: no cover - must not be called
+        raise AssertionError("no request without an appname")
     assert ReliefWebCollector(client=_client(handler), settings=_settings(reliefweb_appname="")).collect() == []
 
 
@@ -110,7 +110,7 @@ def test_acled_auth_fetch_and_upsert(db):
     assert ev.conflict == "SUDAN" and ev.fatalities == 14 and ev.civilian_targeting is True
     assert ev.latitude == pytest.approx(13.6279) and ev.event_date == date(2026, 10, 25)
 
-    # ACLED korrigiert nachtraeglich: gleiche ID -> Update statt Duplikat
+    # ACLED corrects later: same ID -> update instead of duplicate
     col.store(db, [dict(ACLED_ROW, fatalities="20")])
     db.expire_all()
     assert db.query(ConflictEvent).count() == 1 and db.get(ConflictEvent, "SDN12345").fatalities == 20
@@ -148,7 +148,7 @@ def test_hapi_maps_datasets_skips_admin2_and_upserts(db):
                 {"ipc_phase": "5", "ipc_type": "current", "population_in_phase": 637000, "admin1_name": "North Darfur",
                  "reference_period_start": "2026-06-01T00:00:00", "reference_period_end": "2026-09-30T00:00:00"},
                 {"ipc_phase": "5", "ipc_type": "current", "population_in_phase": 1000, "admin1_name": "North Darfur",
-                 "admin2_name": "El Fasher", "reference_period_start": "2026-06-01"},          # Kreisebene -> weg
+                 "admin2_name": "El Fasher", "reference_period_start": "2026-06-01"},          # district level -> dropped
             ]
         elif p.endswith("/idps"):
             data = [{"population": 9000000, "assessment_type": "BA", "operation": "Sudan Crisis",
@@ -157,7 +157,7 @@ def test_hapi_maps_datasets_skips_admin2_and_upserts(db):
             data = [{"population_status": "INN", "sector_name": "Health", "category": "total",
                      "population": 20300000, "reference_period_start": "2026-01-01"},
                     {"population_status": "INN", "sector_name": "Health", "category": "Children - Female",
-                     "population": 5, "reference_period_start": "2026-01-01"}]                 # Untergruppe -> weg
+                     "population": 5, "reference_period_start": "2026-01-01"}]                 # subgroup -> dropped
         else:
             assert req.url.params["origin_location_code"] == "SDN"
             data = [{"population_group": "REF", "asylum_location_name": "Chad", "gender": "all", "age_range": "ALL",
@@ -174,7 +174,7 @@ def test_hapi_maps_datasets_skips_admin2_and_upserts(db):
         ("refugees", "Gefluechtete · Chad", ""): 850000,
     }
     assert all(params["app_identifier"] == "abc" for _, params in paths)
-    # zweiter Lauf: keine Duplikate
+    # second run: no duplicates
     HapiCollector(client=_client(handler), settings=_settings()).run(db)
     assert db.query(HumanitarianIndicator).count() == 4
 

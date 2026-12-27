@@ -1,5 +1,3 @@
-**English** · [Deutsch](README.de.md)
-
 # Crisis in Data
 
 Wars and humanitarian crises in numbers, in English: **Gaza/West Bank**, **Sudan**, **DR Congo**,

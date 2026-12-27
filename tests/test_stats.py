@@ -7,7 +7,7 @@ os.environ.setdefault("DATABASE_URL", "sqlite://")
 
 from app import stats as S
 
-DAY = datetime.now(timezone.utc).replace(hour=10, minute=0, second=0, microsecond=0)   # "heute": Tages-Hashes werden ab dem Folgetag verworfen
+DAY = datetime.now(timezone.utc).replace(hour=10, minute=0, second=0, microsecond=0)   # "today": daily hashes are discarded from the next day on
 UA = "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0"
 
 
@@ -43,7 +43,7 @@ def db():
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
     from sqlalchemy.pool import StaticPool
-    from app import models  # noqa: F401  (registriert alle Tabellen)
+    from app import models  # noqa: F401  (registers all tables)
     from app.db import Base
     eng = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     Base.metadata.create_all(eng)
@@ -59,13 +59,13 @@ def test_views_visitors_and_flush_accumulates(db):
     c.record("/trends", "onion", ip="127.0.0.1", ua=UA, now=DAY)
     c.record("/", "bot", ip="9.9.9.9", ua="Googlebot/2.1", now=DAY)
     assert c.flush(db) > 0
-    c.record("/trends", "web", ip="3.3.3.3", ua=UA, now=DAY)       # zweiter Flush addiert Aufrufe
+    c.record("/trends", "web", ip="3.3.3.3", ua=UA, now=DAY)       # second flush adds views
     c.flush(db)
     from app.models import PageviewDaily as P, ReferrerDaily as R
     rows = {(r.path, r.channel): (r.views, r.visitors) for r in db.query(P).all()}
-    assert rows[("/trends", "web")] == (4, 3)                      # 4 Aufrufe, 3 Besucher (1.1.1.1 doppelt)
+    assert rows[("/trends", "web")] == (4, 3)                      # 4 views, 3 visitors (1.1.1.1 twice)
     assert rows[("*", "web")] == (4, 3)
-    assert rows[("/trends", "onion")] == (1, 0) and rows[("/", "bot")] == (1, 0)    # kein Besucher-Hash fuer Tor/Bots
+    assert rows[("/trends", "onion")] == (1, 0) and rows[("/", "bot")] == (1, 0)    # no visitor hash for Tor/bots
     assert {(r.domain, r.views) for r in db.query(R).all()} == {("duckduckgo.com", 3)}
 
 
@@ -143,9 +143,9 @@ def test_middleware_counts_only_html_pages(client, db):
     from app import main
     H = {"user-agent": UA}
     client.get("/impressum", headers=H)
-    client.get("/impressum", headers={**H, "dnt": "1"})            # DNT -> nicht zaehlen
+    client.get("/impressum", headers={**H, "dnt": "1"})            # DNT -> don't count
     client.get("/impressum", headers={**H, "sec-gpc": "1"})
-    client.get("/static/style.css", headers=H)                     # kein HTML
+    client.get("/static/style.css", headers=H)                     # no HTML
     client.get("/api/stats/bundesland", headers=H)
     client.get("/healthz", headers=H)
     client.get("/gibtsnicht", headers=H)                           # 404

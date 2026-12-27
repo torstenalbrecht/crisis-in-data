@@ -1,5 +1,5 @@
-# Crisis in Data: Datenbank und Website. Mehr braucht der Betrieb nicht.
-# Optional per Profil: Tor-Onion-Dienst (--profile tor) und Signal fuer Meldungen (--profile signal).
+# Crisis in Data: database and website. Nothing else is needed for operation.
+# Optional by profile: Tor onion service (--profile tor) and Signal for alerts (--profile signal).
 services:
   db:
     image: postgres:16-alpine
@@ -27,6 +27,9 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      ASSAY_UPSTREAM: http://assay-gateway:8080   # the app forwards /assay/ to it
+    networks: [default, assay-outside]
     depends_on:
       db:
         condition: service_healthy
@@ -39,9 +42,10 @@ services:
         max-size: "50m"
         max-file: "3"
 
-  # Assay (crisisindata.org/assay): prueft Bilder und Videos. Verarbeitet fremde Dateien,
-  # deshalb ohne Weg ins Internet; erreichbar nur ueber das kleine Gateway auf 127.0.0.1:3018.
-  # Cloudflare Tunnel: crisisindata.org, Pfad ^/assay(/|$) -> http://127.0.0.1:3018, VOR dem Eintrag fuer die App.
+  # Assay (crisisindata.org/assay): checks pictures and videos. It processes files from strangers,
+  # so it has no route to the internet; reachable only via the small gateway (for the app: assay-gateway:8080,
+  # for checking on the server: 127.0.0.1:3018). The app forwards crisisindata.org/assay/, so the tunnel
+  # needs no rule of its own.
   assay:
     build: ./assay
     image: assay:0.1.0
@@ -53,15 +57,15 @@ services:
       ASSAY_PRIVACY_URL: https://crisisindata.org/datenschutz#assay
       ASSAY_SOURCE_URL: https://gitlab.com/privacy-and-activism/crisis-in-data/-/tree/main/assay
     env_file:
-      - path: assay/assay.env       # optional, ueberschreibt die Werte oben
+      - path: assay/assay.env       # optional, overrides the values above
         required: false
     read_only: true
     tmpfs:
-      - /tmp:size=1g,mode=1777        # Uploads liegen hier, im RAM
+      - /tmp:size=1g,mode=1777        # uploads are here, in RAM
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 2500m                  # inklusive tmpfs
-    memswap_limit: 2500m              # gleicher Wert: Uploads werden nie auf die Platte ausgelagert
+    mem_limit: 2500m                  # including tmpfs
+    memswap_limit: 2500m              # same value: uploads are never swapped to disk
     cpus: 2
     pids_limit: 256
     logging: &assay-logging
@@ -79,7 +83,7 @@ services:
     read_only: true
     tmpfs: [/data, /config, /tmp]
     cap_drop: [ALL]
-    cap_add: [NET_BIND_SERVICE]       # das caddy-Binary traegt diese File-Capability
+    cap_add: [NET_BIND_SERVICE]       # the caddy binary has this file capability
     security_opt: ["no-new-privileges:true"]
     mem_limit: 128m
     logging: *assay-logging
@@ -96,7 +100,7 @@ services:
   #  volumes:
   #    - tor-keys:/var/lib/tor/hidden_service
 
-  # Signal-Versand fuer Meldungen (signal-cli-rest-api), intern als http://signal:8080. Einrichtung: python -m app.signal_setup
+  # Sends alerts via Signal (signal-cli-rest-api), internally at http://signal:8080. Setup: python -m app.signal_setup
   #signal:
   #  image: bbernhard/signal-cli-rest-api:latest
   #  profiles: ["signal"]
@@ -114,7 +118,7 @@ networks:
 volumes:
   db-data:
   signal-data:
-  # Tor-Schluessel bestimmen die .onion-Adresse. Einmalig anlegen: docker volume create crisisindata_tor-keys
+  # The Tor keys determine the .onion address. Create once: docker volume create crisisindata_tor-keys
   tor-keys:
     external: true
     name: crisisindata_tor-keys

@@ -1,6 +1,6 @@
-"""Konfliktmonitor gegen ECHTES PostgreSQL (uebersprungen ohne TEST_PG_URL): Upserts und Kartenabfrage.
+"""Conflict monitor against a REAL PostgreSQL (skipped without TEST_PG_URL): upserts and map query.
 
-Legt die eigenen Tabellen an und leert sie -> NUR gegen eine Testdatenbank verwenden!
+Creates its own tables and empties them -> ONLY use it with a test database!
 """
 import os
 from datetime import date, datetime, timedelta, timezone
@@ -34,7 +34,7 @@ def test_acled_upsert_on_postgres(db):
            "country": "Palestine", "admin1": "Gaza Strip", "latitude": "31.5", "longitude": "34.45",
            "fatalities": "3", "civilian_targeting": ""}
     col = AcledCollector(lookback_days=1, settings=object())
-    assert col.store(db, [raw, dict(raw, fatalities="5")]) == 1        # Dublette im selben Abruf
+    assert col.store(db, [raw, dict(raw, fatalities="5")]) == 1        # duplicate within the same retrieval
     col.store(db, [dict(raw, fatalities="7")])
     db.expire_all()
     ev = db.get(ConflictEvent, "PSE1")

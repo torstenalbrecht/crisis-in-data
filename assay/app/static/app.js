@@ -2,7 +2,8 @@ import * as C from "./case.js";
 import { evaluate, formatLocal } from "./sun.js";
 
 const $ = (id) => document.getElementById(id);
-const { base, tool, version, maxMb } = document.body.dataset;
+// .as traegt die Einstellungen, auf der eigenen Seite wie eingebettet auf crisisindata.org
+const { base, tool, version, maxMb } = document.querySelector(".as").dataset;
 let state = C.newCase();
 let sunResult = null;
 let dirty = false;

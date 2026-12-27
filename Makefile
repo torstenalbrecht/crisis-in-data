@@ -1,32 +1,32 @@
 .PHONY: help build up down restart logs ps migrate shell data brief reports health deploy test secrets public public-push assets images
 
 COMPOSE := docker compose
-# Oeffentliches Repo (bereinigte Fassung) und wo sein Klon neben diesem Repo liegt
+# Public repo (cleaned version) and where its clone is, next to this repo
 PUBLIC_REPO ?= git@gitlab.com:privacy-and-activism/crisis-in-data.git
 PUBLIC ?= ../crisis-in-data
 
 help:
-	@echo "Lokal:"
-	@echo "  make build      Image bauen"
-	@echo "  make up         Datenbank und Website starten (http://localhost:3016)"
-	@echo "  make down       Stoppen"
-	@echo "  make logs       Logs der Website"
-	@echo "  make migrate    Datenbank-Migrationen"
+	@echo "Local:"
+	@echo "  make build      build the image"
+	@echo "  make up         start database and website (http://localhost:3016)"
+	@echo "  make down       stop"
+	@echo "  make logs       logs of the website"
+	@echo "  make migrate    database migrations"
 	@echo "  make shell      Shell im Container"
 	@echo ""
-	@echo "Daten:"
-	@echo "  make data       Alle Quellen abrufen (HAPI, Opferzahlen, ReliefWeb, Bundestag)"
-	@echo "  make brief      Woechentliche Einordnung schreiben (Claude)"
-	@echo "  make reports    Berichte zu allen Orten mit geaenderten Zahlen schreiben (Claude, Batch)"
-	@echo "  make health     Pruefen, ob alle Quellen liefern"
+	@echo "Data:"
+	@echo "  make data       fetch all sources (HAPI, casualty figures, ReliefWeb, Bundestag)"
+	@echo "  make brief      write the weekly analysis (Claude)"
+	@echo "  make reports    write reports on all places with changed figures (Claude, batch)"
+	@echo "  make health     check that all sources deliver"
 	@echo ""
-	@echo "  make deploy [REF=branch-oder-tag]   auf den Server ausrollen"
-	@echo "  make test       Tests (SQLite, ohne Docker)"
+	@echo "  make deploy [REF=branch-or-tag]   deploy to the server"
+	@echo "  make test       tests (SQLite, without Docker)"
 	@echo ""
-	@echo "Oeffentliche Fassung ($(PUBLIC_REPO)):"
-	@echo "  make public                 Vorschau: Export nach $(PUBLIC), ohne Commit"
-	@echo "  make public MSG=\"...\"       Export und Commit im oeffentlichen Klon"
-	@echo "  make public-push            Commit im oeffentlichen Klon pushen"
+	@echo "Public version ($(PUBLIC_REPO)):"
+	@echo "  make public                 preview: export to $(PUBLIC), without a commit"
+	@echo "  make public MSG=\"...\"       export and commit in the public clone"
+	@echo "  make public-push            push the commit in the public clone"
 
 build:
 	$(COMPOSE) build app
@@ -73,20 +73,20 @@ test:
 secrets:
 	gitleaks git --redact --no-banner .
 
-# Oeffentliche Fassung aktualisieren: make public [MSG="..."] [PUBLIC=../anderer-klon]
-# Fehlt der Klon, wird er beim ersten Aufruf aus PUBLIC_REPO angelegt. Gepusht wird nur mit make public-push.
+# Update the public version: make public [MSG="..."] [PUBLIC=../other-clone]
+# If the clone is missing, the first call creates it from PUBLIC_REPO. Only make public-push pushes.
 public:
 	@[ -d "$(PUBLIC)/.git" ] || git clone "$(PUBLIC_REPO)" "$(PUBLIC)"
 	bash scripts/export_public.sh "$(PUBLIC)" $(if $(MSG),--commit "$(MSG)")
 
 public-push:
-	@[ -d "$(PUBLIC)/.git" ] || { echo "Kein Klon unter $(PUBLIC): erst make public"; exit 2; }
+	@[ -d "$(PUBLIC)/.git" ] || { echo "No clone at $(PUBLIC): run make public first"; exit 2; }
 	cd "$(PUBLIC)" && git --no-pager log --oneline -3 && git push -u origin HEAD:main
 
-# Schriften, Leaflet und Laenderumrisse nach app/static/vendor bauen (braucht Node.js)
+# Build fonts, Leaflet and country outlines into app/static/vendor (needs Node.js)
 assets:
 	cd assets && npm install --no-audit --no-fund && node build.mjs
 
-# PNG-Bilder (Vorschau beim Teilen, iPhone-Symbol) aus den SVGs rendern; braucht Playwright und make assets
+# Render PNG images (link preview, iPhone icon) from the SVGs; needs Playwright and make assets
 images:
 	python scripts/render_images.py

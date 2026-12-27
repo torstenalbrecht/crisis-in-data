@@ -1,4 +1,4 @@
-# Assets (Schriften, Leaflet, Laenderumrisse) aus npm bauen -- keine Binaerdateien im Repo
+# Build assets (fonts, Leaflet, country outlines) from npm -- no binary files in the repo
 FROM node:22-alpine AS assets
 WORKDIR /assets
 COPY assets/package.json assets/build.mjs ./
@@ -27,5 +27,5 @@ COPY tests tests
 COPY migrations migrations
 COPY scripts scripts
 COPY alembic.ini .
-# PNGs fuer Plattformen ohne SVG-Unterstuetzung (Vorschau beim Teilen, iPhone-Symbol)
-RUN python scripts/render_images.py || echo "WARNUNG: PNG-Bilder nicht erzeugt (og-image.png, apple-touch-icon.png)"
+# PNGs for platforms without SVG support (link preview, iPhone icon)
+RUN python scripts/render_images.py || echo "WARNING: PNG images not created (og-image.png, apple-touch-icon.png)"

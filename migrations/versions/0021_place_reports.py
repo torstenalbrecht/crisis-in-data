@@ -1,4 +1,4 @@
-"""Orte: Tabelle place_reports fuer den Bericht auf Knopfdruck (/ort/...).
+"""Places: table place_reports for the report on demand (/ort/...).
 
 Revision ID: 0021_place_reports
 Revises: 0020_climate

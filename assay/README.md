@@ -26,7 +26,7 @@ The privacy policy of crisisindata.org covers Assay in its section `#assay`; `do
 
 ## Run it
 
-Assay is part of the Crisis in Data repository and runs as two extra services in its `docker-compose.yml`: `assay` (no network route out) and `assay-gateway` (Caddy, the only way in, on `127.0.0.1:3018`). `deploy.sh` builds and starts both. The path and the footer links are set in `docker-compose.yml`; `assay/assay.env` can override them.
+Assay is part of the Crisis in Data repository and runs as two extra services in its `docker-compose.yml`: `assay` (no network route out) and `assay-gateway` (Caddy, the only way in: `assay-gateway:8080` for the app, `127.0.0.1:3018` on the host). `deploy.sh` builds and starts both. The path and the footer links are set in `docker-compose.yml`; `assay/assay.env` can override them.
 
 ```bash
 docker compose up -d --build assay assay-gateway
@@ -35,15 +35,9 @@ curl -s http://127.0.0.1:3018/healthz
 
 The page is then at `http://127.0.0.1:3018/assay/`.
 
-For crisisindata.org/assay, add a public hostname to the Cloudflare Tunnel, above the existing entry for crisisindata.org: hostname `crisisindata.org`, path `^/assay(/|$)`, service `http://127.0.0.1:3018`. In a config file it looks like this. The path is passed on unchanged, so `ASSAY_BASE_PATH` must match it.
+On crisisindata.org the page /assay/ belongs to the website: the app fetches the tool without its page frame from `/assay/embed` and places it in the site layout, so the menu and footer of Crisis in Data stay. The tool's markup is `app/templates/_tool.html`, its styles are in `static/tool.css` and only apply inside `.as`; the colours come from the page. The app forwards `/assay/static/...` and `/assay/api/...` to the gateway (`ASSAY_UPSTREAM=http://assay-gateway:8080`, see `app/assay_proxy.py`), streaming uploads and keeping Assay's own headers. The Cloudflare Tunnel needs no extra rule. The path is passed on unchanged, so `ASSAY_BASE_PATH` must stay `/assay`.
 
-```yaml
-  - hostname: crisisindata.org
-    path: ^/assay(/|$)
-    service: http://127.0.0.1:3018
-```
-
-For its own hostname, leave `ASSAY_BASE_PATH` empty.
+To serve Assay from its own hostname instead, point the tunnel at `http://127.0.0.1:3018` and leave `ASSAY_BASE_PATH` empty.
 
 Keep Cloudflare features that insert scripts (Web Analytics, Rocket Loader, e-mail obfuscation) switched off for this path. The content security policy blocks them.
 

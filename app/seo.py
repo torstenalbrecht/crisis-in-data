@@ -1,7 +1,7 @@
-"""Sitemap: URL-Sammlung (DB) und XML-Erzeugung (rein funktional, testbar).
+"""Sitemap: collecting URLs (DB) and creating the XML (purely functional, testable).
 
-Google wertet nur <loc> und ein *korrektes* <lastmod> aus (priority/changefreq werden ignoriert).
-Deshalb steht lastmod nur dort, wo wir eine echte Aenderungszeit kennen.
+Google only uses <loc> and a *correct* <lastmod> (priority/changefreq are ignored).
+So lastmod is only given where we know a real modification time.
 """
 import logging
 import os
@@ -16,10 +16,10 @@ from sqlalchemy.orm import Session
 logger = logging.getLogger(__name__)
 
 SITE = os.environ.get("SITE_URL", "https://crisisindata.org").rstrip("/")
-MAX_URLS = 50_000  # Grenze des Sitemap-Protokolls
-LANG_PREFIXES = ("",)   # nur Englisch, ohne Praefix (alte /en-Adressen leiten um)
+MAX_URLS = 50_000  # limit of the sitemap protocol
+LANG_PREFIXES = ("",)   # English only, without a prefix (old /en addresses redirect)
 
-# Oeffentliche Bereichsseiten. Zweiter Wert: Name der lastmod-Quelle (siehe collect_entries).
+# Public section pages. Second value: name of the lastmod source (see collect_entries).
 STATIC_PAGES = [
     ("/", "data"), ("/methodik", None), ("/presse", None), ("/kontakt", None), ("/impressum", None), ("/datenschutz", None),
     ("/bildzeuge", None), ("/custody", None), ("/custody/support", None), ("/custody/privacy", None),
@@ -27,7 +27,7 @@ STATIC_PAGES = [
 
 
 def crisis_pages() -> list:
-    """Je beobachtete Krise eine Seite /lage/<slug> (lastmod aus den Daten)."""
+    """One page /lage/<slug> per crisis watched (lastmod from the data)."""
     from app import climate, conflicts
     pages = [("/lage/" + conflicts.get(c).slug, "data") for c in conflicts.enabled_codes()]
     return pages + ([("/lage/" + climate.SLUG, "data")] if climate.enabled() else [])
@@ -46,7 +46,7 @@ def _as_date(v) -> Optional[date]:
 
 
 def build_sitemap(entries: list, site: str = SITE) -> str:
-    """Erzeugt das Sitemap-XML (dedupliziert, auf MAX_URLS begrenzt)."""
+    """Creates the sitemap XML (deduplicated, limited to MAX_URLS)."""
     seen, rows = set(), []
     for e in entries:
         if e.path in seen:
@@ -62,11 +62,11 @@ def build_sitemap(entries: list, site: str = SITE) -> str:
 
 
 def _safe(db: Session, fn):
-    """Eine fehlende Tabelle/Abfrage darf die Sitemap nicht kippen."""
+    """A missing table/query must not bring down the sitemap."""
     try:
         return fn()
     except Exception:
-        logger.exception("Sitemap: Abfrage fehlgeschlagen")
+        logger.exception("Sitemap: query failed")
         db.rollback()
         return None
 
@@ -83,6 +83,6 @@ def collect_entries(db: Session) -> list:
 
 
 def place_pages(db: Session) -> list:
-    """Ortsseiten fuer Laender (ohne die mit Krisenseite) und Gebiete; Kreise nicht, die waeren zu viele."""
+    """Place pages for countries (without those that have a crisis page) and areas; not districts, there would be too many."""
     from app import places
     return [(p.path, "data") for p in places.index(db) if p.level == 1 or (p.level == 0 and not p.crisis)]

@@ -1,8 +1,8 @@
-"""Relevanz und Region eines Beitrags.
+"""Relevance and region of a post.
 
-Relevant ist ein Beitrag, wenn er einen der beobachteten Konflikte betrifft (app/conflicts.py) oder
-einen der zusaetzlichen FILTER_KEYWORDS enthaelt. Collectors, die schon nach Land filtern
-(ReliefWeb, DIP mit Konflikt-Treffer), setzen die Region selbst; das gilt dann als Treffer "quelle".
+A post is relevant if it concerns one of the conflicts watched (app/conflicts.py) or
+contains one of the additional FILTER_KEYWORDS. Collectors that already filter by country
+(ReliefWeb, DIP with a conflict match) set the region themselves; this then counts as the match "quelle".
 """
 from typing import Optional
 
@@ -22,7 +22,7 @@ def _explicit_region(item) -> Optional[str]:
 
 
 def matched_keywords(item) -> list:
-    """Gematchte Begriffe als "kuerzel:begriff" bzw. Zusatz-Keyword. Akzeptiert RawItem oder String."""
+    """Matched terms as "code:term" or an additional keyword. Accepts a RawItem or a string."""
     text = _text(item)
     hits = []
     found = conflicts.detect_all_terms(text)
@@ -37,14 +37,14 @@ def matched_keywords(item) -> list:
 
 
 def is_relevant(item) -> bool:
-    """Prueft Relevanz. Akzeptiert RawItem oder String."""
+    """Checks relevance. Accepts a RawItem or a string."""
     return len(matched_keywords(item)) > 0
 
 
 def region_of(item) -> Optional[str]:
-    """Region (Konflikt-Kuerzel) eines Beitrags: vom Collector gesetzt, sonst aus dem Text erkannt.
-    Mehrere Konflikte oder keiner -> None (uebergreifend)."""
+    """Region (conflict code) of a post: set by the collector, otherwise detected from the text.
+    Several conflicts or none -> None (overarching)."""
     explicit = None if isinstance(item, str) else getattr(item, "bundesland", None)
     if isinstance(explicit, str) and explicit:
-        return explicit                 # vom Collector/Kanal gesetzt: unveraendert uebernehmen
+        return explicit                 # set by the collector/channel: use it unchanged
     return conflicts.region_for(_text(item))

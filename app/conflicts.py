@@ -1,15 +1,15 @@
-"""Beobachtete Konflikte: zentrale Definition fuer Collectors, Filter, Zusammenfassungen und Seiten.
+"""Conflicts watched: central definition for collectors, filters, summaries and pages.
 
-Ein Konflikt hat ein Kuerzel (GAZA, SUDAN, COD, MMR, YEM, UKR). Dieses Kuerzel steht -- wie frueher das
-Bundesland-Kuerzel -- in der Spalte ``bundesland`` von Post.
-Die Spalte heisst aus Kompatibilitaetsgruenden noch so; inhaltlich ist sie jetzt die *Region*.
+A conflict has a code (GAZA, SUDAN, COD, MMR, YEM, UKR). This code is -- like the
+code of the federal state before it -- in the column ``bundesland`` of Post.
+The column still has that name for compatibility; in terms of content it is now the *region*.
 
-Erkennung (``detect``): deterministisch, ohne KI, nachvollziehbar.
-- *starke* Begriffe reichen allein (z. B. "Gazastreifen", "Darfur", "El Fasher").
-- *schwache* Begriffe sind mehrdeutig (z. B. "RSF" = auch Reporter ohne Grenzen, "IDF", "Hamas"
-  in Debatten ohne Gaza-Bezug). Sie zaehlen nur zusammen mit einem starken Begriff oder ab zwei
-  verschiedenen schwachen Begriffen.
-Alle Begriffe werden mit Wortgrenzen gesucht, Umlaute sind vereinheitlicht.
+Detection (``detect``): deterministic, without AI, traceable.
+- *strong* terms are enough on their own (e.g. "Gazastreifen", "Darfur", "El Fasher").
+- *weak* terms are ambiguous (e.g. "RSF" = also Reporters Without Borders, "IDF", "Hamas"
+  in debates without reference to Gaza). They only count together with a strong term or from two
+  different weak terms on.
+All terms are matched at word boundaries, umlauts are normalised.
 """
 from __future__ import annotations
 
@@ -22,32 +22,32 @@ _FOLD = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", "’": "'
 
 
 def fold(text: str) -> str:
-    """Kleinschreibung + Umlaute vereinheitlicht ("Süd" -> "sued")."""
+    """Lower case + umlauts normalised ("Süd" -> "sued")."""
     return (text or "").lower().translate(_FOLD)
 
 
 @dataclass(frozen=True)
 class Conflict:
-    code: str                      # Kuerzel in der DB (max. 32 Zeichen)
-    label: str                     # kurzer Anzeigename
+    code: str                      # code in the DB (max. 32 characters)
+    label: str                     # short display name
     title: str                     # Seitentitel
-    iso3: str                      # ISO-3 fuer ReliefWeb / HDX HAPI
-    acled_countries: tuple         # Laendernamen wie in ACLED
-    strong: tuple                  # Begriffe, die allein reichen
-    weak: tuple = ()               # mehrdeutige Begriffe
-    exclude: tuple = ()            # Treffer in diesen Wendungen zaehlen nicht (z. B. "Suedsudan")
+    iso3: str                      # ISO-3 for ReliefWeb / HDX HAPI
+    acled_countries: tuple         # country names as in ACLED
+    strong: tuple                  # terms that are enough on their own
+    weak: tuple = ()               # ambiguous terms
+    exclude: tuple = ()            # matches inside these phrases don't count (e.g. "Suedsudan")
     description: str = ""
     map_center: tuple = (0.0, 0.0)
     map_zoom: int = 6
-    admin1_focus: tuple = field(default_factory=tuple)   # Teilgebiete, die zuerst gezeigt werden
+    admin1_focus: tuple = field(default_factory=tuple)   # subdivisions that are shown first
     title_en: str = ""
     description_en: str = ""
-    slug: str = ""                 # URL-Teil (/lage/<slug>); zugleich CSS-Klasse fuer die Konfliktfarbe
+    slug: str = ""                 # part of the URL (/lage/<slug>); also the CSS class for the conflict colour
     label_en: str = ""
-    watchlist_rank: int = 0        # Platz in der IRC Emergency Watchlist (1-10); 0 = nicht unter den ersten zehn
+    watchlist_rank: int = 0        # rank in the IRC Emergency Watchlist (1-10); 0 = not in the top ten
 
     def text(self, name: str, lang: str = "de") -> str:
-        """title/description in der gewuenschten Sprache (Englisch faellt auf Deutsch zurueck)."""
+        """title/description in the requested language (English falls back to German)."""
         if lang == "en":
             return getattr(self, f"{name}_en", "") or getattr(self, name)
         return getattr(self, name)
@@ -203,7 +203,7 @@ CONFLICTS: dict[str, Conflict] = {
 }
 
 
-# IRC Emergency Watchlist 2027 (15.12.2026), https://www.rescue.org/watchlist
+# IRC Emergency Watchlist 2027 (15 Dec 2026), https://www.rescue.org/watchlist
 WATCHLIST_EDITION = 2027
 WATCHLIST_URL = "https://www.rescue.org/watchlist"
 
@@ -214,7 +214,7 @@ def _rank_key(code: str) -> tuple:
 
 
 def by_watchlist(codes) -> list[str]:
-    """Anzeige-Reihenfolge: nach Watchlist-Platz, Krisen ohne Platz danach in der gegebenen Reihenfolge."""
+    """Display order: by watchlist rank, crises without a rank afterwards in the given order."""
     return sorted(codes, key=_rank_key)
 
 
@@ -223,7 +223,7 @@ def all_codes() -> list[str]:
 
 
 def enabled_codes() -> list[str]:
-    """Kuerzel aus CONFLICTS_ENABLED (Standard: alle), unbekannte werden ignoriert."""
+    """Codes from CONFLICTS_ENABLED (default: all), unknown ones are ignored."""
     try:
         from app.config import get_settings
         raw = get_settings().conflicts_enabled
@@ -234,7 +234,7 @@ def enabled_codes() -> list[str]:
 
 
 def get(code: Optional[str]) -> Optional[Conflict]:
-    """Konflikt nach Kuerzel (GAZA) oder URL-Slug (gaza, kongo)."""
+    """Conflict by code (GAZA) or URL slug (gaza, kongo)."""
     if not isinstance(code, str):
         return None
     c = CONFLICTS.get(code.upper())
@@ -261,14 +261,14 @@ def by_acled_country(country: str) -> Optional[Conflict]:
     return next((c for c in CONFLICTS.values() if country in c.acled_countries), None)
 
 
-# ── Erkennung ────────────────────────────────────────────────────────────────
+# ── Detection ────────────────────────────────────────────────────────────────
 
 def _pattern(terms: Iterable[str]) -> Optional[re.Pattern]:
     terms = sorted({fold(t) for t in terms if t}, key=len, reverse=True)
     if not terms:
         return None
     alt = "|".join(re.escape(t) for t in terms)
-    # Wortgrenzen auch fuer Begriffe mit Bindestrich/Leerzeichen; Buchstaben/Ziffern duerfen nicht angrenzen
+    # Word boundaries also for terms with a hyphen/space; no letters/digits may be adjacent
     return re.compile(rf"(?<![\w-])(?:{alt})(?![\w])")
 
 
@@ -279,11 +279,11 @@ def _compiled(code: str):
 
 
 def matched_terms(text: str, code: str) -> list[str]:
-    """Gefundene Begriffe dieses Konflikts (leer, wenn die Regeln nicht erfuellt sind)."""
+    """Terms found for this conflict (empty if the rules are not met)."""
     strong, weak, exclude = _compiled(code)
     t = fold(text)
     if exclude is not None:
-        t = exclude.sub(" ", t)      # "Suedsudan" soll nicht als "Sudan" zaehlen
+        t = exclude.sub(" ", t)      # "Suedsudan" must not count as "Sudan"
     s_hits = sorted(set(strong.findall(t))) if strong is not None else []
     w_hits = sorted(set(weak.findall(t))) if weak is not None else []
     if s_hits:
@@ -294,7 +294,7 @@ def matched_terms(text: str, code: str) -> list[str]:
 
 
 def detect(text: str, codes: Optional[Iterable[str]] = None) -> list[str]:
-    """Alle Konflikte, auf die der Text Bezug nimmt (Reihenfolge wie in CONFLICTS)."""
+    """All conflicts the text refers to (order as in CONFLICTS)."""
     codes = list(codes) if codes is not None else enabled_codes()
     return [c for c in codes if matched_terms(text, c)]
 
@@ -310,6 +310,6 @@ def detect_all_terms(text: str, codes: Optional[Iterable[str]] = None) -> dict[s
 
 
 def region_for(text: str, codes: Optional[Iterable[str]] = None) -> Optional[str]:
-    """Genau ein Konflikt erkannt -> sein Kuerzel; keiner oder mehrere -> None (uebergreifend)."""
+    """Exactly one conflict detected -> its code; none or several -> None (overarching)."""
     found = detect(text, codes)
     return found[0] if len(found) == 1 else None

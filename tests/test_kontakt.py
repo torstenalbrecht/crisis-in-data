@@ -34,7 +34,7 @@ def test_kontakt_page_with_and_without_signal(monkeypatch):
     assert r.status_code == 200
     assert "https://signal.me/#eu/AbC123" in r.text and "cid.01" in r.text
     assert "kontakt@crisisindata.org" in r.text
-    assert 'href="/kontakt"' in r.text                      # Footer-Link
+    assert 'href="/kontakt"' in r.text                      # footer link
     cfg.get_settings.cache_clear()
     monkeypatch.delenv("SIGNAL_URL")
     monkeypatch.delenv("SIGNAL_USERNAME")
@@ -99,7 +99,7 @@ def test_pgp_key_served_and_shown(monkeypatch, tmp_path):
 def test_pgp_private_key_never_served(monkeypatch, tmp_path):
     from app import config
     f = tmp_path / "oops.asc"
-    marker = "PGP PRIVATE " + "KEY BLOCK-----"           # zusammengesetzt, damit Secret-Scanner nicht anschlagen
+    marker = "PGP PRIVATE " + "KEY BLOCK-----"           # put together so that secret scanners don't trigger
     f.write_text(f"-----BEGIN {marker}\nsecret\n-----END {marker}\n")
     config.get_settings.cache_clear()
     monkeypatch.setenv("PGP_KEY_FILE", str(f))
@@ -149,7 +149,7 @@ def test_globaleaks_shown_prominently(monkeypatch):
     assert h.status_code == 200 and ONION in h.text and "https://hinweise.crisisindata.org" in h.text
     assert "receipt code" in h.text and 'lang="en"' in h.text
     on = c.get("/hinweis", headers={"host": "a" * 56 + ".onion"}).text
-    assert "https://hinweise.crisisindata.org" not in on and ONION in on    # auf Tor nur Onion-Link
+    assert "https://hinweise.crisisindata.org" not in on and ONION in on    # on Tor only the onion link
     cfg.get_settings.cache_clear()
 
 
@@ -161,7 +161,7 @@ def test_methodik_page(monkeypatch):
     r = c.get("/methodik")
     assert r.status_code == 200 and "Tech for Palestine" in r.text and "Use of AI" in r.text
     assert "gitlab.com/beispiel/crisisindata" in r.text
-    assert 'href="/methodik"' in r.text                                  # Footer-Link
+    assert 'href="/methodik"' in r.text                                  # footer link
     assert "Death tolls are counts of reports" in r.text
     monkeypatch.setenv("SOURCE_REPO_URL", "javascript:alert(1)")
     config.get_settings.cache_clear()

@@ -1,6 +1,6 @@
-"""Feed-Texte mit eingebettetem HTML (z. B. Landtags-Feeds: <br />, <a href=...>PDF</a>) fuer Anzeige und Auswertung bereinigen.
+"""Clean up feed texts with embedded HTML (e.g. feeds of state parliaments: <br />, <a href=...>PDF</a>) for display and evaluation.
 
-Nur Darstellung: gespeicherte Texte (und damit Dedupe-Hashes) bleiben unveraendert.
+Display only: stored texts (and with them dedupe hashes) stay unchanged.
 """
 import re
 from html import unescape
@@ -17,13 +17,13 @@ def has_html(s: str | None) -> bool:
 
 
 def html_to_text(s: str | None) -> str:
-    """Tags raus, <br> -> Zeilenumbruch, Entities aufloesen. Reiner Text bleibt unveraendert."""
+    """Strip tags, <br> -> line break, resolve entities. Plain text stays unchanged."""
     if not s:
         return ""
     if not has_html(s) and "&" not in s:
         return s
     t = _BR.sub("\n", s)
-    t = _A.sub(lambda m: m.group(2), t)          # Linktext behalten, Ziel steht in links()
+    t = _A.sub(lambda m: m.group(2), t)          # keep the link text, the target is in links()
     t = _TAG.sub("", t)
     t = unescape(t)
     t = _SPACE.sub(" ", t)
@@ -32,7 +32,7 @@ def html_to_text(s: str | None) -> str:
 
 
 def links(s: str | None) -> list:
-    """[(Text, URL)] der http(s)-Links im Rohtext (nur zur Anzeige als echte Links)."""
+    """[(text, URL)] of the http(s) links in the raw text (only for displaying them as real links)."""
     out = []
     for href, label in _A.findall(s or ""):
         href = unescape(href).strip()
@@ -42,7 +42,7 @@ def links(s: str | None) -> list:
 
 
 def safe_headline(h: str | None) -> str:
-    """ts_headline-Ausgabe: nur die <b>-Hervorhebung bleibt, alles andere (auch fremdes HTML aus Feeds) wird entschaerft."""
+    """ts_headline output: only the <b> highlighting stays, everything else (including foreign HTML from feeds) is made harmless."""
     from markupsafe import Markup, escape
     t = (h or "").replace("<b>", "\ue000").replace("</b>", "\ue001")
     t = html_to_text(t)
@@ -50,16 +50,16 @@ def safe_headline(h: str | None) -> str:
     return Markup(t)
 
 
-# ── Sichere Ausgabe fremder Inhalte ──────────────────────────────────────────
+# ── Safe output of foreign content ──────────────────────────────────────────
 
 _MD_TAGS = {"p", "br", "strong", "em", "b", "i", "ul", "ol", "li", "h2", "h3", "h4", "blockquote", "code", "pre",
             "a", "hr"}
 
 
 def safe_markdown(text: str | None):
-    """Markdown (z. B. aus einer KI-Zusammenfassung) -> HTML, bei dem nur harmlose Tags und http(s)-Links
-    uebrig bleiben. Modelltexte koennen per Prompt-Injection aus beobachteten Beitraegen beliebiges HTML
-    enthalten; deshalb wird nie ungefiltert ausgegeben."""
+    """Markdown (e.g. from an AI summary) -> HTML in which only harmless tags and http(s) links
+    remain. Model texts can contain any HTML through prompt injection from the posts
+    observed; so they are never output unfiltered."""
     import markdown as _md
     import nh3
     from markupsafe import Markup
@@ -70,7 +70,7 @@ def safe_markdown(text: str | None):
 
 
 def safe_href(url) -> str:
-    """Nur http(s)- und seiteninterne Links ausgeben; alles andere (javascript:, data: ...) wird zu '#'."""
+    """Only output http(s) links and links within the site; everything else (javascript:, data: ...) becomes '#'."""
     u = (url or "").strip() if isinstance(url, str) else ""
     low = u.lower()
     if low.startswith(("https://", "http://")) or (u.startswith("/") and not u.startswith("//")) or u.startswith("#"):

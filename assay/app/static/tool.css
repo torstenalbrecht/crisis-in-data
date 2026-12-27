@@ -1,0 +1,78 @@
+/* The tool itself, only inside .as. The colours (--paper, --ink, --acc ...) come from the page:
+   style.css for Assay's own page, site.css on crisisindata.org. */
+.as [hidden] { display: none !important; }
+.as, .as * { box-sizing: border-box; }
+.as { color: var(--ink); font: 15px/1.55 var(--sans); }
+.as section + section { margin-top: 56px; }
+.as h1 { font-size: clamp(30px, 5vw, 46px); font-weight: 800; letter-spacing: -.015em; line-height: 1.05; margin: 0; }
+.as h2 { font-size: 19px; font-weight: 700; margin: 28px 0 10px; padding-top: 10px; border-top: 3px solid var(--ink); }
+.as section > h2:first-child { font-size: 24px; margin-top: 0; }
+.as .sub, .as .lead { font: 17px/1.5 var(--serif); max-width: 66ch; margin: 12px 0 20px; }
+.as .lead { font-size: 16px; margin-top: 0; }
+.as .hint { font-size: 13px; color: var(--muted); max-width: 80ch; margin: 8px 0 14px; }
+.as .error { color: var(--bad); font-weight: 600; margin: 8px 0; } .as .error:empty, .as .status:empty { display: none; }
+.as .status { font-weight: 600; } .as .status.bad { color: var(--bad); }
+.as .vh { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+
+.as button, .as .btn { font: 600 14px var(--sans); cursor: pointer; border-radius: 2px; padding: 9px 16px; border: 1px solid var(--ink); background: var(--raise); color: var(--ink); text-decoration: none; display: inline-block; }
+.as button:hover, .as .btn:hover { border-color: var(--acc); color: var(--acc); }
+.as .primary { background: var(--ink); color: var(--paper); } .as .primary:hover { background: var(--acc); color: #fff; }
+.as .ghost { background: transparent; border-color: transparent; }
+.as .link { text-decoration: underline; cursor: pointer; color: var(--ink); }
+.as :focus-visible, .as .vh:focus-visible + *, .as .drop:has(#pick:focus-visible) .btn { outline: 2px solid var(--acc); outline-offset: 2px; }
+.as input, .as textarea, .as select { font: inherit; color: var(--ink); background: var(--raise); border: 1px solid var(--rule); border-radius: 2px; padding: 8px 10px; width: 100%; }
+.as input[type=radio], .as input[type=checkbox] { width: auto; accent-color: var(--acc); }
+.as .field { display: block; font-size: 13px; font-weight: 600; } .as .field input, .as .field textarea { margin-top: 4px; font-weight: 400; font-size: 15px; }
+.as .unit { display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.as .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; align-items: end; }
+.as .grid.two { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+
+.as .drop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; background: var(--raise); border: 2px dashed var(--rule); padding: 24px; }
+.as .drop.over { border-color: var(--acc); }
+.as .opts { border: 0; padding: 0; margin: 4px 0 0; flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; }
+.as .opts legend { float: left; margin-right: 12px; color: var(--muted); }
+
+.as .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; margin-top: 24px; }
+.as .split h2 { margin-top: 0; }
+.as #viewer img, .as #viewer video { display: block; max-width: 100%; max-height: 520px; background: var(--ink); }
+.as #grab { margin-top: 10px; }
+.as .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: 14px; }
+.as .facts dt { color: var(--muted); } .as .facts dd { margin: 0; overflow-wrap: anywhere; }
+.as .hash { font: 12px/1.5 var(--mono); }
+.as .obs { list-style: none; margin: 0 0 16px; padding: 0; }
+.as .obs li { padding: 10px 0; border-bottom: 1px solid var(--rule); max-width: 80ch; } .as .obs b { display: block; overflow-wrap: anywhere; }
+.as .obs img { display: block; margin-top: 8px; max-width: 200px; }
+.as summary { cursor: pointer; font-weight: 600; }
+.as .scroll { max-height: 420px; overflow: auto; margin-top: 10px; background: var(--raise); border: 1px solid var(--rule); }
+.as table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.as td, .as th { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: middle; overflow-wrap: anywhere; }
+.as th { color: var(--muted); font-weight: 600; }
+.as #metadata td { vertical-align: top; } .as #metadata td:first-child { color: var(--muted); width: 18%; } .as #metadata td:nth-child(2) { width: 26%; }
+.as .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.as .frame { background: var(--raise); border: 1px solid var(--rule); } .as .frame.on { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+.as .frame img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: var(--ink); }
+.as .frame div { display: flex; justify-content: space-between; padding: 7px 10px; font-size: 13px; }
+
+.as .engines td:first-child { width: 24%; } .as .engines td:nth-child(2) { width: 24%; }
+.as .answer { font: 18px/1.5 var(--serif); max-width: 66ch; margin: 22px 0 10px; }
+.as .chart svg { display: block; width: 100%; height: auto; margin: 8px 0 14px; }
+.as .chart text { font: 12px var(--sans); fill: var(--muted); }
+.as .chart .grid-l { stroke: var(--rule); stroke-width: 1; } .as .chart .horizon { stroke: var(--ink); stroke-width: 1.5; }
+.as .chart .curve { fill: none; stroke: var(--note); stroke-width: 2.5; } .as .chart .fit { fill: var(--acc); opacity: .28; }
+.as .chart .claim { stroke: var(--bad); stroke-width: 1.5; } .as .chart .dot { fill: var(--bad); } .as .chart .claim-t { fill: var(--bad); font-weight: 600; }
+.as .chart .fit-t { fill: var(--acc); font-weight: 600; }
+
+.as .check { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 6px 24px; border-top: 1px solid var(--rule); padding: 14px 0; border-left: 0; min-inline-size: 0; margin: 0; }
+.as #checks { margin-top: 20px; border-bottom: 1px solid var(--rule); }
+.as .check h3 { font-size: 15px; margin: 0; } .as .check p { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+.as .check select { width: auto; margin-bottom: 8px; }
+.as .export { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+@media (max-width: 760px) {
+  .as .split, .as .grid.two, .as .check { grid-template-columns: minmax(0, 1fr); }
+  .as .grid { grid-template-columns: 1fr 1fr; }
+  .as .engines thead { display: none; }
+  .as .engines tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .as .engines td, .as .engines td:first-child, .as .engines td:nth-child(2) { display: block; width: 100%; border: 0; padding: 4px 0; }
+}

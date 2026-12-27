@@ -1,12 +1,12 @@
-"""Taeglicher Datenlauf: alle Quellen nacheinander, eine fehlende oder gestoerte Quelle stoppt die anderen nicht.
+"""Daily data run: all sources one after another, a missing or broken source does not stop the others.
 
-  HDX HAPI        Gewalt (ACLED monatlich), IPC, Vertreibung, Geflüchtete, Menschen in Not, Finanzierung
-  Opferzahlen     Gaza und Westjordanland (Tech for Palestine)
-  ACLED           Einzelereignisse fuer die Karte, nur mit ACLED-API-Zugang (ACLED_EMAIL/ACLED_PASSWORD)
-  ReliefWeb       neue Berichte (RELIEFWEB_APPNAME)
-  Bundestag DIP   neue Dokumente (DIP_API_KEY)
-  Klima           Temperatur (NASA), CO2 (NOAA), Meereis (NSIDC), Katastrophen (ReliefWeb), optional IDMC
-  Orte            zuletzt: Faktenblaetter aller Orte (neue Fassung nur bei geaenderten Zahlen)
+  HDX HAPI        violence (ACLED monthly), IPC, displacement, refugees, people in need, funding
+  Casualties      Gaza and West Bank (Tech for Palestine)
+  ACLED           single events for the map, only with ACLED API access (ACLED_EMAIL/ACLED_PASSWORD)
+  ReliefWeb       new reports (RELIEFWEB_APPNAME)
+  Bundestag DIP   new documents (DIP_API_KEY)
+  Climate         temperature (NASA), CO2 (NOAA), sea ice (NSIDC), disasters (ReliefWeb), optionally IDMC
+  Places          last: fact sheets of all places (new version only if figures have changed)
 
     python scripts/run_data.py [--only hapi,casualties,...]
 """
@@ -38,7 +38,7 @@ def acled(db):
     from app.config import get_settings
     s = get_settings()
     if not (s.acled_email and s.acled_password):
-        logger.info("ACLED: kein Zugang eingetragen, Karte bleibt aus.")
+        logger.info("ACLED: no access configured, the map stays off.")
         return 0
     return AcledCollector().run(db)
 
@@ -59,13 +59,13 @@ def climate(db):
     from app.collectors.climate_collector import ClimateCollector
     from app.config import get_settings
     if not get_settings().climate_enabled:
-        logger.info("Klima: abgeschaltet (CLIMATE_ENABLED).")
+        logger.info("Climate: switched off (CLIMATE_ENABLED).")
         return 0
     return ClimateCollector().run(db)
 
 
 def places(db):
-    """Zuletzt: Faktenblaetter aller Orte aus den eben geladenen Zahlen (app/pipeline/place_facts.py)."""
+    """Last: fact sheets of all places from the figures just loaded (app/pipeline/place_facts.py)."""
     from app.pipeline.place_facts import refresh
     st = refresh(db)
     return st["new"] + st["changed"]
@@ -86,14 +86,14 @@ def main(argv=None) -> int:
         db = SessionLocal()
         try:
             n = STAGES[name](db)
-            logger.info("%s: %s Zeilen", name, n)
+            logger.info("%s: %s rows", name, n)
         except Exception:
             db.rollback()
             failed += 1
-            logger.exception("Fehler in %s, fahre fort.", name)
+            logger.exception("Error in %s, continuing.", name)
         finally:
             db.close()
-    logger.info("Datenlauf abgeschlossen, %d Fehler.", failed)
+    logger.info("Data run finished, %d errors.", failed)
     return 1 if failed == len(wanted) else 0
 
 

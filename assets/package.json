@@ -1,7 +1,7 @@
 {
   "name": "crisisindata-assets",
   "private": true,
-  "description": "Schriften, Leaflet, Laenderumrisse und die Bibliotheken fuer Bildzeuge fuer app/static/vendor (node assets/build.mjs)",
+  "description": "Fonts, Leaflet, country outlines and the libraries for Bildzeuge for app/static/vendor (node assets/build.mjs)",
   "type": "module",
   "scripts": { "build": "node build.mjs" },
   "dependencies": {

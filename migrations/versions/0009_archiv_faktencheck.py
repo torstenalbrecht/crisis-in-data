@@ -1,4 +1,4 @@
-"""Archiv-Funktion und Desinformations-Tracking
+"""Archive function and disinformation tracking
 
 Revision ID: 0009_archiv_faktencheck
 Revises: 0008_tiktok_handle
@@ -15,7 +15,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # Archiv: Screenshots und gelöschte Posts
+    # Archive: screenshots and deleted posts
     op.create_table(
         "post_archives",
         sa.Column("id", sa.UUID(), server_default=sa.text("gen_random_uuid()"),
@@ -53,7 +53,7 @@ def upgrade() -> None:
     op.create_index("ix_faktenchecks_quelle", "faktenchecks", ["quelle"])
     op.create_index("ix_faktenchecks_published_at", "faktenchecks", ["published_at"])
 
-    # Verknüpfung Post ↔ Faktencheck (n:m)
+    # Link post ↔ fact check (n:m)
     op.create_table(
         "post_faktenchecks",
         sa.Column("post_id", sa.UUID(),

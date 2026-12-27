@@ -1,28 +1,28 @@
-"""HDX HAPI (Humanitarian Data Exchange, OCHA): standardisierte humanitaere Kennzahlen.
+"""HDX HAPI (Humanitarian Data Exchange, OCHA): standardised humanitarian indicators.
 
-  https://hapi.humdata.org/api/v2/<thema>?app_identifier=...&location_code=SDN
+  https://hapi.humdata.org/api/v2/<topic>?app_identifier=...&location_code=SDN
 
-Kein Konto noetig, nur ein app_identifier (Base64 aus "anwendung:email"), einmalig erzeugen ueber
+No account needed, only an app_identifier (Base64 of "application:email"), create it once via
   https://hapi.humdata.org/api/v2/encode_app_identifier?application=konfliktmonitor&email=...
-und als HAPI_APP_IDENTIFIER eintragen.
+and enter it as HAPI_APP_IDENTIFIER.
 
 Datensaetze (HAPI_DATASETS, kommagetrennt):
-  food-security        IPC-Phasen (Bevoelkerung je Phase, aktuell und Projektion)
+  food-security        IPC phases (population per phase, current and projection)
   idps                 Binnenvertriebene (IOM DTM)
-  humanitarian-needs   Menschen in Not je Sektor (Humanitarian Needs Overview)
-  refugees             Gefluechtete/Asylsuchende mit Herkunft aus dem Konfliktland (UNHCR)
-  conflict-events      Ereignisse und Todesopfer je Monat und Gebiet (ACLED, von HDX aggregiert)
-  funding              Bedarf und Finanzierung der Hilfsaufrufe (OCHA FTS)
+  humanitarian-needs   people in need per sector (Humanitarian Needs Overview)
+  refugees             refugees/asylum seekers originating from the conflict country (UNHCR)
+  conflict-events      events and fatalities per month and area (ACLED, aggregated by HDX)
+  funding              requirements and funding of the appeals (OCHA FTS)
 
-Laender (HAPI_COUNTRIES): die Krisen aus app/conflicts.py und -- mit "auto", dem Standard -- alle weiteren Laender
-mit UN-Hilfsplan (HAPI metadata/location, has_hrp=true). Diese Laender stehen unter ihrem ISO3-Code (z. B. "AFG")
-und erscheinen auf den Ortsseiten (/ort/afg). Leer = nur die Krisen; sonst eine Liste wie "AFG,SOM,HTI".
+Countries (HAPI_COUNTRIES): the crises from app/conflicts.py and -- with "auto", the default -- all other countries
+with a UN response plan (HAPI metadata/location, has_hrp=true). These countries are stored under their ISO3 code (e.g. "AFG")
+and appear on the place pages (/ort/afg). Empty = only the crises; otherwise a list such as "AFG,SOM,HTI".
 
-Gespeichert wird je Konflikt/Datensatz/Kennzahl/Teilgebiet(admin1)/Zeitraum ein Wert (Upsert).
-Zeilen auf Kreisebene (admin2) werden verworfen, damit sich Werte nicht doppelt zaehlen -- ausser bei
-conflict-events: HDX liefert ACLED je nach Land nur auf Kreisebene, dort wird auf admin1 summiert.
-Zusaetzlich bleiben die Kreiswerte der letzten 13 Monate als eigener Datensatz "conflict-events-adm2"
-(admin1 = "Provinz|Kreis") fuer die Bezirkskarte erhalten; aeltere Kreiswerte werden geloescht.
+One value is stored per conflict/dataset/indicator/subdivision(admin1)/period (upsert).
+Rows at district level (admin2) are discarded so that values are not counted twice -- except for
+conflict-events: depending on the country HDX only provides ACLED at district level, there it is summed up to admin1.
+In addition the district values of the last 13 months are kept as a separate dataset "conflict-events-adm2"
+(admin1 = "Province|District") for the district map; older district values are deleted.
 
     python -m app.collectors.hapi_collector
 """
@@ -127,13 +127,13 @@ def map_refugees(row: dict, code: str) -> Optional[dict]:
     return r
 
 
-# conflict-events: ACLED-Kategorien in HDX (nicht ueberschneidungsfrei: civilian_targeting ist Teilmenge
-# von political_violence, siehe HAPI-Doku)
+# conflict-events: ACLED categories in HDX (they overlap: civilian_targeting is a subset
+# of political_violence, see the HAPI docs)
 EVENT_TYPES = ("political_violence", "civilian_targeting", "demonstration")
-EVENTS_SINCE = date(2018, 1, 1)      # aeltere Monate braucht keine Grafik; haelt die Tabelle klein
+EVENTS_SINCE = date(2018, 1, 1)      # no chart needs older months; keeps the table small
 ADM2_DATASET = "conflict-events-adm2"
 ADM2_TYPES = ("political_violence", "civilian_targeting")
-ADM2_DAYS = 400                      # Kreiswerte fuer die Karte: gut 13 Monate
+ADM2_DAYS = 400                      # district values for the map: a good 13 months
 
 
 def adm2_since(today: Optional[date] = None) -> date:
@@ -165,12 +165,12 @@ def map_funding(row: dict, code: str) -> list:
     for kind, field in (("Bedarf", "requirements_usd"), ("Finanziert", "funding_usd")):
         r = _base(row, code, "funding", f"{kind} · {appeal}", row.get(field), "OCHA FTS via HDX HAPI")
         r["unit"] = "USD"
-        r["admin1"] = (row.get("appeal_name") or "")[:256]       # Name des Aufrufs, damit er sichtbar bleibt
+        r["admin1"] = (row.get("appeal_name") or "")[:256]       # name of the appeal, so that it stays visible
         out.append(r)
     return out
 
 
-# Datensatz -> (Pfad, Name des Laender-Parameters, Umwandlung)
+# dataset -> (path, name of the country parameter, conversion)
 DATASETS: dict[str, tuple[str, str, Callable]] = {
     "food-security": ("food-security-nutrition-poverty/food-security", "location_code", map_food_security),
     "idps": ("affected-people/idps", "location_code", map_idps),
@@ -179,11 +179,11 @@ DATASETS: dict[str, tuple[str, str, Callable]] = {
     "conflict-events": ("coordination-context/conflict-events", "location_code", map_conflict_events),
     "funding": ("coordination-context/funding", "location_code", map_funding),
 }
-# Rueckfall, falls HAPI die Laenderliste nicht liefert: Laender mit UN-Hilfsplan (Global Humanitarian Overview)
+# Fallback if HAPI does not deliver the list of countries: countries with a UN response plan (Global Humanitarian Overview)
 FALLBACK_HRP = ("AFG", "BFA", "CAF", "CMR", "COD", "COL", "ETH", "GTM", "HND", "HTI", "MLI", "MMR", "MOZ", "NER",
                 "NGA", "PSE", "SDN", "SLV", "SOM", "SSD", "SYR", "TCD", "UKR", "VEN", "YEM")
 
-# Werte mehrerer Rohzeilen derselben Kennzahl/Gebiet/Zeitraum werden addiert (Kreise -> Gebiet)
+# Values of several raw rows of the same indicator/area/period are added up (districts -> area)
 SUMMED = {"conflict-events"}
 
 
@@ -211,7 +211,7 @@ class HapiCollector:
         return out
 
     def hrp_locations(self, client: httpx.Client) -> list:
-        """ISO3-Codes aller Laender mit UN-Hilfsplan laut HAPI; bei einem Fehler die feste Liste."""
+        """ISO3 codes of all countries with a UN response plan according to HAPI; on an error the fixed list."""
         url = f"{self.settings.hapi_base_url.rstrip('/')}/metadata/location"
         try:
             resp = client.get(url, params={"app_identifier": self.settings.hapi_app_identifier, "has_hrp": "true",
@@ -220,13 +220,13 @@ class HapiCollector:
             codes = sorted({str(r.get("code") or "").upper() for r in resp.json().get("data") or []} - {""})
             if codes:
                 return codes
-            logger.warning("HAPI: leere Laenderliste -- nehme die feste Liste")
+            logger.warning("HAPI: empty list of countries -- using the fixed list")
         except Exception:
-            logger.exception("HAPI: Laenderliste nicht abrufbar -- nehme die feste Liste")
+            logger.exception("HAPI: could not fetch the list of countries -- using the fixed list")
         return list(FALLBACK_HRP)
 
     def country_codes(self, client: httpx.Client) -> list:
-        """[(code, iso3)]: zuerst die Krisen, dann weitere Laender (HAPI_COUNTRIES) unter ihrem ISO3-Code."""
+        """[(code, iso3)]: first the crises, then other countries (HAPI_COUNTRIES) under their ISO3 code."""
         crises = [(c, conflicts.get(c).iso3) for c in conflicts.enabled_codes()]
         setting = (getattr(self.settings, "hapi_countries", "") or "").strip()
         if not setting:
@@ -248,13 +248,13 @@ class HapiCollector:
                 if dataset in SUMMED and key in rows:
                     rows[key]["value"] += r["value"]
                 else:
-                    rows[key] = r      # gleiche Kennzahl doppelt geliefert: letzte gewinnt (ein Upsert je Zeile)
+                    rows[key] = r      # same indicator delivered twice: the last one wins (one upsert per row)
         return list(rows.values())
 
     def run(self, db: Session) -> int:
         from app.models import HumanitarianIndicator
         if not self.settings.hapi_app_identifier:
-            logger.warning("HAPI_APP_IDENTIFIER fehlt -- HDX HAPI wird uebersprungen.")
+            logger.warning("HAPI_APP_IDENTIFIER is missing -- skipping HDX HAPI.")
             return 0
         client = self._client or httpx.Client(timeout=60)
         total = 0
@@ -262,7 +262,7 @@ class HapiCollector:
             for code, iso3 in self.country_codes(client):
                 for dataset in self.settings.hapi_dataset_list:
                     if dataset not in DATASETS:
-                        logger.warning("Unbekannter HAPI-Datensatz %r -- uebersprungen", dataset)
+                        logger.warning("Unknown HAPI dataset %r -- skipped", dataset)
                         continue
                     try:
                         rows = self.rows_for(dataset, self.fetch_dataset(client, dataset, iso3), code)
@@ -273,10 +273,10 @@ class HapiCollector:
                                 HumanitarianIndicator.conflict == code, HumanitarianIndicator.dataset == ADM2_DATASET,
                                 HumanitarianIndicator.period_start < adm2_since()))
                         db.commit()
-                        logger.info("HAPI %s %s: %d Kennzahlen", code, dataset, len(rows))
+                        logger.info("HAPI %s %s: %d indicators", code, dataset, len(rows))
                     except Exception:
                         db.rollback()
-                        logger.exception("HAPI %s %s fehlgeschlagen", code, dataset)
+                        logger.exception("HAPI %s %s failed", code, dataset)
         finally:
             if self._client is None:
                 client.close()

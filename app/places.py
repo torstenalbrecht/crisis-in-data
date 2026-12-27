@@ -1,13 +1,13 @@
-"""Orte: Suche und Ortsseiten fuer Laender, Gebiete (admin1) und Kreise (admin2).
+"""Places: search and place pages for countries, areas (admin1) and districts (admin2).
 
-Die Liste der Orte entsteht aus den Daten selbst: Jedes Land, Gebiet und jeder Kreis, zu dem HDX HAPI Zahlen
-geliefert hat, ist ein Ort. So fuehrt die Suche nie auf eine leere Seite, und die Namen sind genau die der
-Quellen (meist Englisch). Gebiete kommen aus Gewalt, Ernaehrungslage, Vertreibung und Bedarf; Kreise aus den
-Kreiswerten der Gewalt (letzte 13 Monate).
+The list of places comes from the data itself: every country, area and district for which HDX HAPI has
+delivered figures is a place. So the search never leads to an empty page, and the names are exactly those of the
+sources (mostly English). Areas come from violence, food situation, displacement and needs; districts from the
+district values of violence (last 13 months).
 
-URLs:  /ort/<iso3>                    Land (bei einer Krise: Weiterleitung auf /lage/<slug>)
-       /ort/<iso3>/<gebiet>            Gebiet
-       /ort/<iso3>/<gebiet>/<kreis>    Kreis
+URLs:  /ort/<iso3>                    country (for a crisis: redirect to /lage/<slug>)
+       /ort/<iso3>/<area>              area
+       /ort/<iso3>/<area>/<district>   district
 """
 from __future__ import annotations
 
@@ -27,11 +27,11 @@ from sqlalchemy.orm import Session
 from app import conflicts
 
 REFDATA = Path(__file__).resolve().parent / "refdata"
-# Datensaetze, deren admin1-Spalte ein Gebiet ist (bei funding steht dort der Name des Aufrufs)
+# Datasets whose admin1 column is an area (for funding it holds the name of the appeal)
 AREA_DATASETS = ("conflict-events", "food-security", "idps", "humanitarian-needs")
 COUNTRY_DATASETS = AREA_DATASETS + ("refugees", "funding")
 ADM2 = "conflict-events-adm2"
-INDEX_TTL = 600          # Sekunden
+INDEX_TTL = 600          # seconds
 
 
 @lru_cache(maxsize=1)
@@ -51,7 +51,7 @@ def slugify(name: str) -> str:
 
 
 def fold(text: str) -> str:
-    """Fuer die Suche: ohne Akzente, klein, nur Buchstaben/Ziffern mit einfachen Leerzeichen."""
+    """For the search: without accents, lower case, only letters/digits with single spaces."""
     s = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
@@ -72,7 +72,7 @@ def code_for_iso3(iso3: str) -> str:
 @dataclass(frozen=True)
 class Place:
     iso3: str
-    code: str                  # Schluessel in humanitarian_indicators (Krisen-Code oder ISO3)
+    code: str                  # key in humanitarian_indicators (crisis code or ISO3)
     admin1: str = ""
     admin2: str = ""
 
@@ -171,8 +171,8 @@ def children(db: Session, place: Place) -> list:
 
 
 def search(db: Session, q: str, lang: str = "de", limit: int = 15) -> list:
-    """Treffer: zuerst Namen, die mit der Eingabe beginnen, dann solche, die sie enthalten; Laender vor Gebieten
-    vor Kreisen. Laender auch unter ihrem deutschen und englischen Namen und ISO3-Code."""
+    """Matches: first names that start with the input, then those that contain it; countries before areas
+    before districts. Countries also by their German and English name and ISO3 code."""
     needle = fold(q)
     if len(needle) < 2:
         return []
@@ -197,10 +197,10 @@ def search(db: Session, q: str, lang: str = "de", limit: int = 15) -> list:
     return [s[3] for s in scored[:limit]]
 
 
-# ── Daten einer Ortsseite ─────────────────────────────────────────────────────────────────────
+# ── Data of a place page ─────────────────────────────────────────────────────────────────────
 
 def disasters(db: Session, iso3: str, days: int = 365, limit: int = 8) -> dict:
-    """Wetterbedingte Katastrophen im Land (aus der Klima-Seite), falls geladen."""
+    """Weather-related disasters in the country (from the climate page), if loaded."""
     from app.models import Disaster
     since = datetime.now(timezone.utc).date() - timedelta(days=days)
     try:
@@ -258,10 +258,10 @@ def _iso(v):
 
 
 def factsheet(place: Place, d: dict) -> dict:
-    """Faktenblatt eines Ortes: alle Zahlen der Ortsseite, maschinenlesbar, mit Quelle und Zeitraum.
+    """Fact sheet of a place: all figures of the place page, machine-readable, with source and period.
 
-    Schluessel auf Englisch (stabil fuer Programme). Grundlage fuer API, Downloads und den Bericht.
-    "indicators" enthaelt nur, wozu es Zahlen gibt.
+    Keys in English (stable for programs). The basis for API, downloads and the report.
+    "indicators" only contains what there are figures for.
     """
     ind: dict = {}
     v = d["violence"]
@@ -327,7 +327,7 @@ def factsheet(place: Place, d: dict) -> dict:
 
 
 def without_acled(sheet: dict) -> dict:
-    """Fuer API und Downloads: ACLED-Zahlen nur mit Erlaubnis weitergeben (API_INCLUDE_ACLED)."""
+    """For API and downloads: only pass on ACLED figures with permission (API_INCLUDE_ACLED)."""
     out = dict(sheet, indicators={k: v for k, v in sheet["indicators"].items() if k not in ACLED_PARTS})
     if any(k in sheet["indicators"] for k in ACLED_PARTS):
         out["omitted"] = {"violence": "ACLED figures are shown on the website but not redistributed here. "
@@ -337,9 +337,9 @@ def without_acled(sheet: dict) -> dict:
 
 
 def satellite_link(place: "Place", lang: str = "de") -> str:
-    """Link auf Bildzeuge, zentriert auf den Ort: Kreis/Gebiet aus geoBoundaries, Land aus country_points.
+    """Link to Bildzeuge, centred on the place: district/area from geoBoundaries, country from country_points.
 
-    Leer, wenn kein Punkt bekannt ist. Zoom: Kreis 13, Gebiet 11, Land 10 (dort zeigt die Seite Sentinel-2)."""
+    Empty if no point is known. Zoom: district 13, area 11, country 10 (there the page shows Sentinel-2)."""
     from urllib.parse import quote
     from app import admin_points
     from app.collectors.climate_collector import country_point

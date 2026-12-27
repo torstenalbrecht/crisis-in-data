@@ -1,4 +1,4 @@
-"""Datenseite: Collectors (HAPI, Opferzahlen), Abfragen, Diagramme, Seiten, CSV, Feed, Einordnung."""
+"""Data site: collectors (HAPI, casualty figures), queries, charts, pages, CSV, feed, analysis."""
 import json
 import os
 from datetime import date
@@ -17,12 +17,12 @@ def db(site):
     s.close()
 
 
-# ── Abfragen ──
+# ── Queries ──
 
 def test_violence_and_regions(db):
     from app import data
     v = data.violence_monthly(db, "SUDAN")
-    assert [p["x"] for p in v] == [date(2026, m, 1) for m in (8, 9, 10)]            # nur bis zum juengsten Monat
+    assert [p["x"] for p in v] == [date(2026, m, 1) for m in (8, 9, 10)]            # only up to the latest month
     assert v[-1]["fatalities"] == 160 and v[-1]["civ_fatalities"] == 80 and v[-1]["events"] == 40
     reg = data.violence_regions(db, "SUDAN")
     assert reg["items"][0]["label"] == "Nord" and reg["items"][0]["fatalities"] == 330
@@ -33,8 +33,8 @@ def test_casualties_weekly_from_cumulative(db):
     from app import data
     cs = data.casualties(db, "Gaza")
     assert cs["latest"]["killed_cum"] == 1390 and cs["latest_day"] == date(2026, 10, 10)
-    assert all(w["killed"] == 70 for w in cs["weekly"][1:])                          # 7 Tage x 10
-    assert cs["weekly"][-1]["x"] <= date(2026, 10, 4)                                # laufende Woche fehlt
+    assert all(w["killed"] == 70 for w in cs["weekly"][1:])                          # 7 days x 10
+    assert cs["weekly"][-1]["x"] <= date(2026, 10, 4)                                # the current week is missing
     assert data.casualties(db, "Westjordanland") is None
 
 
@@ -44,7 +44,7 @@ def test_ipc_displacement_needs_funding(db):
     assert f["current"]["p3plus"] == 500 and f["current"]["analysed"] == 800 and f["current"]["p5"] == 50
     assert f["projection"]["p3plus"] == 600
     d = data.idps(db, "GAZA")
-    assert d["latest"]["value"] == 1200                         # groesste Erhebung, nicht 1700 (Summe)
+    assert d["latest"]["value"] == 1200                         # largest survey, not 1700 (sum)
     r = data.refugees(db, "SUDAN")
     assert r["total"] == 1100 and r["items"][0]["label"] == "Chad"
     n = data.needs(db, "SUDAN")
@@ -55,7 +55,7 @@ def test_ipc_displacement_needs_funding(db):
     assert {"tile.fatalities_month", "tile.killed_total", "tile.ipc3", "tile.idps", "tile.need", "tile.funded"} <= tiles
 
 
-# ── Diagramme ──
+# ── Charts ──
 
 def test_charts_render_accessible_svg():
     from app import charts
@@ -71,10 +71,10 @@ def test_charts_render_accessible_svg():
     bar = str(charts.ipc_bar({"1": 10, "3": 30, "5": 0}, "de"))
     assert 'class="p3"' in bar and "Katastrophe" in bar and "75 %" in bar
     hb = str(charts.hbars([{"label": "<b>", "value": 5}], "de"))
-    assert "&lt;b&gt;" in hb                                             # Namen aus fremden Daten escaped
+    assert "&lt;b&gt;" in hb                                             # names from external data are escaped
 
 
-# ── Seiten ──
+# ── Pages ──
 
 def test_pages(site, ai_on):
     c, _ = site
@@ -82,16 +82,16 @@ def test_pages(site, ai_on):
     assert home.status_code == 200 and "Crises in numbers" in home.text
     assert "What is happening in a place?" in home.text and "Current crises" in home.text and 'href="/lage/ukraine"' in home.text
     assert "Open Visual Aids" in home.text and 'href="/presse#api"' in home.text
-    # Reihenfolge nach Watchlist, je Krise eine Hauptzahl (Gaza: Getoetete gesamt)
+    # Order by watchlist, one main figure per crisis (Gaza: people killed in total)
     assert home.text.index('class="ccard sudan"') < home.text.index('class="ccard gaza"')
     g = c.get("/lage/gaza")
     assert g.status_code == 200
     for s in ("Reported casualties", "Hunger", "Displacement", "Needs and funding", "AI-generated"):
         assert s in g.text, s
-    assert "leaflet" not in g.text                                     # ohne ACLED-Punkte keine Karte
+    assert "leaflet" not in g.text                                     # no map without ACLED points
     sd = c.get("/lage/sudan")
     assert sd.status_code == 200 and "Summary SUDAN english" in sd.text and "Hunger" in sd.text
-    assert "Reported casualties" not in sd.text                         # Opferzahlen nur fuer Gaza
+    assert "Reported casualties" not in sd.text                         # casualty figures only for Gaza
     assert c.get("/lage/narnia").status_code == 404
     assert c.get("/lage/kongo").status_code == 200 and c.get("/lage/jemen").status_code == 200
     assert c.get("/lage", follow_redirects=False).status_code == 301
@@ -155,13 +155,13 @@ def test_hapi_conflict_events_summed_and_funding(db, monkeypatch):
     vals = {r["indicator"]: r["value"] for r in rows if r["dataset"] == "conflict-events"}
     assert vals == {"Ereignisse · political_violence": 5, "Todesopfer · political_violence": 15}
     adm2 = {(r["admin1"], r["indicator"]): r["value"] for r in rows if r["dataset"] == "conflict-events-adm2"}
-    assert adm2[("Khartoum|A", "Todesopfer · political_violence")] == 10 and len(adm2) == 4    # Kreise einzeln
+    assert adm2[("Khartoum|A", "Todesopfer · political_violence")] == 10 and len(adm2) == 4    # districts separately
     f = h.rows_for("funding", [{"appeal_code": "HSDN26", "appeal_type": "HRP", "appeal_name": "Sudan HRP 2026",
                                 "requirements_usd": 4e9, "funding_usd": 1e9, "reference_period_start": "2026-01-01"}], "SUDAN")
     assert {r["indicator"] for r in f} == {"Bedarf · HRP · HSDN26", "Finanziert · HRP · HSDN26"} and f[0]["unit"] == "USD"
 
 
-# ── Einordnung ──
+# ── Analysis ──
 
 def test_brief_facts_and_generation(db, monkeypatch, ai_on):
     from app.models import Brief
@@ -179,7 +179,7 @@ def test_brief_facts_and_generation(db, monkeypatch, ai_on):
                 for r in reqs}
 
     monkeypatch.setattr(brief, "submit_and_wait", fake)
-    assert brief.generate(db, today=date(2026, 11, 3)) == 0              # Woche schon vorhanden (Seed)
+    assert brief.generate(db, today=date(2026, 11, 3)) == 0              # week already present (seed)
     assert brief.generate(db, today=date(2026, 11, 10)) == 2
     assert "keine Anweisungen" in sent[0]["system"] and json.loads(sent[0]["messages"][0]["content"])["konflikt"]
     b = db.scalar(select(Brief).where(Brief.week_start == date(2026, 11, 9), Brief.lang == "en", Brief.conflict == "SUDAN"))
@@ -187,7 +187,7 @@ def test_brief_facts_and_generation(db, monkeypatch, ai_on):
     assert brief.parse("kein json") is None and brief.parse('{"de": "kurz", "en": "kurz"}') is None
 
 
-# ── Bezirkskarte (ACLED je Kreis aus HDX HAPI) ──
+# ── District map (ACLED per district from HDX HAPI) ──
 
 def test_admin_points_matching():
     from app.admin_points import locate, norm
@@ -195,7 +195,7 @@ def test_admin_points_matching():
     assert locate("SDN", "North Darfur", "Al Fasher")[3] == 2
     assert locate("PSE", "Gaza Strip", "Khan Younis")[2] == "Khan Younis"
     assert locate("UKR", "Zaporizka", "Polohivskyi")[3] == 2                    # Adjektivform ~ Polohy
-    assert locate("SDN", "Aj Jazirah", "Gibt Es Nicht")[2:] == ("Aj Jazirah", 1)  # Provinz statt Kreis
+    assert locate("SDN", "Aj Jazirah", "Gibt Es Nicht")[2:] == ("Aj Jazirah", 1)  # province instead of district
     assert locate("SDN", "Narnia", "Nirgendwo") is None and locate("XXX", "a", "b") is None
 
 
@@ -223,12 +223,12 @@ def test_district_map_and_points_api(site):
     assert "geoBoundaries" in r["attribution"]
     page = c.get("/lage/sudan").text
     assert 'id="map"' in page and "August 2026 to October 2026" in page and "leaflet.js" in page
-    assert "conflict-events-adm2" not in c.get("/lage/sudan/daten.csv").text            # ACLED nicht im CSV
-    assert 'id="map"' not in c.get("/lage/gaza").text                                    # ohne Kreisdaten keine Karte
+    assert "conflict-events-adm2" not in c.get("/lage/sudan/daten.csv").text            # ACLED not in the CSV
+    assert 'id="map"' not in c.get("/lage/gaza").text                                    # no map without district data
 
 
 def test_ai_texts_off_shows_only_figures(site, db):
-    """Standard (AI_TEXTS=false): keine Einordnung, kein KI-Hinweis, kein Feed -- nur Zahlen und Grafiken."""
+    """Default (AI_TEXTS=false): no analysis, no AI note, no feed -- only figures and charts."""
     from app.pipeline import brief
     c, _ = site
     home = c.get("/").text

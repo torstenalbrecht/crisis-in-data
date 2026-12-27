@@ -144,6 +144,13 @@ def test_page_and_headers():
     assert " style=" not in r.text and "onclick=" not in r.text  # the policy would block both
 
 
+def test_embed_is_the_tool_without_the_frame():
+    page, part = client.get("/").text, client.get("/embed")
+    assert part.status_code == 200 and part.text.lstrip().startswith("<div class=\"as\"")
+    assert "<html" not in part.text and "<header" not in part.text and 'data-max-mb="' in part.text
+    assert 'id="pick"' in part.text and 'class="as"' in page and "tool.css" in page
+
+
 def test_sniff_does_not_trust_names():
     assert sniff(b"\x00\x00\x00\x18ftypheic") == "heic"
     assert sniff(b"RIFF\x00\x00\x00\x00WAVE") is None

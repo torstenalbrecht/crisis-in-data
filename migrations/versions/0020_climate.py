@@ -1,7 +1,7 @@
-"""Klimakrise: Tabelle disasters (ReliefWeb-Katastrophen fuer die Klima-Seite).
+"""Climate crisis: table disasters (ReliefWeb disasters for the climate page).
 
-Die globalen Messreihen (Temperatur, CO2, Meereis) brauchen keine neue Tabelle: Sie stehen in
-humanitarian_indicators mit conflict = "KLIMA".
+The global measurement series (temperature, CO2, sea ice) need no new table: they are in
+humanitarian_indicators with conflict = "KLIMA".
 
 Revision ID: 0020_climate
 Revises: 0019_data_site

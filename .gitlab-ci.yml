@@ -1,4 +1,4 @@
-# CI fuer Crisis in Data: Syntax, Unit-Tests (SQLite) und Migrationen + Upserts gegen echtes PostgreSQL.
+# CI for Crisis in Data: syntax, unit tests (SQLite) and migrations + upserts against a real PostgreSQL.
 stages: [test]
 
 default:
@@ -38,11 +38,11 @@ postgres:
     - pip install -q -r requirements.txt
     - alembic upgrade head
     - python scripts/check_schema.py
-    # Die PG-Tests legen ihre Tabellen selbst an und loeschen sie -> eigene, leere Datenbank
+    # The PG tests create and drop their tables themselves -> separate, empty database
     - python -c "from sqlalchemy import create_engine, text; create_engine('$DATABASE_URL', isolation_level='AUTOCOMMIT').connect().execute(text('CREATE DATABASE monitor_test'))"
     - TEST_PG_URL="${DATABASE_URL%/*}/monitor_test" python -m pytest -q -p no:cacheprovider tests/test_postgres.py $(ls tests/test_postgres_*.py 2>/dev/null)
 
-# Assay (assay/) laeuft als eigener Dienst und hat eigene Tests
+# Assay (assay/) runs as a service of its own and has its own tests
 assay-python:
   stage: test
   image: python:3.13-slim

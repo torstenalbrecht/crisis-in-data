@@ -1,8 +1,8 @@
-"""Faktenblaetter aller Orte erzeugen (laeuft am Ende des taeglichen Datenlaufs, Stufe "places").
+"""Create the fact sheets of all places (runs at the end of the daily data run, stage "places").
 
-Fuer jeden Ort aus app/places.py entsteht das Faktenblatt (app.places.factsheet). Hat es sich gegenueber der
-letzten Fassung nicht geaendert, wird nur checked_at aktualisiert; sonst kommt eine neue Fassung dazu, deren
-valid_from der neue "Stand" ist. Fruehere Fassungen bleiben erhalten.
+The fact sheet (app.places.factsheet) is created for every place in app/places.py. If it has not changed compared
+with the last version, only checked_at is updated; otherwise a new version is added whose
+valid_from is the new "as of" date. Earlier versions are kept.
 
     python -m app.pipeline.place_facts
 """
@@ -33,7 +33,7 @@ def refresh(db: Session, now: datetime | None = None) -> dict:
     from app import places
     from app.models import PlaceFacts
     now = now or datetime.now(timezone.utc)
-    # juengste Fassung je Ort in einem Rutsch (statt einer Abfrage je Ort)
+    # latest version per place in one go (instead of one query per place)
     newest = select(PlaceFacts.place_key, func.max(PlaceFacts.id).label("id")).group_by(PlaceFacts.place_key).subquery()
     current = {f.place_key: f for f in db.scalars(select(PlaceFacts).join(newest, PlaceFacts.id == newest.c.id))}
     stats = {"new": 0, "changed": 0, "unchanged": 0, "empty": 0}
@@ -52,7 +52,7 @@ def refresh(db: Session, now: datetime | None = None) -> dict:
                           hash=h, valid_from=now, checked_at=now))
         stats["changed" if old is not None else "new"] += 1
     db.commit()
-    logger.info("Faktenblaetter: %d neu, %d geaendert, %d unveraendert, %d ohne Zahlen", stats["new"],
+    logger.info("Fact sheets: %d new, %d changed, %d unchanged, %d without figures", stats["new"],
                 stats["changed"], stats["unchanged"], stats["empty"])
     return stats
 

@@ -1,4 +1,4 @@
-"""Orte als Datenbasis: Faktenblaetter je Ort mit Stand (place_facts), Bericht verweist auf sein Faktenblatt.
+"""Places as a data basis: fact sheets per place with date (place_facts), the report refers to its fact sheet.
 
 Revision ID: 0022_place_facts
 Revises: 0021_place_reports
@@ -26,7 +26,7 @@ def upgrade():
     )
     op.create_index("ix_place_facts_key_valid", "place_facts", ["place_key", "valid_from"])
     op.add_column("place_reports", sa.Column("facts_id", sa.Integer, nullable=True))
-    # Berichte auf Knopfdruck aus der ersten Fassung haben kein Faktenblatt: verwerfen, sie entstehen neu
+    # Reports on demand from the first version have no fact sheet: discard them, they are written again
     op.execute("DELETE FROM place_reports")
 
 

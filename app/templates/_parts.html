@@ -1,4 +1,4 @@
-{# Gemeinsame Bausteine der oeffentlichen Seiten. Import: {% import "_parts.html" as parts with context %} #}
+{# Shared building blocks of the public pages. Import: {% import "_parts.html" as parts with context %} #}
 
 {% macro as_of(item) -%}
   {%- if item.year %}{{ item.as_of.year }}{% elif item.month %}{{ month(item.as_of) }}{% else %}{{ date_short(item.as_of) }}{% endif -%}

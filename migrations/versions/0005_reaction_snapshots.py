@@ -17,7 +17,7 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # Zeitreihe der Engagement-Zahlen pro Post
+    # Time series of the engagement figures per post
     op.create_table(
         "post_reaction_snapshots",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
@@ -34,7 +34,7 @@ def upgrade() -> None:
     op.create_index("ix_reaction_snapshots_post",
                     "post_reaction_snapshots", ["post_id", "snapshot_at"])
 
-    # Alert-Spalten in post_reactions
+    # Alert columns in post_reactions
     op.add_column("post_reactions",
         sa.Column("is_viral_alert", sa.Boolean(), nullable=False,
                   server_default=sa.false()))

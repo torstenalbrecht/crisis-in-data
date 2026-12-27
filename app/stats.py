@@ -1,17 +1,17 @@
-"""Eigene, datenschutzfreundliche Reichweitenmessung (kein Cookie, kein Skript, keine IP-Speicherung).
+"""Own, privacy-friendly audience measurement (no cookie, no script, no IP storage).
 
-Was gezaehlt wird (nur Tageswerte in der Datenbank):
-- Seitenaufrufe je Pfad, getrennt nach Kanal: web | onion | bot
-- ungefaehre Besucherzahl je Tag: Hash aus IP + User-Agent + Tagessalz, nur im Arbeitsspeicher,
-  nie gespeichert; am naechsten Tag nicht mehr zuordenbar
-- Herkunfts-Domain (nie die volle Referrer-URL)
+What is counted (daily values in the database only):
+- page views per path, separated by channel: web | onion | bot
+- approximate number of visitors per day: hash of IP + user agent + daily salt, in memory only,
+  never stored; can't be linked the next day
+- referring domain (never the full referrer URL)
 
-Was NICHT passiert: keine Cookies, kein localStorage, kein Fingerprinting per Skript, keine Speicherung
-von IP, User-Agent oder Hashes, keine Zaehlung bei "Do Not Track"/"Global Privacy Control".
+What does NOT happen: no cookies, no localStorage, no fingerprinting by script, no storage
+of IP, user agent or hashes, no counting with "Do Not Track"/"Global Privacy Control".
 
-Grenzen (bewusst): Neustart der Anwendung setzt die Tages-Hashes zurueck (Besucher koennen dann am selben
-Tag doppelt zaehlen); laufen mehrere Worker, sollte STATS_SECRET gesetzt sein, damit sie dasselbe
-Tagessalz nutzen. Tor-Besucher werden nur als Aufrufe gezaehlt (ihre IP ist nicht sichtbar).
+Limits (deliberate): restarting the application resets the daily hashes (visitors can then count
+twice on the same day); if several workers run, STATS_SECRET should be set so that they use the same
+daily salt. Tor visitors are only counted as views (their IP is not visible).
 """
 import hashlib
 import hmac
@@ -37,9 +37,9 @@ BOT_RE = re.compile(
 SEARCH_ENGINES = frozenset({"google", "bing", "duckduckgo", "ecosia", "startpage", "qwant", "yandex", "brave",
                             "baidu", "yahoo", "metager", "swisscows", "t-online"})
 MAX_PATH_LEN = 160
-MAX_KEYS_PER_DAY = 600         # Schutz vor unbegrenzt vielen verschiedenen Pfaden
-MAX_HASHES = 200_000           # Obergrenze je Menge im Speicher
-FLUSH_EVERY = 60               # Sekunden
+MAX_KEYS_PER_DAY = 600         # protection against an unlimited number of different paths
+MAX_HASHES = 200_000           # upper limit per set in memory
+FLUSH_EVERY = 60               # seconds
 RETENTION_DAYS = 400
 
 
@@ -48,7 +48,7 @@ def is_bot(ua: str) -> bool:
 
 
 def referrer_domain(ref: str, own_hosts: set) -> str | None:
-    """Nur die Domain; eigene Seiten, leere oder unbrauchbare Werte -> None."""
+    """Domain only; own pages, empty or unusable values -> None."""
     if not ref:
         return None
     try:
@@ -67,7 +67,7 @@ def referrer_domain(ref: str, own_hosts: set) -> str | None:
 
 
 def is_search_engine(domain: str) -> bool:
-    """Grobe Zuordnung ueber die Domain-Bestandteile ('www.google.de' -> google)."""
+    """Rough assignment by the parts of the domain ('www.google.de' -> google)."""
     return any(label in SEARCH_ENGINES for label in domain.split("."))
 
 
@@ -82,13 +82,13 @@ class Collector:
     def __init__(self, secret: str | None = None):
         self._secret = (secret or os.environ.get("STATS_SECRET") or secrets.token_hex(16)).encode()
         self._lock = threading.Lock()
-        self._views: Counter = Counter()                   # (day, path, channel) -> Delta seit letztem Flush
-        self._seen: dict = defaultdict(set)                # (day, path, channel) -> Hashes (nur RAM)
+        self._views: Counter = Counter()                   # (day, path, channel) -> delta since the last flush
+        self._seen: dict = defaultdict(set)                # (day, path, channel) -> hashes (RAM only)
         self._refs: Counter = Counter()                    # (day, domain) -> Delta
         self._last_flush = time.time()
         self._last_purge: date | None = None
 
-    # -- Aufzeichnen ---------------------------------------------------------
+    # -- Recording -----------------------------------------------------------
     def _visitor(self, day: date, ip: str, ua: str) -> str:
         key = hmac.new(self._secret, day.isoformat().encode(), hashlib.sha256).digest()   # Tagessalz
         return hashlib.blake2b(f"{ip}|{ua}".encode(), key=key, digest_size=8).hexdigest()
@@ -101,7 +101,7 @@ class Collector:
             known = {k[1] for k in self._views if k[0] == day}
             if path not in known and len(known) >= MAX_KEYS_PER_DAY:
                 path = "/(weitere)"
-            hashed = channel == "web"                        # nur Web-Besucher; Bots und Tor nur als Aufrufe
+            hashed = channel == "web"                        # web visitors only; bots and Tor only as views
             vid = self._visitor(day, ip, ua) if hashed else None
             for p in (path, "*"):
                 k = (day, p, channel)
@@ -113,12 +113,12 @@ class Collector:
                 if dom:
                     self._refs[(day, dom)] += 1
 
-    # -- Schreiben -----------------------------------------------------------
+    # -- Writing -------------------------------------------------------------
     def due(self) -> bool:
         return time.time() - self._last_flush >= FLUSH_EVERY
 
     def flush(self, db) -> int:
-        """Schreibt die Deltas (Aufrufe addiert, Besucher als Maximum) und verwirft alte Tages-Hashes."""
+        """Writes the deltas (views added, visitors as a maximum) and discards old daily hashes."""
         from app.models import PageviewDaily, ReferrerDaily
         with self._lock:
             views, refs = self._views, self._refs
@@ -153,7 +153,7 @@ class Collector:
             db.commit()
         except Exception:
             db.rollback()
-            logger.exception("Statistik: Schreiben fehlgeschlagen (Tabellen migriert?)")
+            logger.exception("Statistics: writing failed (tables migrated?)")
             return 0
         return len(views) + len(refs)
 
@@ -175,7 +175,7 @@ def _greatest(db, col, new):
 collector = Collector()
 
 
-# ── Auswertung ───────────────────────────────────────────────────────────────
+# ── Evaluation ───────────────────────────────────────────────────────────────
 
 def report(db, days: int = 30, today: date | None = None) -> dict:
     from app.models import PageviewDaily as P, ReferrerDaily as R

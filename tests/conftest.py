@@ -4,12 +4,12 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 os.environ.setdefault("DATABASE_URL", "sqlite://")
-# Tests rufen /admin-Seiten ohne Anmeldung auf; im Betrieb ist /admin ohne ADMIN_SECRET/Cloudflare Access gesperrt.
+# Tests call /admin pages without logging in; in production /admin is locked without ADMIN_SECRET/Cloudflare Access.
 os.environ.setdefault("ADMIN_ALLOW_OPEN", "1")
 
 
 def seed(s):
-    """Kleiner, vollstaendiger Datensatz fuer beide Konflikte (Werte frei erfunden)."""
+    """Small, complete dataset for both conflicts (values are made up)."""
     from app import models as m
     now = datetime.now(timezone.utc)
 
@@ -67,7 +67,7 @@ def site(monkeypatch):
 
 @pytest.fixture
 def ai_on(monkeypatch):
-    """KI-Texte einschalten (Standard: aus) -- fuer Tests der Einordnung und der Ortsberichte."""
+    """Switch on AI texts (default: off) -- for tests of the analysis and the place reports."""
     from app import config
     monkeypatch.setenv("AI_TEXTS", "true")
     config.get_settings.cache_clear()

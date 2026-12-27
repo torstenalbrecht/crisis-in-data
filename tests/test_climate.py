@@ -1,4 +1,4 @@
-"""Klimakrise: Parser, Collector (ohne Netz), Abfragen, Seite /lage/klima, Karte, CSV, Feed, Einordnung."""
+"""Climate crisis: parsers, collector (without network), queries, page /lage/klima, map, CSV, feed, analysis."""
 import json
 import os
 from datetime import date, datetime, timedelta, timezone
@@ -111,7 +111,7 @@ def transport(seaice_v4_missing=True, fail=()):
             assert req.url.params["appname"] == "crisisindata-test"
             assert {"field": "type.name", "operator": "OR"}.items() <= body["filter"]["conditions"][0].items()
             assert "Earthquake" not in body["filter"]["conditions"][0]["value"]
-            assert not any("location" in f for f in body["fields"]["include"])     # gibt es bei Katastrophen nicht
+            assert not any("location" in f for f in body["fields"]["include"])     # does not exist for disasters
             return httpx.Response(200, json={"data": DISASTERS})
         if "idmc" in u:
             assert req.url.params["client_id"] == "abc"
@@ -153,7 +153,7 @@ def test_parse_gistemp_months_and_complete_years():
     rows = parse_gistemp(GISTEMP)
     years = {r["period_start"].year: r["value"] for r in rows if r["indicator"] == IND_TEMP_YEAR}
     assert {y: years[y] for y in (1880, 1881, 2024, 2025)} == {1880: -0.17, 1881: -0.09, 2024: 1.28, 2025: 1.17}
-    assert 2026 not in years                                                       # noch unvollstaendig
+    assert 2026 not in years                                                       # still incomplete
     months_2026 = [r for r in rows if r["indicator"] == IND_TEMP_MONTH and r["period_start"].year == 2026]
     assert [r["value"] for r in months_2026] == [1.10, 1.20, 1.30]
     assert months_2026[1]["period_end"] == date(2026, 2, 28) and rows[0]["unit"] == "°C"
@@ -166,7 +166,7 @@ def test_parse_co2_and_seaice():
     from app.collectors.climate_collector import parse_co2, parse_seaice
     co2 = parse_co2(CO2)
     assert co2[0]["value"] == 315.71 and co2[0]["period_start"] == date(1958, 3, 1)
-    assert co2[-1]["period_start"] == date(2026, 1, 1)                           # -99.99 verworfen
+    assert co2[-1]["period_start"] == date(2026, 1, 1)                           # -99.99 discarded
     ice = parse_seaice(SEAICE_V3)
     assert [(r["period_start"].year, r["value"]) for r in ice] == [(1979, 7.05), (1980, 7.67), (2012, 3.57), (2025, 4.75)]
     assert ice[0]["unit"] == "Mio. km²"
@@ -177,7 +177,7 @@ def test_parse_disaster_categories_and_idmc():
     d = parse_disaster(DISASTERS[1])
     assert d["category"] == "storm" and d["types"] == "Tropical Cyclone, Flood" and d["iso3"] == "PHL"
     assert 5 < d["latitude"] < 20 and 117 < d["longitude"] < 127 and d["url"].startswith("https://reliefweb.int/")
-    assert parse_disaster(DISASTERS[4]) is None                                   # Erdbeben: nicht wetterbedingt
+    assert parse_disaster(DISASTERS[4]) is None                                   # earthquake: not weather-related
     rows = aggregate_idmc(IDMC)
     got = {(r["admin1"], r["period_start"]): r["value"] for r in rows}
     assert got == {("Pakistan", date(2026, 8, 1)): 60000, ("Philippines", date(2026, 11, 1)): 30000}
@@ -193,7 +193,7 @@ def test_collector_stores_series_and_disasters(loaded):
     sets = dict(s.execute(select(H.dataset, func.count()).where(H.conflict == "KLIMA").group_by(H.dataset)).all())
     assert sets["temperature"] > 50 and sets["co2"] == 14 and sets["sea-ice"] == 4 and sets["disaster-displacement"] == 2
     assert s.scalar(select(func.count(Disaster.id))) == 4
-    # zweiter Lauf: Upsert, keine Dubletten
+    # second run: upsert, no duplicates
     from app.collectors.climate_collector import ClimateCollector
     ClimateCollector(client=httpx.Client(transport=transport()), settings=S()).run(s)
     assert s.scalar(select(func.count(Disaster.id))) == 4
@@ -218,7 +218,7 @@ def test_collector_survives_failing_source(site):
     s.close()
 
 
-# ── Abfragen ──
+# ── Queries ──
 
 def test_climate_queries(loaded):
     from app import climate
@@ -229,7 +229,7 @@ def test_climate_queries(loaded):
     assert t["warmest"] == {"year": 2024, "value": 1.28} and t["early"] == -0.13
     c = climate.co2(s)
     assert c["latest"]["value"] == 428.4 and c["latest"]["delta"] == 4.3
-    assert [y["x"].year for y in c["years"]] == [2025]                           # nur volle Jahre
+    assert [y["x"].year for y in c["years"]] == [2025]                           # full years only
     ice = climate.sea_ice(s)
     assert ice["lowest"] == {"year": 2012, "value": 3.57} and ice["loss_pct"] == 33
     dis = climate.disasters(s, lang="en")
@@ -258,7 +258,7 @@ def test_diverging_chart():
     assert charts.deg(1.234, "en", 1) == "+1.2°C"
 
 
-# ── Seiten ──
+# ── Pages ──
 
 def test_climate_page_and_nav(loaded):
     c, _ = loaded
@@ -266,13 +266,13 @@ def test_climate_page_and_nav(loaded):
     assert r.status_code == 200
     page = r.text
     assert "<h1>Climate crisis</h1>" in page and 'class="detail klima"' in page
-    assert "+1.20°C" in page and "compared with 1951–1980" in page              # Kachel laufendes Jahr
+    assert "+1.20°C" in page and "compared with 1951–1980" in page              # tile for the current year
     assert "428.4<span class=\"u\"> ppm</span>" in page and "4.3 ppm more than a year earlier" in page
     assert "4.75<span class=\"u\"> million km²</span>" in page and "33% less than in 1979" in page
     assert 'class="chart diverging"' in page and "welt.geojson" in page and "leaflet.js" in page
     assert "Philippines: Typhoon X" in page and "Earthquake" not in page
     assert "Displacements by weather-related disasters" in page and "Heat wave" in page
-    assert '"flood": "Flood"' in page and '"ongoing": "current"' in page              # Beschriftung der Karte
+    assert '"flood": "Flood"' in page and '"ongoing": "current"' in page              # labels of the map
     home = c.get("/").text
     assert 'href="/lage/klima"' in home and 'class="ccard klima"' in home and 'class="spark"' in home
 
@@ -413,9 +413,9 @@ def test_era5_old_daily_values_are_pruned(loaded):
 def test_country_points_cover_reliefweb_countries():
     from app.collectors.climate_collector import country_point
     lat, lon = country_point("fra")
-    assert 42 < lat < 51 and -5 < lon < 8                       # Festland, nicht Franzoesisch-Guayana
+    assert 42 < lat < 51 and -5 < lon < 8                       # mainland, not French Guiana
     lat, lon = country_point("USA")
-    assert 25 < lat < 49 and -125 < lon < -66                   # nicht Alaska
+    assert 25 < lat < 49 and -125 < lon < -66                   # not Alaska
     for iso in ("PAK", "PHL", "SOM", "BGD", "NGA", "BRA", "MOZ", "AFG", "KEN", "VNM", "ETH", "PSE", "SDN", "XKX"):
         assert country_point(iso) != (None, None), iso
     assert country_point("XXX") == (None, None) and country_point(None) == (None, None)
@@ -432,4 +432,4 @@ def test_reliefweb_error_is_logged(site, caplog):
     s = factory()
     ClimateCollector(client=httpx.Client(transport=httpx.MockTransport(handler)), settings=S()).run(s)
     s.close()
-    assert "ReliefWeb antwortet 400" in caplog.text and "Unknown field" in caplog.text
+    assert "ReliefWeb responds 400" in caplog.text and "Unknown field" in caplog.text

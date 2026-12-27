@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tor akzeptiert in HiddenServicePort nur IP:Port. Hier wird der Compose-Dienstname beim Start aufgeloest.
+# Tor only accepts IP:port in HiddenServicePort. The compose service name is resolved here on start.
 set -eu
 HOST="${TOR_TARGET_HOST:-app}"
 PORT="${TOR_TARGET_PORT:-8000}"
@@ -9,7 +9,7 @@ for i in $(seq 1 30); do
   [ -n "$IP" ] && break
   sleep 2
 done
-[ -n "$IP" ] || { echo "Konnte $HOST nicht aufloesen (laeuft der Dienst?)" >&2; exit 1; }
+[ -n "$IP" ] || { echo "Could not resolve $HOST (is the service running?)" >&2; exit 1; }
 sed "s|__TARGET__|${IP}:${PORT}|" /etc/tor/torrc.template > /tmp/torrc
 echo "Hidden Service -> ${IP}:${PORT}"
 exec tor -f /tmp/torrc
