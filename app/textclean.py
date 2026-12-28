@@ -47,7 +47,8 @@ def safe_headline(h: str | None) -> str:
     t = (h or "").replace("<b>", "\ue000").replace("</b>", "\ue001")
     t = html_to_text(t)
     t = str(escape(t)).replace("\ue000", "<b>").replace("\ue001", "</b>")
-    return Markup(t)
+    # Everything is escaped above, only our own <b> markers are put back.
+    return Markup(t)  # nosemgrep: explicit-unescape-with-markup
 
 
 # ── Safe output of foreign content ──────────────────────────────────────────
@@ -66,7 +67,7 @@ def safe_markdown(text: str | None):
     html = _md.markdown(text or "")
     clean = nh3.clean(html, tags=_MD_TAGS, attributes={"a": {"href", "title"}},
                       url_schemes={"http", "https"}, link_rel="noopener noreferrer nofollow")
-    return Markup(clean)
+    return Markup(clean)  # nosemgrep: explicit-unescape-with-markup
 
 
 def safe_href(url) -> str:

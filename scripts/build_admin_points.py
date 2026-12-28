@@ -21,6 +21,7 @@ BASE = "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/re
 
 
 def fetch(url: str):
+    # nosemgrep: dynamic-urllib-use-detected -- always below BASE
     with urllib.request.urlopen(url, timeout=120) as r:
         return json.loads(r.read().decode("utf-8"))
 

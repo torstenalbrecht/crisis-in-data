@@ -4,6 +4,8 @@ Colours come from CSS variables (--c = colour of the conflict, --harm, --rule), 
 conflict colour work without special cases. The bars are in an SVG without text (preserveAspectRatio=none,
 scales to any width); axis labels are HTML and stay readable on a phone.
 Every chart has a table of values that can be unfolded (accessibility, verifiability).
+
+Markup() is safe here: every label and value from outside goes through escape(), the rest is our own markup and numbers.
 """
 from __future__ import annotations
 
@@ -127,7 +129,7 @@ def columns(points: list, key: str, lang: str, *, label: str, sub_key: Optional[
             f'<svg viewBox="0 0 {n * w} 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
             f'{"".join(rects)}</svg></div>{_xaxis(points, mode, lang)}'
             f'{_table(points, cols, mode, lang, fmt) if table else ""}</figure>')
-    return Markup(html)
+    return Markup(html)  # nosemgrep: explicit-unescape-with-markup
 
 
 def line(points: list, key: str, lang: str, *, label: str, mode: str = "month", fmt: Callable = compact,
@@ -152,7 +154,7 @@ def line(points: list, key: str, lang: str, *, label: str, mode: str = "month", 
             f'<path class="area" d="{area}"/><path class="ln" d="{path}" vector-effect="non-scaling-stroke"/></svg>'
             f'<span class="endlabel" style="bottom:{100 - coords[-1][1]:.1f}%">{escape(fmt(last[key], lang))}</span>'
             f'</div>{_xaxis(pts, mode, lang)}{_table(pts, [(key, label)], mode, lang, fmt)}</figure>')
-    return Markup(html)
+    return Markup(html)  # nosemgrep: explicit-unescape-with-markup
 
 
 def hbars(items: list, lang: str, *, key: str = "value", sub_key: Optional[str] = None, label: str = "",
@@ -176,7 +178,7 @@ def hbars(items: list, lang: str, *, key: str = "value", sub_key: Optional[str] 
     if sub_key:
         legend = (f'<p class="legend"><span class="k k-main"></span>{escape(label)}'
                   f'<span class="k k-sub"></span>{escape(sub_label)}</p>')
-    return Markup(f'{legend}<ul class="hbars">{"".join(lis)}</ul>')
+    return Markup(f'{legend}<ul class="hbars">{"".join(lis)}</ul>')  # nosemgrep: explicit-unescape-with-markup
 
 
 def deg(v, lang: str, digits: int = 2) -> str:
@@ -236,7 +238,7 @@ def diverging(points: list, key: str, lang: str, *, label: str, aria: str = "", 
             f'<svg viewBox="0 0 {n * w} 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
             f'{"".join(rects)}</svg>{refline}</div>{_xaxis(pts, "year", lang)}'
             f'{_table(pts, [(key, label)], "year", lang, fmt)}</figure>')
-    return Markup(html)
+    return Markup(html)  # nosemgrep: explicit-unescape-with-markup
 
 
 def decimal(v, lang: str, digits: int = 1) -> str:
@@ -280,6 +282,7 @@ def ipc_bar(phases: dict, lang: str) -> Markup:
                     f'<span class="v">{escape(compact(v, lang))}</span>'
                     f'<span class="pc">{round(share)}{" %" if lang == "de" else "%"}</span></li>')
     aria = ", ".join(f"{text(f'ipc.{p}', lang)} {compact(phases.get(p) or 0, lang)}" for p in IPC_PHASES)
+    # nosemgrep: explicit-unescape-with-markup
     return Markup(f'<div class="ipc" role="img" aria-label="{escape(aria)}">{"".join(segs)}</div>'
                   f'<ul class="ipc-key">{"".join(keys)}</ul>')
 

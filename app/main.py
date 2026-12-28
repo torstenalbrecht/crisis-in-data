@@ -38,7 +38,7 @@ def _static_version() -> str:
     automatically load the new file after every deployment with new CSS."""
     # Content hash instead of modification time: mtime often stays old or the same when unpacking/Docker COPY
     try:
-        h = hashlib.sha1()
+        h = hashlib.sha256()
         for name in ("app/static/site.css", "app/static/site.js"):
             with open(name, "rb") as f:
                 h.update(f.read())

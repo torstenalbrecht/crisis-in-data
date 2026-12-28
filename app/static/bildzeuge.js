@@ -50,7 +50,11 @@ const CHECKS = [
   {id:'osm', t:tr('Was hier steht', 'What stands here'), d:tr('Listet Krankenhäuser, Schulen und Gotteshäuser im Ausschnitt laut OpenStreetMap – geschützte Orte, bei denen Veränderungen besonders zählen.', 'Lists hospitals, schools and places of worship in the area according to OpenStreetMap – protected sites where changes matter most.')},
 ];
 let enabled = Object.fromEntries(CHECKS.map(c => [c.id, true]));
-try { Object.assign(enabled, JSON.parse(localStorage.getItem('bz-checks') || '{}')); } catch {}
+try {
+  // Only take over the known checks, and only on/off
+  const saved = JSON.parse(localStorage.getItem('bz-checks') || '{}');
+  CHECKS.forEach(c => { if (typeof saved[c.id] === 'boolean') enabled[c.id] = saved[c.id]; });
+} catch {}
 $('settingsbox').innerHTML = CHECKS.map(c => `<label><input type="checkbox" data-chk="${c.id}" ${enabled[c.id] ? 'checked' : ''}> ${c.t}</label>`).join('');
 $('settingsbox').onchange = e => { enabled[e.target.dataset.chk] = e.target.checked; try { localStorage.setItem('bz-checks', JSON.stringify(enabled)); } catch {} runChecks(); };
 $('checkdoc').innerHTML = CHECKS.map(c => `<li><b>${c.t}.</b> ${c.d}</li>`).join('');

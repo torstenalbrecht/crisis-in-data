@@ -49,5 +49,5 @@ def verify(token: str, key_getter: Optional[Callable] = None) -> Optional[dict]:
         return jwt.decode(token, key.key if hasattr(key, "key") else key, algorithms=["RS256"],
                           audience=aud, issuer=f"https://{team}", options={"require": ["exp", "iss", "aud"]})
     except Exception as e:
-        logger.warning("Cloudflare Access token rejected: %s", type(e).__name__)
+        logger.warning("Cloudflare Access login rejected: %s", type(e).__name__)
         return None

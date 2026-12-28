@@ -394,8 +394,9 @@ PLURALS = {
 def text(key: str, lang: str, **kw) -> Markup:
     entry = CATALOG.get(key)
     if entry is None:                       # unknown: show the part after the prefix (e.g. a new ACLED type)
-        return Markup(escape(key.split(".", 1)[-1]))
-    tmpl = Markup(entry.get(lang) or entry.get(DEFAULT, key))
+        return Markup(escape(key.split(".", 1)[-1]))  # nosemgrep: explicit-unescape-with-markup
+    # Our own texts from CATALOG; Markup.format() escapes the values that are filled in
+    tmpl = Markup(entry.get(lang) or entry.get(DEFAULT, key))  # nosemgrep: explicit-unescape-with-markup
     return tmpl.format(**kw) if kw else tmpl
 
 

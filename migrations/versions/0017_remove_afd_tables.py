@@ -28,7 +28,8 @@ def upgrade():
     op.execute("ALTER TABLE youtube_videos DROP COLUMN IF EXISTS person_id")
     op.execute("ALTER TABLE youtube_channels DROP COLUMN IF EXISTS person_id")
     op.execute("DROP TABLE IF EXISTS persons CASCADE")
-    for t in TABLES:
+    for t in TABLES:   # fixed names from above
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"DROP TABLE IF EXISTS {t} CASCADE")
 
 

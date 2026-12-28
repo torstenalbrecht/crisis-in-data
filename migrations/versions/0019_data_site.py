@@ -27,11 +27,13 @@ POST_COLUMNS = ("agent_reviewed_at", "agent_relevant", "agent_note", "agent_step
 
 
 def upgrade():
-    for t in TABLES:
+    for t in TABLES:   # fixed names from above
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"DROP TABLE IF EXISTS {t} CASCADE")
     op.execute("DELETE FROM posts WHERE source NOT IN ('reliefweb', 'bundestag_dip')")
     op.execute("DROP INDEX IF EXISTS ix_posts_fulltext")
     for col in POST_COLUMNS:
+        # nosemgrep: sqlalchemy-execute-raw-query, formatted-sql-query
         op.execute(f"ALTER TABLE posts DROP COLUMN IF EXISTS {col}")
     op.execute("DELETE FROM app_state WHERE key NOT LIKE 'health:%'")
 

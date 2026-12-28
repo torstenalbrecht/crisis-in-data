@@ -29,3 +29,7 @@ COPY scripts scripts
 COPY alembic.ini .
 # PNGs for platforms without SVG support (link preview, iPhone icon)
 RUN python scripts/render_images.py || echo "WARNING: PNG images not created (og-image.png, apple-touch-icon.png)"
+
+# Don't run as root. The code stays owned by root: the app only reads it and keeps its data in the database.
+RUN useradd --create-home --uid 1000 app && chmod -R a+rX /app
+USER app
