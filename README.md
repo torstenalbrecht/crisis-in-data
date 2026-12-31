@@ -55,7 +55,7 @@ Sources ──(daily: scripts/run_data.py)──> PostgreSQL ──> website (Fa
 - `assets/`: fonts, Leaflet and map outlines from npm, copied to `app/static/vendor/` during the Docker build. The site loads
   nothing from third parties.
 
-Pages: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/bildzeuge` (Visual Aids, German name Bildzeuge: satellite images before and after, runs in the browser; the only page that contacts third parties: Esri, EOX, Photon, Nominatim, Overpass), `/assay/` (Assay: checks a picture or video step by step and keeps a record; separate service in `assay/`, see [assay/README.md](assay/README.md)), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`. The site is in English only; old `/en/...` addresses redirect.
+Pages: `/`, `/lage/<slug>` (gaza, sudan, kongo, myanmar, jemen, ukraine), `/bildzeuge` (Visual Aids, German name Bildzeuge: satellite images before and after, runs in the browser; the only page that contacts third parties: Esri, EOX, Photon, Nominatim, Overpass), `/assay/` (Assay: checks a picture or video step by step and keeps a record; separate service in `assay/`, see [assay/README.md](assay/README.md)), `/redact` (Redact: removes metadata from a picture and covers faces or text, entirely in the browser), `/check` (number check: which source gives a figure quoted in an article, for which period, and what it counts; also as `/api/v1/check?q=`), `/methodik`, `/kontakt`, `/impressum`, `/datenschutz`. The site is in English only; old `/en/...` addresses redirect.
 Data: `/lage/<conflict>/daten.csv` (all indicators except ACLED), feed `/feed/einordnung.rss?lang=de|en&region=<slug>`.
 
 ## Running locally

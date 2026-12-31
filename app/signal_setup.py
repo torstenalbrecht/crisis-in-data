@@ -6,11 +6,11 @@
     python -m app.signal_setup groups   +49151...
     python -m app.signal_setup join     +49151... group.xxxx      # accept a group invitation
     python -m app.signal_setup contacts +49151...                 # who has written to the bot (UUIDs)
-    python -m app.signal_setup pin      +49151... 123456          # PIN + Registrierungssperre
+    python -m app.signal_setup pin      +49151... 123456          # PIN + registration lock
     python -m app.signal_setup privacy  +49151...                 # hide the number, can't be found by number
     python -m app.signal_setup username +49151... crisisindata # username + link for the contact page
-    python -m app.signal_setup link     +49151... "sgnl://linkdevice?uuid=..."  # Signal Desktop o. a. verknuepfen
-    python -m app.signal_setup devices  +49151...                 # verknuepfte Geraete
+    python -m app.signal_setup link     +49151... "sgnl://linkdevice?uuid=..."  # link Signal Desktop or similar
+    python -m app.signal_setup devices  +49151...                 # linked devices
     python -m app.signal_setup unlink   +49151... 2               # remove a device (ID from 'devices')
     python -m app.signal_setup about
 

@@ -1,4 +1,4 @@
-/* Rahmen der eigenen Seite von Assay; das Werkzeug steht in tool.css */
+/* Frame of Assay's own page; the tool itself is in tool.css */
 :root {
   /* palette of crisisindata.org, shared with Custody */
   --paper: #EEF1F3; --raise: #F7F9FA; --panel: #E4E8EC; --rule: #C9D0D7; --ink: #1D2430; --muted: #5A6472;

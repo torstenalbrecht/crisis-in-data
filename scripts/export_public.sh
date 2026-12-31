@@ -45,7 +45,7 @@ while IFS= read -r pat; do
 done < .public-exclude
 rm -rf "$STAGE/public" "$STAGE/.public-exclude"
 
-# 3. Oeffentliche Ersatzdateien
+# 3. Public replacement files
 if [ -d public ]; then cp -R public/. "$STAGE/"; fi
 
 # Safety net: these file types never belong in a public repo

@@ -77,7 +77,7 @@ STAGES = {"hapi": hapi, "casualties": casualties, "acled": acled, "reliefweb": r
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="kommagetrennt, z. B. hapi,casualties")
+    ap.add_argument("--only", default="", help="comma-separated, e.g. hapi,casualties")
     a = ap.parse_args(argv)
     wanted = [s.strip() for s in a.only.split(",") if s.strip()] or list(STAGES)
     failed = 0

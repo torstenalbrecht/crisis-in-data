@@ -131,7 +131,7 @@ CATALOG: dict[str, dict[str, str]] = {
 
     "sec.casualties": {"de": "Gemeldete Opfer", "en": "Reported casualties"},
     "cas.Gaza": {"de": "Gazastreifen", "en": "Gaza Strip"},
-    "cas.Westjordanland": {"de": "Westjordanland", "en": "West Bank"},
+    "cas.West Bank": {"de": "Westjordanland", "en": "West Bank"},
     "cas.weekly": {"de": "Getötete je Woche, letzte 12 Monate", "en": "People killed per week, last 12 months"},
     "cas.killed": {"de": "Getötete", "en": "Killed"},
     "cas.cumulative": {"de": "Getötete seit Oktober 2023, kumuliert", "en": "People killed since October 2023, cumulative"},
@@ -289,7 +289,7 @@ CATALOG: dict[str, dict[str, str]] = {
     "home.press_cite": {"de": "Zitieren und Lizenzen", "en": "Citing and licences"},
     "home.press_api": {"de": "Schnittstelle /api/v1", "en": "API /api/v1"},
 
-    # ── Klimakrise ──
+    # ── Climate crisis ──
     "climate.tile_ytd": {"de": "Globale Temperaturabweichung im laufenden Jahr bis {month}", "en": "Global temperature anomaly so far this year, to {month}"},
     "climate.tile_year": {"de": "Globale Temperaturabweichung im Jahr {year}", "en": "Global temperature anomaly in {year}"},
     "climate.tile_co2": {"de": "CO₂ in der Luft (Mauna Loa, Monatsmittel)", "en": "CO₂ in the air (Mauna Loa, monthly mean)"},
@@ -400,11 +400,11 @@ def text(key: str, lang: str, **kw) -> Markup:
     return tmpl.format(**kw) if kw else tmpl
 
 
-# Indicator names from the HAPI collector (stored in German) for the tables
+# Indicator names from the HAPI collector (stored in English) for the tables
 IPC_LABELS = {
-    "de": [("Bevoelkerung analysiert", "Bevölkerung analysiert"), ("Projektion", "Prognose")],
-    "en": [("Bevoelkerung analysiert", "Population analysed"), ("(aktuell)", "(current)"),
-           ("Projektion 1", "first projection"), ("Projektion 2", "second projection")],
+    "de": [("Population analysed", "Bevölkerung analysiert"), ("(current)", "(aktuell)"),
+           ("first projection", "Prognose 1"), ("second projection", "Prognose 2")],
+    "en": [],
 }
 
 

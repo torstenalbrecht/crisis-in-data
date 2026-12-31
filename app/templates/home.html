@@ -52,13 +52,23 @@
   </div>
 </section>
 
+<section class="home-bz home-redact" aria-labelledby="redact-h">
+  <div class="bz-pic rd-pic" aria-hidden="true"><span></span><span class="box"></span><span class="px"></span></div>
+  <div class="bz-txt">
+    <h2 id="redact-h">Redact: protect people before you publish</h2>
+    <p>Remove location, camera serial numbers and other hidden data from a picture, and cover faces, number plates or name tags. It all happens in your browser; the picture is never uploaded.</p>
+    <a class="btn" href="{{ url('/redact') }}">Open Redact</a>
+  </div>
+</section>
+
 <section class="home-press" aria-labelledby="press-h">
   <div class="txt">
     <h2 id="press-h">{{ t('home.press_title') }}</h2>
     <p>{{ t('home.press_text') }}</p>
   </div>
   <p class="btns"><a class="btn inv" href="{{ url('/presse') }}#lizenzen">{{ t('home.press_cite') }}</a>
-     <a class="btn inv ghost" href="{{ url('/presse') }}#api">{{ t('home.press_api') }}</a></p>
+     <a class="btn inv ghost" href="{{ url('/presse') }}#api">{{ t('home.press_api') }}</a>
+     <a class="btn inv ghost" href="{{ url('/check') }}">Check a number</a></p>
 </section>
 
 <section class="section provenance" aria-labelledby="prov">

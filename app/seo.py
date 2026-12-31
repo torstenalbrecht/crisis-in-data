@@ -23,6 +23,8 @@ LANG_PREFIXES = ("",)   # English only, without a prefix (old /en addresses redi
 STATIC_PAGES = [
     ("/", "data"), ("/methodik", None), ("/presse", None), ("/kontakt", None), ("/impressum", None), ("/datenschutz", None),
     ("/bildzeuge", None), ("/custody", None), ("/custody/support", None), ("/custody/privacy", None),
+    ("/redact", None),
+    ("/check", None),
 ]
 
 

@@ -2,7 +2,7 @@ import * as C from "./case.js";
 import { evaluate, formatLocal } from "./sun.js";
 
 const $ = (id) => document.getElementById(id);
-// .as traegt die Einstellungen, auf der eigenen Seite wie eingebettet auf crisisindata.org
+// .as carries the settings, both on its own page and embedded on crisisindata.org
 const { base, tool, version, maxMb } = document.querySelector(".as").dataset;
 let state = C.newCase();
 let sunResult = null;

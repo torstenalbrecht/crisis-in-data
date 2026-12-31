@@ -6,9 +6,9 @@ No account needed, only an app_identifier (Base64 of "application:email"), creat
   https://hapi.humdata.org/api/v2/encode_app_identifier?application=konfliktmonitor&email=...
 and enter it as HAPI_APP_IDENTIFIER.
 
-Datensaetze (HAPI_DATASETS, kommagetrennt):
+Datasets (HAPI_DATASETS, comma-separated):
   food-security        IPC phases (population per phase, current and projection)
-  idps                 Binnenvertriebene (IOM DTM)
+  idps                 internally displaced people (IOM DTM)
   humanitarian-needs   people in need per sector (Humanitarian Needs Overview)
   refugees             refugees/asylum seekers originating from the conflict country (UNHCR)
   conflict-events      events and fatalities per month and area (ACLED, aggregated by HDX)
@@ -44,12 +44,11 @@ PAGE_SIZE = 10000
 MAX_PAGES = 10
 UPDATE_COLS = ("value", "unit", "period_end", "source", "source_url", "collected_at")
 
-NEEDS_STATUS = {"INN": "Menschen in Not", "AFF": "Betroffene", "TGT": "Zielgruppe", "REA": "Erreicht",
-                "all": "Gesamt"}
-IPC_TYPE = {"current": "aktuell", "first projection": "Projektion 1", "second projection": "Projektion 2"}
-REFUGEE_GROUP = {"REF": "Gefluechtete", "ASY": "Asylsuchende", "OIP": "Andere Schutzbeduerftige",
-                 "ROC": "In fluechtlingsaehnlicher Lage", "IDP": "Binnenvertriebene (UNHCR)",
-                 "STA": "Staatenlose", "OOC": "Andere"}
+# Stored names of the indicators (English since migration 0023; earlier versions stored German names)
+NEEDS_STATUS = {"INN": "In need", "AFF": "Affected", "TGT": "Targeted", "REA": "Reached", "all": "All"}
+IPC_TYPE = {"current": "current", "first projection": "first projection", "second projection": "second projection"}
+REFUGEE_GROUP = {"REF": "Refugees", "ASY": "Asylum seekers", "OIP": "Others of concern",
+                 "ROC": "Refugee-like situation", "IDP": "IDPs (UNHCR)", "STA": "Stateless", "OOC": "Others"}
 
 
 def _day(v) -> Optional[date]:
@@ -79,7 +78,7 @@ def _admin2(row: dict) -> bool:
 def _base(row: dict, code: str, dataset: str, indicator: str, value, source: str) -> dict:
     return {
         "conflict": code, "dataset": dataset, "indicator": indicator[:256],
-        "admin1": (row.get("admin1_name") or "")[:256], "value": _num(value), "unit": "Personen",
+        "admin1": (row.get("admin1_name") or "")[:256], "value": _num(value), "unit": "people",
         "period_start": _day(row.get("reference_period_start")), "period_end": _day(row.get("reference_period_end")),
         "source": source[:128], "source_url": "https://data.humdata.org/hapi",
         "collected_at": datetime.now(timezone.utc),
@@ -93,7 +92,7 @@ def map_food_security(row: dict, code: str) -> Optional[dict]:
     if not phase:
         return None
     kind = IPC_TYPE.get(str(row.get("ipc_type") or "").lower(), row.get("ipc_type") or "")
-    name = "Bevoelkerung analysiert" if phase.lower() == "all" else f"IPC Phase {phase}"
+    name = "Population analysed" if phase.lower() == "all" else f"IPC Phase {phase}"
     return _base(row, code, "food-security", f"{name} ({kind})" if kind else name,
                  row.get("population_in_phase"), "IPC via HDX HAPI")
 
@@ -101,7 +100,7 @@ def map_food_security(row: dict, code: str) -> Optional[dict]:
 def map_idps(row: dict, code: str) -> Optional[dict]:
     if _admin2(row):
         return None
-    parts = ["Binnenvertriebene"]
+    parts = ["IDPs"]
     for k in ("assessment_type", "operation", "reporting_round"):
         if row.get(k) not in (None, ""):
             parts.append(str(row[k]))
@@ -112,7 +111,7 @@ def map_needs(row: dict, code: str) -> Optional[dict]:
     if _admin2(row) or not _is_total(row.get("category")):
         return None
     status = NEEDS_STATUS.get(str(row.get("population_status") or ""), row.get("population_status") or "")
-    sector = row.get("sector_name") or row.get("sector_code") or "Alle Sektoren"
+    sector = row.get("sector_name") or row.get("sector_code") or "All sectors"
     return _base(row, code, "humanitarian-needs", f"{status} · {sector}", row.get("population"),
                  "OCHA HNO via HDX HAPI")
 
@@ -120,7 +119,7 @@ def map_needs(row: dict, code: str) -> Optional[dict]:
 def map_refugees(row: dict, code: str) -> Optional[dict]:
     if not (_is_total(row.get("gender")) and _is_total(row.get("age_range"))):
         return None
-    group = REFUGEE_GROUP.get(str(row.get("population_group") or ""), row.get("population_group") or "Personen")
+    group = REFUGEE_GROUP.get(str(row.get("population_group") or ""), row.get("population_group") or "People")
     asylum = row.get("asylum_location_name") or row.get("asylum_location_code") or "?"
     r = _base(row, code, "refugees", f"{group} · {asylum}", row.get("population"), "UNHCR via HDX HAPI")
     r["admin1"] = ""
@@ -147,7 +146,7 @@ def map_conflict_events(row: dict, code: str, today: Optional[date] = None) -> l
     if etype not in EVENT_TYPES or (start and start < EVENTS_SINCE):
         return []
     out = []
-    for kind, field, unit in (("Ereignisse", "events", "Ereignisse"), ("Todesopfer", "fatalities", "Personen")):
+    for kind, field, unit in (("Events", "events", "events"), ("Fatalities", "fatalities", "people")):
         r = _base(row, code, "conflict-events", f"{kind} · {etype}", row.get(field), "ACLED via HDX HAPI")
         r["unit"] = unit
         out.append(r)
@@ -160,9 +159,9 @@ def map_conflict_events(row: dict, code: str, today: Optional[date] = None) -> l
 
 
 def map_funding(row: dict, code: str) -> list:
-    appeal = " · ".join(str(row[k]) for k in ("appeal_type", "appeal_code") if row.get(k)) or "Aufruf"
+    appeal = " · ".join(str(row[k]) for k in ("appeal_type", "appeal_code") if row.get(k)) or "Appeal"
     out = []
-    for kind, field in (("Bedarf", "requirements_usd"), ("Finanziert", "funding_usd")):
+    for kind, field in (("Requirements", "requirements_usd"), ("Funding", "funding_usd")):
         r = _base(row, code, "funding", f"{kind} · {appeal}", row.get(field), "OCHA FTS via HDX HAPI")
         r["unit"] = "USD"
         r["admin1"] = (row.get("appeal_name") or "")[:256]       # name of the appeal, so that it stays visible

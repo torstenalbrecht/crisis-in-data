@@ -8,7 +8,7 @@ not yet verified, now weekly).
 Tech for Palestine fills gaps with extrapolated values (fields with the prefix ext_), which we only
 use if the reported value is missing. No access needed.
 
-Stored as HumanitarianIndicator: dataset "casualties", admin1 "Gaza" or "Westjordanland",
+Stored as HumanitarianIndicator: dataset "casualties", admin1 "Gaza" or "West Bank",
 indicator = field name (killed_cum, injured_cum ...), period_start = reporting day.
 
     python -m app.collectors.casualties_collector
@@ -43,15 +43,15 @@ SERIES = {
         "med_killed_cum": ["med_killed_cum", "ext_med_killed_cum"],
         "civdef_killed_cum": ["civdef_killed_cum", "ext_civdef_killed_cum"],
     }),
-    "Westjordanland": ("west_bank_daily.json", {
+    "West Bank": ("west_bank_daily.json", {
         "killed_cum": ["killed_cum", "verified.killed_cum"],
         "injured_cum": ["injured_cum", "verified.injured_cum"],
         "killed_children_cum": ["killed_children_cum", "verified.killed_children_cum"],
         "settler_attacks_cum": ["settler_attacks_cum"],
     }),
 }
-SOURCE = {"Gaza": "Gesundheitsministerium Gaza via Tech for Palestine",
-          "Westjordanland": "UN OCHA via Tech for Palestine"}
+SOURCE = {"Gaza": "Ministry of Health Gaza via Tech for Palestine",
+          "West Bank": "UN OCHA via Tech for Palestine"}
 
 
 def _get(row: dict, path: str):
@@ -86,7 +86,7 @@ def rows_for(area: str, data: list, since: Optional[date] = None) -> list:
             if value is None:
                 continue
             out.append({"conflict": "GAZA", "dataset": "casualties", "indicator": name, "admin1": area,
-                        "value": value, "unit": "Personen" if "attacks" not in name else "Angriffe",
+                        "value": value, "unit": "people" if "attacks" not in name else "attacks",
                         "period_start": day, "period_end": day, "source": SOURCE[area],
                         "source_url": SOURCE_URL, "collected_at": now})
     return out

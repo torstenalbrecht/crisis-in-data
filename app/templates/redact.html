@@ -1,0 +1,65 @@
+{% extends "site.html" %}
+{% block title %}Redact: remove metadata and hide faces in a picture | {{ t('site.name') }}{% endblock %}
+{% block description %}Removes location, camera serial numbers and other metadata from a picture and covers faces, number plates or text. Runs entirely in your browser; the picture is never uploaded.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/redact.css?v={{ static_v }}">{% endblock %}
+{% block content %}
+<div class="rd" id="rd-top">
+  <h1>Remove metadata and hide what could identify someone</h1>
+  <p class="rd-lead">Before you publish or pass on a picture, strip the hidden data that can reveal where it was taken and with which phone, and cover faces, number plates or name tags. Everything happens in this browser tab. The picture is never uploaded.</p>
+
+  <div class="rd-drop" id="rd-drop">
+    <label class="rd-btn primary" for="rd-pick">Choose a picture</label>
+    <input class="rd-vh" type="file" id="rd-pick" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+    <span>or drop it here, or paste it. JPEG, PNG, WebP; HEIC in Safari.</span>
+  </div>
+  <p class="rd-status" id="rd-status" role="status" aria-live="polite"></p>
+
+  <div id="rd-editor" hidden>
+    <div class="rd-split">
+      <div>
+        <h2>Cover what must not be seen</h2>
+        <p class="rd-hint">Drag across the picture to draw a box. Black boxes are the safe choice. Pixelation keeps the picture readable but is deliberately coarse, because fine pixelation and blur can sometimes be undone.</p>
+        <fieldset class="rd-modes">
+          <legend>New boxes</legend>
+          <label><input type="radio" name="rd-mode" value="black" checked> Black box</label>
+          <label><input type="radio" name="rd-mode" value="pixel"> Pixelate</label>
+        </fieldset>
+        <div class="rd-stage"><canvas id="rd-canvas" aria-label="The picture. Drag to draw a box over a part you want to hide."></canvas></div>
+        <p class="rd-hint" id="rd-scaled" hidden>The picture is very large and is saved at a reduced size of up to 16 megapixels.</p>
+        <ol class="rd-boxes" id="rd-boxes"></ol>
+        <p class="rd-hint" id="rd-noboxes">No boxes yet. You can also save without any, to remove only the metadata.</p>
+        <div class="rd-row">
+          <button type="button" class="rd-btn" id="rd-undo">Undo last box</button>
+          <button type="button" class="rd-btn" id="rd-clear">Remove all boxes</button>
+        </div>
+      </div>
+      <div>
+        <h2>What the file gives away</h2>
+        <div id="rd-meta"></div>
+        <h2>Save a clean copy</h2>
+        <label class="rd-field">Format
+          <select id="rd-format"><option value="image/jpeg">JPEG</option><option value="image/png">PNG (larger, no quality loss)</option></select></label>
+        <div class="rd-row">
+          <button type="button" class="rd-btn primary" id="rd-save">Download clean copy</button>
+          <button type="button" class="rd-btn ghost" id="rd-reset">Start over</button>
+        </div>
+        <p class="rd-check" id="rd-check" role="status" aria-live="polite"></p>
+        <p class="rd-hint">The copy is drawn fresh from the pixels you see, so no metadata, thumbnail or editing history can come along. Colour profiles are converted to standard sRGB.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="rd-notes" aria-labelledby="rd-notes-h">
+    <h2 id="rd-notes-h">What this cannot do for you</h2>
+    <ul>
+      <li>The picture itself can give a place away: street signs, shop names, mountains, reflections in windows or glasses. Look at the whole frame, not only at faces.</li>
+      <li>People can be recognised by clothing, tattoos, their body or their voice in a video, not only by their face.</li>
+      <li>Messengers and platforms often remove metadata, but not all of them and not always. Do not rely on it.</li>
+      <li>Videos cannot be cleaned here. With <a href="https://ffmpeg.org/">FFmpeg</a> on your own computer, <code>ffmpeg -i in.mp4 -map_metadata -1 -map_chapters -1 -c copy out.mp4</code> removes the metadata without re-encoding. Covering faces in a video needs a video editor.</li>
+    </ul>
+    <p class="rd-hint">To check a picture before you trust it, use <a href="/assay/">Assay</a>. More on how this page handles your file in the <a href="{{ url('/datenschutz') }}#redact">privacy policy</a>.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/exifr/full.umd.js"></script>
+<script type="module" src="/static/redact.js?v={{ static_v }}"></script>{% endblock %}

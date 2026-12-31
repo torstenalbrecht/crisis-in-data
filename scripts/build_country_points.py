@@ -69,7 +69,7 @@ def main():
     for k, v in EXTRA.items():
         out.setdefault(k, list(v))
     OUT.write_text(json.dumps(dict(sorted(out.items())), ensure_ascii=False, separators=(",", ":")) + "\n")
-    print(f"{OUT.relative_to(ROOT)}: {len(out)} Laender")
+    print(f"{OUT.relative_to(ROOT)}: {len(out)} countries")
     nm = names()
     NAMES.write_text(json.dumps(nm, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(f"{NAMES.relative_to(ROOT)}: {len(nm)} names")

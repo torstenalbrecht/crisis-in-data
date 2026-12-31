@@ -13,26 +13,26 @@ def add_afg(s):
     from app import models as m
     now = datetime.now(timezone.utc)
 
-    def H(ds, ind, val, start, adm="", unit="Personen", src="Quelle X"):
+    def H(ds, ind, val, start, adm="", unit="people", src="Quelle X"):
         s.add(m.HumanitarianIndicator(conflict="AFG", dataset=ds, indicator=ind, admin1=adm, value=val, unit=unit,
                                       period_start=start, period_end=start, source=src, collected_at=now))
     for mo in (date(2026, 8, 1), date(2026, 9, 1), date(2026, 10, 1)):
         for adm, f in (("Kabul", 30), ("Hérat", 12)):
-            H("conflict-events", "Todesopfer · political_violence", f, mo, adm, src="ACLED via HDX HAPI")
-            H("conflict-events", "Ereignisse · political_violence", f / 3, mo, adm, unit="Ereignisse")
-            H("conflict-events", "Todesopfer · civilian_targeting", f / 3, mo, adm)
+            H("conflict-events", "Fatalities · political_violence", f, mo, adm, src="ACLED via HDX HAPI")
+            H("conflict-events", "Events · political_violence", f / 3, mo, adm, unit="events")
+            H("conflict-events", "Fatalities · civilian_targeting", f / 3, mo, adm)
         for dist, f in (("Kabul City", 20), ("Paghman", 10)):
-            H("conflict-events-adm2", "Todesopfer · political_violence", f, mo, f"Kabul|{dist}")
-            H("conflict-events-adm2", "Ereignisse · political_violence", f / 2, mo, f"Kabul|{dist}", unit="Ereignisse")
-            H("conflict-events-adm2", "Todesopfer · civilian_targeting", f / 4, mo, f"Kabul|{dist}")
+            H("conflict-events-adm2", "Fatalities · political_violence", f, mo, f"Kabul|{dist}")
+            H("conflict-events-adm2", "Events · political_violence", f / 2, mo, f"Kabul|{dist}", unit="events")
+            H("conflict-events-adm2", "Fatalities · civilian_targeting", f / 4, mo, f"Kabul|{dist}")
     for p, v in zip("12345", (1000, 800, 600, 200, 0)):
-        H("food-security", f"IPC Phase {p} (aktuell)", v, date(2026, 3, 1), adm="Kabul", src="IPC via HDX HAPI")
-        H("food-security", f"IPC Phase {p} (aktuell)", v * 10, date(2026, 3, 1), src="IPC via HDX HAPI")
-    H("idps", "Binnenvertriebene · DTM", 4000, date(2026, 6, 1), adm="Kabul", src="IOM DTM via HDX HAPI")
-    H("idps", "Binnenvertriebene · DTM", 900, date(2026, 6, 1), adm="Hérat", src="IOM DTM via HDX HAPI")
-    H("humanitarian-needs", "Menschen in Not · Alle Sektoren", 9000, date(2026, 1, 1), src="OCHA HNO via HDX HAPI")
-    H("funding", "Bedarf · HRP · AFG", 3e9, date(2026, 1, 1), adm="Afghanistan HRP 2026", unit="USD")
-    H("funding", "Finanziert · HRP · AFG", 9e8, date(2026, 1, 1), adm="Afghanistan HRP 2026", unit="USD")
+        H("food-security", f"IPC Phase {p} (current)", v, date(2026, 3, 1), adm="Kabul", src="IPC via HDX HAPI")
+        H("food-security", f"IPC Phase {p} (current)", v * 10, date(2026, 3, 1), src="IPC via HDX HAPI")
+    H("idps", "IDPs · DTM", 4000, date(2026, 6, 1), adm="Kabul", src="IOM DTM via HDX HAPI")
+    H("idps", "IDPs · DTM", 900, date(2026, 6, 1), adm="Hérat", src="IOM DTM via HDX HAPI")
+    H("humanitarian-needs", "In need · All sectors", 9000, date(2026, 1, 1), src="OCHA HNO via HDX HAPI")
+    H("funding", "Requirements · HRP · AFG", 3e9, date(2026, 1, 1), adm="Afghanistan HRP 2026", unit="USD")
+    H("funding", "Funding · HRP · AFG", 9e8, date(2026, 1, 1), adm="Afghanistan HRP 2026", unit="USD")
     s.add(m.Disaster(id="d1", name="Afghanistan: Floods - May 2026", category="flood", types="Flood",
                      status="past", event_date=date.today(), country="Afghanistan", iso3="AFG",
                      url="https://reliefweb.int/disaster/fl-1", collected_at=now))
@@ -180,7 +180,7 @@ def test_factsheets_version_only_on_change(world):
     assert s.scalar(select(func.count(m.PlaceFacts.id))) == n_before
     row = place_facts.latest(s, "AFG/Kabul")
     assert row.valid_from.day == 1 and row.checked_at.day == 2
-    s.add(m.HumanitarianIndicator(conflict="AFG", dataset="idps", indicator="Binnenvertriebene · DTM", admin1="Kabul",
+    s.add(m.HumanitarianIndicator(conflict="AFG", dataset="idps", indicator="IDPs · DTM", admin1="Kabul",
                                   value=5000, period_start=date(2026, 11, 1), period_end=date(2026, 11, 1),
                                   source="IOM DTM via HDX HAPI", collected_at=datetime.now(timezone.utc)))
     s.commit()
@@ -219,7 +219,7 @@ def test_weekly_reports_only_for_changed_sheets(world, monkeypatch, ai_on):
     assert "Report AFG/Kabul" in page and "AI" in page and "Newer figures" not in page
     s = factory()
     from app import models as m
-    s.add(m.HumanitarianIndicator(conflict="AFG", dataset="idps", indicator="Binnenvertriebene · DTM", admin1="Kabul",
+    s.add(m.HumanitarianIndicator(conflict="AFG", dataset="idps", indicator="IDPs · DTM", admin1="Kabul",
                                   value=7000, period_start=date(2026, 11, 1), period_end=date(2026, 11, 1),
                                   source="IOM DTM via HDX HAPI", collected_at=datetime.now(timezone.utc)))
     s.commit()
@@ -296,7 +296,7 @@ def test_press_page_and_footer(site):
     assert "/presse</loc>" in c.get("/sitemap.xml").text
 
 
-# ── HAPI-Laenderliste ──
+# ── HAPI country list ──
 
 class HS:
     hapi_base_url = "https://hapi.test/api/v2"

@@ -57,8 +57,8 @@ def violence_monthly(db: Session, code: str, months: int = 24, admin1: Optional[
         if not start:
             continue
         kind, _, etype = ind.partition(" · ")
-        key = {(PV, "Ereignisse"): "events", (PV, "Todesopfer"): "fatalities",
-               (CIV, "Ereignisse"): "civ_events", (CIV, "Todesopfer"): "civ_fatalities"}.get((etype, kind))
+        key = {(PV, "Events"): "events", (PV, "Fatalities"): "fatalities",
+               (CIV, "Events"): "civ_events", (CIV, "Fatalities"): "civ_fatalities"}.get((etype, kind))
         if key:
             acc[_month(start)][key] += val
     if not acc:
@@ -91,8 +91,8 @@ def violence_regions(db: Session, code: str, months: int = 3, limit: int = 12, a
             continue
         kind, _, etype = ind.partition(" · ")
         if etype == PV:
-            acc[adm]["events" if kind == "Ereignisse" else "fatalities"] += val
-        elif etype == CIV and kind == "Todesopfer":
+            acc[adm]["events" if kind == "Events" else "fatalities"] += val
+        elif etype == CIV and kind == "Fatalities":
             acc[adm]["civ_fatalities"] += val
     items = sorted(({"label": a, **{k: int(round(x)) for k, x in v.items()}} for a, v in acc.items()),
                    key=lambda r: (-r["fatalities"], -r["events"]))
@@ -125,7 +125,7 @@ def casualties(db: Session, area: str, weeks: int = 52) -> Optional[dict]:
             "source": rows[0].source}
 
 
-# ── Ernaehrungslage (IPC) ─────────────────────────────────────────────────────────────────────
+# ── Food security (IPC) ─────────────────────────────────────────────────────────────────────
 
 def _national(rows: list) -> list:
     nat = [r for r in rows if r.admin1 == ""]
@@ -148,7 +148,7 @@ def ipc(db: Session, code: str, admin1: Optional[str] = None) -> Optional[dict]:
         phases = {}
         for p in ("1", "2", "3", "4", "5"):
             phases[p] = sum(r.value for r in cur if r.indicator == f"IPC Phase {p} ({kind})")
-        analysed = sum(r.value for r in cur if r.indicator.startswith("Bevoelkerung analysiert"))
+        analysed = sum(r.value for r in cur if r.indicator.startswith("Population analysed"))
         p3 = sum(r.value for r in cur if r.indicator == f"IPC Phase 3+ ({kind})") or sum(
             phases[p] for p in ("3", "4", "5"))
         ends = [r.period_end for r in cur if r.period_end]
@@ -156,19 +156,19 @@ def ipc(db: Session, code: str, admin1: Optional[str] = None) -> Optional[dict]:
                 "analysed": analysed or sum(phases.values()), "p3plus": p3, "p5": phases["5"],
                 "source": cur[0].source}
 
-    current = analysis("aktuell")
+    current = analysis("current")
     if not current:
         return None
     trend = []
-    starts = sorted({r.period_start for r in rows if r.period_start and r.indicator.endswith("(aktuell)")})
+    starts = sorted({r.period_start for r in rows if r.period_start and r.indicator.endswith("(current)")})
     for s in starts:
-        cur = _national([r for r in rows if r.period_start == s and r.indicator.endswith("(aktuell)")])
-        p3 = sum(r.value for r in cur if r.indicator == "IPC Phase 3+ (aktuell)") or sum(
-            r.value for r in cur if r.indicator in ("IPC Phase 3 (aktuell)", "IPC Phase 4 (aktuell)",
-                                                     "IPC Phase 5 (aktuell)"))
-        p5 = sum(r.value for r in cur if r.indicator == "IPC Phase 5 (aktuell)")
+        cur = _national([r for r in rows if r.period_start == s and r.indicator.endswith("(current)")])
+        p3 = sum(r.value for r in cur if r.indicator == "IPC Phase 3+ (current)") or sum(
+            r.value for r in cur if r.indicator in ("IPC Phase 3 (current)", "IPC Phase 4 (current)",
+                                                     "IPC Phase 5 (current)"))
+        p5 = sum(r.value for r in cur if r.indicator == "IPC Phase 5 (current)")
         trend.append({"x": s, "p3plus": int(p3), "p5": int(p5)})
-    return {"current": current, "projection": analysis("Projektion 1"), "trend": trend}
+    return {"current": current, "projection": analysis("first projection"), "trend": trend}
 
 
 # ── Displacement ──────────────────────────────────────────────────────────────────────────────
@@ -189,7 +189,7 @@ def idps(db: Session, code: str, points: int = 36, admin1: Optional[str] = None)
 def refugees(db: Session, code: str, limit: int = 10) -> dict:
     """Refugees and asylum seekers from the conflict country: latest figure per host country, plus trend."""
     rows = [r for r in _rows(db, code, "refugees") if r.period_start and
-            r.indicator.split(" · ")[0] in ("Gefluechtete", "Asylsuchende")]
+            r.indicator.split(" · ")[0] in ("Refugees", "Asylum seekers")]
     if not rows:
         return {"items": [], "total": None, "as_of": None, "series": [], "source": ""}
     latest = max(r.period_start for r in rows)
@@ -210,7 +210,7 @@ def refugees(db: Session, code: str, limit: int = 10) -> dict:
 
 def needs(db: Session, code: str, limit: int = 8, admin1: Optional[str] = None) -> dict:
     """People in need: latest survey, across sectors (largest value) and per sector."""
-    rows = [r for r in _rows(db, code, "humanitarian-needs", "Menschen in Not%", admin1=admin1) if r.period_start]
+    rows = [r for r in _rows(db, code, "humanitarian-needs", "In need %", admin1=admin1) if r.period_start]
     if not rows:
         return {"total": None, "sectors": [], "as_of": None, "source": ""}
     latest = max(r.period_start for r in rows)
@@ -218,7 +218,7 @@ def needs(db: Session, code: str, limit: int = 8, admin1: Optional[str] = None) 
     by_sector: dict = defaultdict(float)
     for r in cur:
         by_sector[r.indicator.split(" · ", 1)[-1]] += r.value
-    total = by_sector.pop("Alle Sektoren", None) or by_sector.pop("Intersectoral", None) or max(by_sector.values())
+    total = by_sector.pop("All sectors", None) or by_sector.pop("Intersectoral", None) or max(by_sector.values())
     sectors = sorted(({"label": k, "value": int(v)} for k, v in by_sector.items()), key=lambda x: -x["value"])
     return {"total": int(total), "sectors": sectors[:limit], "as_of": latest, "source": cur[0].source}
 
@@ -230,7 +230,7 @@ def funding(db: Session, code: str, years: int = 6) -> list:
         if not start:
             continue
         kind = ind.split(" · ", 1)[0]
-        acc[start.year]["required" if kind == "Bedarf" else "funded"] += val
+        acc[start.year]["required" if kind == "Requirements" else "funded"] += val
     out = []
     for y in sorted(acc)[-years:]:
         req, fun = acc[y]["required"], acc[y]["funded"]
@@ -239,7 +239,7 @@ def funding(db: Session, code: str, years: int = 6) -> list:
     return out
 
 
-# ── Linklisten ────────────────────────────────────────────────────────────────────────────────
+# ── Link lists ────────────────────────────────────────────────────────────────────────────────
 
 def documents(db: Session, code: str, source: str, limit: int = 8) -> list:
     from app.models import Post
@@ -312,7 +312,7 @@ def crisis(db: Session, code: str, lang: str) -> dict:
          "needs": needs(db, code), "funding": funding(db, code), "freshness": freshness(db, code),
          "reports": documents(db, code, "reliefweb"), "parliament": documents(db, code, "bundestag_dip", 6),
          "briefs": briefs(db, code, lang)}
-    d["casualties"] = {a: casualties(db, a) for a in ("Gaza", "Westjordanland")} if code == "GAZA" else {}
+    d["casualties"] = {a: casualties(db, a) for a in ("Gaza", "West Bank")} if code == "GAZA" else {}
     d["tiles"] = headline(db, code, d["violence"], d["casualties"].get("Gaza"), d["food"], d["displacement"],
                           d["needs"], d["funding"])
     return d

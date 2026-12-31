@@ -1,0 +1,51 @@
+/* Redact (/redact): scoped to .rd, colours from site.css, so dark mode works */
+.rd { max-width: 1080px; margin: 0 auto; padding: 1.5rem var(--gutter) 3rem; font-family: var(--sans); }
+.rd [hidden] { display: none !important; }
+.rd h1 { font-size: clamp(1.9rem, 4.6vw, 2.9rem); font-weight: 750; letter-spacing: -.015em; line-height: 1.06; max-width: 22ch; }
+.rd h2 { font-size: 1.2rem; font-weight: 700; margin: 1.8rem 0 .6rem; padding-top: .6rem; border-top: 3px solid var(--ink); }
+.rd-split > div > h2:first-child { margin-top: 0; }
+.rd h3 { font-size: .95rem; margin: 0 0 .3rem; }
+.rd-lead { font: 1.06rem/1.5 var(--serif); max-width: 62ch; margin: .8rem 0 1.4rem; }
+.rd-hint { font-size: .84rem; color: var(--muted); max-width: 75ch; margin: .5rem 0 .9rem; }
+.rd-vh { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.rd-status, .rd-check { font-weight: 600; margin: .6rem 0; } .rd-status:empty, .rd-check:empty { display: none; }
+.rd-status.bad, .rd-check.bad { color: var(--warm-3); }
+.rd-check:not(.bad) { color: var(--kongo); }
+
+.rd-btn { font: 600 .9rem var(--sans); cursor: pointer; border-radius: 2px; padding: .55rem 1rem; border: 1px solid var(--ink);
+          background: var(--raise); color: var(--ink); display: inline-block; }
+.rd-btn:hover { border-color: var(--gaza); color: var(--gaza); }
+.rd-btn.primary { background: var(--ink); color: var(--paper); } .rd-btn.primary:hover { background: var(--gaza); color: var(--paper); }
+.rd-btn.ghost { background: transparent; border-color: transparent; }
+.rd-btn:disabled { opacity: .45; cursor: default; }
+.rd-small { font: 600 .78rem var(--sans); cursor: pointer; padding: .15rem .5rem; border: 1px solid var(--rule); background: var(--raise); color: var(--ink); border-radius: 2px; }
+.rd :focus-visible, .rd-drop:has(#rd-pick:focus-visible) .rd-btn { outline: 2px solid var(--gaza); outline-offset: 2px; }
+.rd-row { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0; }
+
+.rd-drop { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem; background: var(--raise); border: 2px dashed var(--rule); padding: 1.5rem; }
+.rd-drop.over { border-color: var(--gaza); }
+
+.rd-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem; margin-top: 1.8rem; }
+.rd-modes { border: 0; padding: 0; margin: 0 0 .7rem; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: .92rem; }
+.rd-modes legend { float: left; margin-right: .8rem; color: var(--muted); }
+.rd-modes input { accent-color: var(--gaza); }
+.rd-stage { background: var(--ink); line-height: 0; }
+#rd-canvas { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; cursor: crosshair; touch-action: none; }
+.rd-boxes { font-size: .88rem; margin: .7rem 0 0; padding-left: 0; list-style: none; }
+.rd-boxes li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .3rem 0; border-bottom: 1px solid var(--rule); }
+
+.rd-sum { margin: 0 0 .8rem; }
+.rd-group { border-left: 4px solid var(--rule); padding: .4rem 0 .4rem .8rem; margin: 0 0 .8rem; }
+.rd-group.high { border-color: var(--warm-3); } .rd-group.medium { border-color: var(--sudan); }
+.rd-group dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .2rem .9rem; margin: 0; font-size: .86rem; }
+.rd-group dt { color: var(--muted); } .rd-group dd { margin: 0; overflow-wrap: anywhere; }
+.rd-field { display: block; font-size: .84rem; font-weight: 600; }
+.rd-field select { display: block; margin-top: .3rem; font: inherit; font-weight: 400; color: var(--ink); background: var(--raise);
+                   border: 1px solid var(--rule); border-radius: 2px; padding: .45rem .6rem; }
+
+.rd-notes { margin-top: 3rem; }
+.rd-notes ul { max-width: 75ch; padding-left: 1.2rem; font-size: .95rem; }
+.rd-notes li { margin: .45rem 0; }
+.rd-notes code { font-size: .82rem; overflow-wrap: anywhere; }
+
+@media (max-width: 760px) { .rd-split { grid-template-columns: minmax(0, 1fr); } }

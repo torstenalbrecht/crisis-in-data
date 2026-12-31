@@ -128,10 +128,10 @@ class HumanitarianIndicator(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     conflict: Mapped[str] = mapped_column(String(32))
     dataset: Mapped[str] = mapped_column(String(64))                        # food-security | idps | ...
-    indicator: Mapped[str] = mapped_column(String(256))                     # e.g. "IPC Phase 5 (aktuell)"
+    indicator: Mapped[str] = mapped_column(String(256))                     # e.g. "IPC Phase 5 (current)"
     admin1: Mapped[str] = mapped_column(String(256), default="", server_default="")
     value: Mapped[Optional[float]] = mapped_column(nullable=True)
-    unit: Mapped[str] = mapped_column(String(32), default="Personen")
+    unit: Mapped[str] = mapped_column(String(32), default="people", server_default="people")
     period_start: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     period_end: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     source: Mapped[str] = mapped_column(String(128))

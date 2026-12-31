@@ -35,7 +35,7 @@ def test_casualties_weekly_from_cumulative(db):
     assert cs["latest"]["killed_cum"] == 1390 and cs["latest_day"] == date(2026, 10, 10)
     assert all(w["killed"] == 70 for w in cs["weekly"][1:])                          # 7 days x 10
     assert cs["weekly"][-1]["x"] <= date(2026, 10, 4)                                # the current week is missing
-    assert data.casualties(db, "Westjordanland") is None
+    assert data.casualties(db, "West Bank") is None
 
 
 def test_ipc_displacement_needs_funding(db):
@@ -134,8 +134,8 @@ def test_casualties_collector(db):
     assert n == 6
     rows = {(r.admin1, r.indicator): r.value for r in db.scalars(select(H).where(H.dataset == "casualties",
                                                                                   H.period_start >= date(2026, 10, 19)))}
-    assert rows[("Gaza", "injured_cum")] == 160000 and rows[("Westjordanland", "injured_cum")] == 9000
-    assert rows[("Westjordanland", "settler_attacks_cum")] == 3000
+    assert rows[("Gaza", "injured_cum")] == 160000 and rows[("West Bank", "injured_cum")] == 9000
+    assert rows[("West Bank", "settler_attacks_cum")] == 3000
 
 
 def test_hapi_conflict_events_summed_and_funding(db, monkeypatch):
@@ -153,12 +153,12 @@ def test_hapi_conflict_events_summed_and_funding(db, monkeypatch):
         {"event_type": "political_violence", "events": 1, "fatalities": 1, "reference_period_start": "2010-01-01"},
     ], "SUDAN")
     vals = {r["indicator"]: r["value"] for r in rows if r["dataset"] == "conflict-events"}
-    assert vals == {"Ereignisse · political_violence": 5, "Todesopfer · political_violence": 15}
+    assert vals == {"Events · political_violence": 5, "Fatalities · political_violence": 15}
     adm2 = {(r["admin1"], r["indicator"]): r["value"] for r in rows if r["dataset"] == "conflict-events-adm2"}
-    assert adm2[("Khartoum|A", "Todesopfer · political_violence")] == 10 and len(adm2) == 4    # districts separately
+    assert adm2[("Khartoum|A", "Fatalities · political_violence")] == 10 and len(adm2) == 4    # districts separately
     f = h.rows_for("funding", [{"appeal_code": "HSDN26", "appeal_type": "HRP", "appeal_name": "Sudan HRP 2026",
                                 "requirements_usd": 4e9, "funding_usd": 1e9, "reference_period_start": "2026-01-01"}], "SUDAN")
-    assert {r["indicator"] for r in f} == {"Bedarf · HRP · HSDN26", "Finanziert · HRP · HSDN26"} and f[0]["unit"] == "USD"
+    assert {r["indicator"] for r in f} == {"Requirements · HRP · HSDN26", "Funding · HRP · HSDN26"} and f[0]["unit"] == "USD"
 
 
 # ── Analysis ──
@@ -204,15 +204,15 @@ def test_district_map_and_points_api(site):
     c, factory = site
     s = factory()
     for mo, f in ((date(2026, 8, 1), 5), (date(2026, 9, 1), 7), (date(2026, 10, 1), 11)):
-        for key, ind, v in (("North Darfur|Al Fasher", "Todesopfer · political_violence", f),
-                            ("North Darfur|Al Fasher", "Ereignisse · political_violence", 2),
-                            ("North Darfur|Al Fasher", "Ereignisse · civilian_targeting", 1),
-                            ("Khartoum|Gibt Es Nicht", "Todesopfer · political_violence", 3),
-                            ("Narnia|Nirgendwo", "Todesopfer · political_violence", 4)):
+        for key, ind, v in (("North Darfur|Al Fasher", "Fatalities · political_violence", f),
+                            ("North Darfur|Al Fasher", "Events · political_violence", 2),
+                            ("North Darfur|Al Fasher", "Events · civilian_targeting", 1),
+                            ("Khartoum|Gibt Es Nicht", "Fatalities · political_violence", 3),
+                            ("Narnia|Nirgendwo", "Fatalities · political_violence", 4)):
             s.add(H(conflict="SUDAN", dataset="conflict-events-adm2", indicator=ind, admin1=key, value=v,
                     period_start=mo, source="ACLED via HDX HAPI"))
-    s.add(H(conflict="SUDAN", dataset="conflict-events-adm2", indicator="Todesopfer · political_violence",
-            admin1="North Darfur|Al Fasher", value=999, period_start=date(2026, 5, 1), source="x"))   # zu alt
+    s.add(H(conflict="SUDAN", dataset="conflict-events-adm2", indicator="Fatalities · political_violence",
+            admin1="North Darfur|Al Fasher", value=999, period_start=date(2026, 5, 1), source="x"))   # too old
     s.commit()
     s.close()
     r = c.get("/api/lage/sudan/points").json()

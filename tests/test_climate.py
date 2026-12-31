@@ -169,7 +169,7 @@ def test_parse_co2_and_seaice():
     assert co2[-1]["period_start"] == date(2026, 1, 1)                           # -99.99 discarded
     ice = parse_seaice(SEAICE_V3)
     assert [(r["period_start"].year, r["value"]) for r in ice] == [(1979, 7.05), (1980, 7.67), (2012, 3.57), (2025, 4.75)]
-    assert ice[0]["unit"] == "Mio. km²"
+    assert ice[0]["unit"] == "million km²"
 
 
 def test_parse_disaster_categories_and_idmc():
@@ -351,7 +351,7 @@ def test_parse_era5_years_months_days():
     assert era5_offset("# relative to 1850-1900: add 0,9 °C\n") == 0.9
     rows = parse_era5(ERA5)
     yr = {r["period_start"].year: r["value"] for r in rows if r["indicator"] == IND_ERA5[("year", "pi")]}
-    assert yr == {2023: 1.48, 2024: 1.6, 2025: 1.48}                                # 2026 unvollstaendig
+    assert yr == {2023: 1.48, 2024: 1.6, 2025: 1.48}                                # 2026 incomplete
     y91 = {r["period_start"].year: r["value"] for r in rows if r["indicator"] == IND_ERA5[("year", "91")]}
     assert y91[2024] == 0.72
     days = [r for r in rows if r["indicator"] == IND_ERA5[("day", "pi")]]

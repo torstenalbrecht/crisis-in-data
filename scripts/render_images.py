@@ -2,7 +2,7 @@
 
   app/static/og-image.png          1200x630  link preview (Signal, Mastodon, X, Facebook ...)
   app/static/apple-touch-icon.png   180x180  icon on the iPhone home screen
-  app/static/logo/app-icon-512.png  512x512  Profilbild fuer Mastodon, Bluesky, Signal
+  app/static/logo/app-icon-512.png  512x512  profile picture for Mastodon, Bluesky, Signal
 
 The sources are the SVG files in the repo; the PNGs are not checked in. Needs Playwright with Chromium
 and the fonts from app/static/vendor/fonts (make assets, or the assets stage in the Dockerfile).

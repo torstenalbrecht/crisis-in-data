@@ -36,7 +36,7 @@ def norm(name: str) -> str:
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
     s = re.sub(r"^(al|el|ad|aj|ar|as|ash|at|az|an)\s+", "", s)     # Arabic article
     s = s.replace("ou", "u").replace("ee", "i")                    # transliteration: Younis/Yunis, Jeenin/Jinin
-    s = re.sub(r"(.)\1", r"\1", s)                                  # Doppelbuchstaben
+    s = re.sub(r"(.)\1", r"\1", s)                                  # double letters
     return ALIASES.get(s, s)
 
 

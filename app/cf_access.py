@@ -1,4 +1,4 @@
-"""Cloudflare-Access-Token pruefen.
+"""Verify Cloudflare Access tokens.
 
 After the login, Cloudflare Access sets the header `Cf-Access-Jwt-Assertion` (a signed JWT).
 The app may ONLY accept the header if signature, audience (AUD) and issuer are correct --

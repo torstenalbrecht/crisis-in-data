@@ -1,0 +1,66 @@
+{% extends "site.html" %}
+{% macro period(h) -%}
+  {%- if h.kind == 'year' -%}{{ h.start.year }}
+  {%- elif h.start and h.dataset == 'conflict-events' -%}{{ month(h.start) }}
+  {%- elif h.start and (not h.end or h.end == h.start) -%}{{ date_long(h.start) }}
+  {%- elif h.start -%}{{ date_long(h.start) }} – {{ date_long(h.end) }}
+  {%- else -%}no date given{%- endif -%}
+{%- endmacro %}
+{% macro item(h) %}
+<li class="nc-hit{% if h.match %} on{% endif %}">
+  <div class="nc-val"><span class="fig">{{ num(h.value) }}</span> <span class="nc-unit">{{ h.unit }}</span>
+    <span class="nc-diff" title="Difference to your figure">{{ nc.pct(h.diff) }}</span></div>
+  <div class="nc-what"><b>{{ h.what }}</b>
+    <span>{{ nc.crisis_name(h.crisis) }}, {{ h.area }}{% if h.note %} ({{ h.note }}){% endif %}</span>
+    <span>{{ period(h) }}</span>
+    <span>Source: {% if h.source_url %}<a href="{{ h.source_url | safe_href }}" rel="noopener noreferrer">{{ h.source }}</a>{% else %}{{ h.source }}{% endif %}</span></div>
+</li>
+{% endmacro %}
+{% block title %}Check a number: where does a figure come from? | {{ t('site.name') }}{% endblock %}
+{% block description %}Enter a figure from an article about a crisis and see which source gives it, for which period and place, and what that source counts.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/numcheck.css?v={{ static_v }}">{% endblock %}
+{% block content %}
+<div class="nc">
+  <h1>Check a number</h1>
+  <p class="nc-lead">Enter a figure from an article, a speech or a post, such as “12 million displaced” or “640,000 in famine”. You see which of the sources on this site give it, for which period and place, and what exactly they count. The page puts figures side by side. It does not decide whether a figure is right.</p>
+
+  <form class="nc-form" method="get" action="{{ url('/check') }}" role="search">
+    <label class="nc-field nc-q">Figure
+      <input type="text" name="q" value="{{ q }}" placeholder="e.g. 12 million, 640,000, 1.2 Mio." required maxlength="80" autocomplete="off" inputmode="text"></label>
+    <label class="nc-field">Crisis
+      <select name="crisis"><option value="">All crises</option>
+        {% for code, name in crises %}<option value="{{ code }}"{% if code == crisis %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+    <button class="btn" type="submit">Check</button>
+  </form>
+
+  {% if result is not none %}
+  {% set fig = result.figure %}
+  {% if not fig %}
+    <p class="nc-msg" role="status">No figure found in “{{ q }}”. Try something like 12 million, 640,000 or 1.2 Mio. Percentages cannot be checked here.</p>
+  {% else %}
+    {% set hits = result.hits %}
+    {% set exact = hits | selectattr('match') | list %}
+    {% set close = hits | rejectattr('match') | list %}
+    <p class="nc-msg" role="status">
+      Your figure: <b>{{ num(fig.value) }}</b>. A match means within {{ num(result.tolerance) }}, which allows for rounding{% if crisis %}; only {{ nc.crisis_name(crisis) }}{% endif %}.
+      {% if exact %}{{ exact | length }} {{ 'value matches' if exact | length == 1 else 'values match' }}{% else %}No value matches exactly{% endif %}{% if close %}, {{ close | length }} {{ 'is' if close | length == 1 else 'are' }} within 10 %{% endif %}.
+    </p>
+    {% if exact %}<h2>Matches</h2><ol class="nc-list">{% for h in exact %}{{ item(h) }}{% endfor %}</ol>{% endif %}
+    {% if close %}<h2>Close</h2><ol class="nc-list">{% for h in close %}{{ item(h) }}{% endfor %}</ol>{% endif %}
+    {% if not hits %}
+      <p>None of the figures on this site comes within 10 % of yours. That does not mean the figure is wrong. It may come from a source this site does not collect, refer to another period or area, or count something else, for example everyone displaced since a war began rather than those displaced today.</p>
+    {% else %}
+      <h2>What these figures count</h2>
+      <dl class="nc-counts">{% for ds in result.datasets %}<dt>{{ nc.DATASET_NAME[ds] }}</dt><dd>{{ nc.WHAT[ds] }}</dd>{% endfor %}</dl>
+      <p class="nc-hint">A matching value shows where a figure could come from, not that it does. Check the period: figures for displacement or food insecurity are snapshots, casualty figures add up over time, and projections are estimates.</p>
+    {% endif %}
+  {% endif %}
+  {% endif %}
+
+  <section class="nc-about">
+    <h2>How it works</h2>
+    <p class="nc-hint">The page compares your figure with every stored value of the humanitarian datasets on this site: single values, national totals added up from regions, yearly totals of the monthly ACLED series and refugee totals across host countries. Rounded figures get room for their rounding: “12 million” covers 11.5 to 12.5 million. The same check is available as <a href="/api/v1/check?q=12+million">/api/v1/check</a>. Your query is not stored.</p>
+  </section>
+</div>
+{% endblock %}

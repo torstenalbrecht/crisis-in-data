@@ -66,7 +66,7 @@ health:
 deploy:
 	./deploy.sh $(REF)
 
-# ── Qualitaet & Veroeffentlichung ──────────────────────────────────────────
+# ── Quality & publishing ──────────────────────────────────────────
 test:
 	ADMIN_ALLOW_OPEN=1 python -m pytest -q tests
 

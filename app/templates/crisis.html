@@ -75,7 +75,7 @@
 {% if casualties and casualties.Gaza %}
 <section class="section" id="opfer" aria-labelledby="opfer-h">
   <h2 id="opfer-h">{{ t('sec.casualties') }}</h2>
-  {% for area, note in (('Gaza', 'cas.note_gaza'), ('Westjordanland', 'cas.note_wb')) %}
+  {% for area, note in (('Gaza', 'cas.note_gaza'), ('West Bank', 'cas.note_wb')) %}
     {% set cs = casualties[area] %}
     {% if cs %}
     <div class="pair">

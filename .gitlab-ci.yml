@@ -59,3 +59,9 @@ assay-javascript:
   script:
     - cd assay
     - node --test tests/*.test.mjs
+
+redact-javascript:
+  stage: test
+  image: node:22-slim
+  script:
+    - node --test tests/js/*.test.mjs

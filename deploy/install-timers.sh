@@ -32,7 +32,7 @@ fi
 [ -n "$PROJECT_DIR" ] || { echo "Project folder (with docker-compose.yml) not found -> give --project-dir /path" >&2; exit 2; }
 [ -n "$CONF" ] || CONF="$HERE/jobs.conf"
 [ -f "$CONF" ] || { echo "jobs.conf not found: $CONF (put it next to the script or give --conf)" >&2; exit 2; }
-echo "Projektordner: $PROJECT_DIR"
+echo "Project folder: $PROJECT_DIR"
 DOCKER="$(command -v docker || echo /usr/bin/docker)"
 FLOCK="$(command -v flock || echo /usr/bin/flock)"
 [ "$DRY" = 1 ] || mkdir -p "$OUT"

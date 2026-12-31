@@ -33,9 +33,9 @@ def upgrade() -> None:
         sa.Column("like_count", sa.Integer(), nullable=True),
         sa.Column("reply_count", sa.Integer(), nullable=True),
         sa.Column("quote_count", sa.Integer(), nullable=True),
-        # Stimmungsmessung (LLM)
+        # Sentiment measurement (LLM)
         sa.Column("sentiment", sa.String(16), nullable=True),   # "positiv"|"negativ"|"neutral"|"gemischt"
-        sa.Column("sentiment_note", sa.Text(), nullable=True),  # 1-2 Saetze Begruendung
+        sa.Column("sentiment_note", sa.Text(), nullable=True),  # 1-2 sentences giving the reason
         sa.UniqueConstraint("post_id", name="uq_post_reactions_post_id"),
     )
     op.create_index("ix_post_reactions_fetched", "post_reactions", ["fetched_at"])

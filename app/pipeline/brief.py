@@ -76,7 +76,7 @@ def facts(db: Session, code: str) -> dict:
             f["gewalt_gebiete_juengster_monat"] = [{"gebiet": r["label"], "todesopfer": r["fatalities"]}
                                                     for r in reg["items"][:5]]
     if code == "GAZA":
-        for area in ("Gaza", "Westjordanland"):
+        for area in ("Gaza", "West Bank"):
             cs = data.casualties(db, area, weeks=6)
             if cs:
                 f[f"opfer_{area.lower()}"] = {"quelle": cs["source"], "stand": _iso(cs["latest_day"]),

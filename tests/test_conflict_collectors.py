@@ -168,10 +168,10 @@ def test_hapi_maps_datasets_skips_admin2_and_upserts(db):
     assert n == 4
     rows = {(r.dataset, r.indicator, r.admin1): r.value for r in db.query(HumanitarianIndicator)}
     assert rows == {
-        ("food-security", "IPC Phase 5 (aktuell)", "North Darfur"): 637000,
-        ("idps", "Binnenvertriebene · BA · Sudan Crisis · 22", ""): 9000000,
-        ("humanitarian-needs", "Menschen in Not · Health", ""): 20300000,
-        ("refugees", "Gefluechtete · Chad", ""): 850000,
+        ("food-security", "IPC Phase 5 (current)", "North Darfur"): 637000,
+        ("idps", "IDPs · BA · Sudan Crisis · 22", ""): 9000000,
+        ("humanitarian-needs", "In need · Health", ""): 20300000,
+        ("refugees", "Refugees · Chad", ""): 850000,
     }
     assert all(params["app_identifier"] == "abc" for _, params in paths)
     # second run: no duplicates
@@ -207,3 +207,61 @@ def test_dip_keeps_only_conflict_related_activities_and_pages():
     items = DIPCollector(client=_client(handler), settings=_settings()).collect()
     assert [(i.source_id, i.bundesland) for i in items] == [("1", "GAZA"), ("3", "SUDAN")]
     assert "Schlagworte: Sudan" in items[1].text
+
+
+def test_migration_0023_renames_german_labels(tmp_path):
+    """Rows stored by the old collectors get the English names; downgrade restores the German ones."""
+    import importlib.util
+    from pathlib import Path
+
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    from sqlalchemy import create_engine, text
+
+    spec = importlib.util.spec_from_file_location(
+        "m0023", Path(__file__).parent.parent / "migrations/versions/0023_english_data_labels.py")
+    mig = importlib.util.module_from_spec(spec)
+    eng = create_engine(f"sqlite:///{tmp_path}/m.db")
+    old = [("conflict-events", "Todesopfer · political_violence", "", "Personen", "ACLED via HDX HAPI"),
+           ("conflict-events-adm2", "Ereignisse · civilian_targeting", "A|B", "Ereignisse", "ACLED via HDX HAPI"),
+           ("food-security", "IPC Phase 3+ (Projektion 1)", "", "Personen", "IPC"),
+           ("food-security", "Bevoelkerung analysiert (aktuell)", "", "Personen", "IPC"),
+           ("idps", "Binnenvertriebene · DTM · 3", "", "Personen", "IOM"),
+           ("humanitarian-needs", "Menschen in Not · Alle Sektoren", "", "Personen", "OCHA"),
+           ("refugees", "Binnenvertriebene (UNHCR) · Chad", "", "Personen", "UNHCR"),
+           ("refugees", "Gefluechtete · Chad", "", "Personen", "UNHCR"),
+           ("funding", "Bedarf · Aufruf", "", "USD", "FTS"),
+           ("casualties", "killed_cum", "Westjordanland", "Personen", "UN OCHA via Tech for Palestine"),
+           ("casualties", "killed_cum", "Gaza", "Personen", "Gesundheitsministerium Gaza via Tech for Palestine"),
+           ("sea-ice", "Arktisches Meereis im September", "", "Mio. km²", "NSIDC"),
+           ("temperature-era5", "ERA5 Temperaturabweichung gegenueber 1991-2020 (Tag)", "", "°C", "C3S")]
+    with eng.begin() as conn:
+        conn.execute(text("CREATE TABLE humanitarian_indicators (id INTEGER PRIMARY KEY, dataset TEXT, indicator TEXT, "
+                          "admin1 TEXT, unit VARCHAR(32) NOT NULL DEFAULT 'Personen', source TEXT)"))
+        for row in old:
+            conn.execute(text("INSERT INTO humanitarian_indicators (dataset, indicator, admin1, unit, source) "
+                              "VALUES (:d, :i, :a, :u, :s)"), dict(zip("diaus", row)))
+        spec.loader.exec_module(mig)
+        mig.op = Operations(MigrationContext.configure(conn))
+        mig.upgrade()
+        new = conn.execute(text("SELECT dataset, indicator, admin1, unit, source FROM humanitarian_indicators "
+                                "ORDER BY id")).all()
+        assert [tuple(r) for r in new] == [
+            ("conflict-events", "Fatalities · political_violence", "", "people", "ACLED via HDX HAPI"),
+            ("conflict-events-adm2", "Events · civilian_targeting", "A|B", "events", "ACLED via HDX HAPI"),
+            ("food-security", "IPC Phase 3+ (first projection)", "", "people", "IPC"),
+            ("food-security", "Population analysed (current)", "", "people", "IPC"),
+            ("idps", "IDPs · DTM · 3", "", "people", "IOM"),
+            ("humanitarian-needs", "In need · All sectors", "", "people", "OCHA"),
+            ("refugees", "IDPs (UNHCR) · Chad", "", "people", "UNHCR"),
+            ("refugees", "Refugees · Chad", "", "people", "UNHCR"),
+            ("funding", "Requirements · Appeal", "", "USD", "FTS"),
+            ("casualties", "killed_cum", "West Bank", "people", "UN OCHA via Tech for Palestine"),
+            ("casualties", "killed_cum", "Gaza", "people", "Ministry of Health Gaza via Tech for Palestine"),
+            ("sea-ice", "Arctic sea ice extent in September", "", "million km²", "NSIDC"),
+            ("temperature-era5", "ERA5 temperature anomaly vs 1991-2020 (day)", "", "°C", "C3S")]
+        mig.op = Operations(MigrationContext.configure(conn))
+        mig.downgrade()
+        back = conn.execute(text("SELECT dataset, indicator, admin1, unit, source FROM humanitarian_indicators "
+                                 "ORDER BY id")).all()
+        assert [tuple(r) for r in back] == old

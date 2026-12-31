@@ -30,7 +30,7 @@ def fold(text: str) -> str:
 class Conflict:
     code: str                      # code in the DB (max. 32 characters)
     label: str                     # short display name
-    title: str                     # Seitentitel
+    title: str                     # page title
     iso3: str                      # ISO-3 for ReliefWeb / HDX HAPI
     acled_countries: tuple         # country names as in ACLED
     strong: tuple                  # terms that are enough on their own
@@ -245,7 +245,7 @@ def get(code: Optional[str]) -> Optional[Conflict]:
 
 
 def label(code: Optional[str]) -> str:
-    """Anzeigename; None = konfliktuebergreifend."""
+    """Display name; None = across all conflicts."""
     if not code:
         return "Uebergreifend"
     c = get(code)

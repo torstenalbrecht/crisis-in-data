@@ -35,7 +35,7 @@ def upgrade() -> None:
     op.create_index("ix_post_archives_post_id", "post_archives", ["post_id"])
     op.create_index("ix_post_archives_is_deleted", "post_archives", ["is_deleted"])
 
-    # Faktenchecks
+    # Fact checks
     op.create_table(
         "faktenchecks",
         sa.Column("id", sa.UUID(), server_default=sa.text("gen_random_uuid()"),

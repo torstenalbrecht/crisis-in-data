@@ -1,4 +1,4 @@
-"""Crisis in Data: Webanwendung (oeffentliche Datenseiten, Feed, CSV, Admin-Status)."""
+"""Crisis in Data: web application (public data pages, feed, CSV, admin status)."""
 import hashlib
 import logging
 import os
@@ -274,6 +274,10 @@ BILDZEUGE_CSP = (
 )
 
 
+REDACT_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+)
 ASSAY_PAGE_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
     "media-src blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
@@ -306,6 +310,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response.headers["Permissions-Policy"] = "geolocation=(self), microphone=(), camera=()"
         # Exception Assay: thumbnails and still frames come as data:/blob:, videos as blob:.
         # No referrer to the image search engines; the page contains what someone is checking right now: don't store it.
+        # Redact draws the picture from blob: URLs and offers the clean copy as a blob: download.
+        if request.url.path.rstrip("/") == "/redact":
+            response.headers["Content-Security-Policy"] = REDACT_CSP
+            response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path == "/assay/":
             response.headers["Content-Security-Policy"] = ASSAY_PAGE_CSP
             response.headers["Referrer-Policy"] = "no-referrer"
@@ -601,7 +609,8 @@ def api_index():
                          "endpoints": {"places": base + "/api/v1/orte?level=&iso3=&q=",
                                        "place": base + "/api/v1/ort/{iso3}[/{area}[/{district}]]",
                                        "history": base + "/api/v1/ort/{...}/verlauf",
-                                       "version": base + "/api/v1/ort/{...}/version/{id}"},
+                                       "version": base + "/api/v1/ort/{...}/version/{id}",
+                                       "check": base + "/api/v1/check?q=12+million&crisis="},
                          "license": LICENSE_NOTE}, headers=API_HEADERS)
 
 
@@ -846,13 +855,50 @@ def presse(request: Request):
     return templates.TemplateResponse(request, "presse.html", {})
 
 
+@app.get("/check", response_class=HTMLResponse)
+def numcheck_page(request: Request, q: str = "", crisis: str = ""):
+    """Number check: where a figure quoted in an article could come from."""
+    from app import numcheck
+    code = crisis.upper() if crisis.upper() in dict(numcheck.crises()) else ""
+    result = None
+    if q.strip():
+        db = get_db()
+        try:
+            result = numcheck.check(db, q[:80], code or None)
+        finally:
+            db.close()
+    return templates.TemplateResponse(request, "numcheck.html", {
+        "q": q[:80], "crisis": code, "crises": numcheck.crises(), "result": result, "nc": numcheck,
+    })
+
+
+@app.get("/api/v1/check")
+def api_numcheck(q: str = "", crisis: str = ""):
+    from app import numcheck
+    code = crisis.upper() if crisis.upper() in dict(numcheck.crises()) else None
+    db = get_db()
+    try:
+        result = numcheck.check(db, q[:80], code)
+    finally:
+        db.close()
+    body = numcheck.as_json(result)
+    body["license"] = LICENSE_NOTE
+    return JSONResponse(body, status_code=200 if result["figure"] else 400, headers=API_HEADERS)
+
+
 @app.get("/bildzeuge", response_class=HTMLResponse)
 def bildzeuge_page(request: Request):
     """Satellite images before and after; the page works entirely in the browser."""
     return templates.TemplateResponse(request, "bildzeuge.html", {})
 
 
-# ─── Assay (eigener Dienst, siehe app/assay_proxy.py) ──────────────────────
+@app.get("/redact", response_class=HTMLResponse)
+def redact_page(request: Request):
+    """Remove metadata and hide parts of a picture; the page works entirely in the browser."""
+    return templates.TemplateResponse(request, "redact.html", {})
+
+
+# ─── Assay (a service of its own, see app/assay_proxy.py) ──────────────────────
 def _assay_upstream() -> str:
     from app.config import get_settings
     upstream = get_settings().assay_upstream

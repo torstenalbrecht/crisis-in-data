@@ -41,11 +41,11 @@ models/
 *.safetensors
 *.jsonl
 
-# Docker-Konfig
+# Docker configuration
 docker-compose*.yml
 .dockerignore
 
-# Deploy-Skripte
+# Deploy scripts
 deploy.sh
 Makefile
 

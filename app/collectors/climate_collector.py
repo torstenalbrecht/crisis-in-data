@@ -52,17 +52,17 @@ IDMC_URL = "https://helix-tools-api.idmc.org/external-api/idus/last-180-days/"
 UPDATE_COLS = ("value", "unit", "period_end", "source", "source_url", "collected_at")
 INDEX = ["conflict", "dataset", "indicator", "admin1", "period_start"]
 
-IND_TEMP_MONTH = "Globale Temperaturabweichung (Monat)"
-IND_TEMP_YEAR = "Globale Temperaturabweichung (Jahr)"
-IND_ERA5 = {("year", "pi"): "ERA5 Temperaturabweichung gegenueber 1850-1900 (Jahr)",
-            ("month", "pi"): "ERA5 Temperaturabweichung gegenueber 1850-1900 (Monat)",
-            ("day", "pi"): "ERA5 Temperaturabweichung gegenueber 1850-1900 (Tag)",
-            ("year", "91"): "ERA5 Temperaturabweichung gegenueber 1991-2020 (Jahr)",
-            ("month", "91"): "ERA5 Temperaturabweichung gegenueber 1991-2020 (Monat)",
-            ("day", "91"): "ERA5 Temperaturabweichung gegenueber 1991-2020 (Tag)"}
-IND_CO2 = "CO2 Mauna Loa (Monatsmittel)"
-IND_SEAICE = "Arktisches Meereis im September"
-IND_DISPLACED = "Vertreibungen durch Katastrophen"
+IND_TEMP_MONTH = "Global temperature anomaly (month)"
+IND_TEMP_YEAR = "Global temperature anomaly (year)"
+IND_ERA5 = {("year", "pi"): "ERA5 temperature anomaly vs 1850-1900 (year)",
+            ("month", "pi"): "ERA5 temperature anomaly vs 1850-1900 (month)",
+            ("day", "pi"): "ERA5 temperature anomaly vs 1850-1900 (day)",
+            ("year", "91"): "ERA5 temperature anomaly vs 1991-2020 (year)",
+            ("month", "91"): "ERA5 temperature anomaly vs 1991-2020 (month)",
+            ("day", "91"): "ERA5 temperature anomaly vs 1991-2020 (day)"}
+IND_CO2 = "CO2 Mauna Loa (monthly mean)"
+IND_SEAICE = "Arctic sea ice extent in September"
+IND_DISPLACED = "Disaster displacements"
 
 # ReliefWeb disaster types that are weather- or climate-related, and their group on the page.
 # Deliberately not included: earthquakes, tsunamis, volcanoes, epidemics, landslides (often, but not always rain).
@@ -241,7 +241,7 @@ def parse_seaice(text: str) -> list:
         v = _num(r[ie]) if len(r) > ie else None
         if v is None or v < 0:
             continue
-        out.append(_row("sea-ice", IND_SEAICE, date(y, 9, 1), date(y, 9, 30), v, "Mio. km²", "NSIDC Sea Ice Index",
+        out.append(_row("sea-ice", IND_SEAICE, date(y, 9, 1), date(y, 9, 30), v, "million km²", "NSIDC Sea Ice Index",
                         "https://nsidc.org/data/g02135"))
     return out
 
@@ -302,7 +302,7 @@ def aggregate_idmc(items: list) -> list:
         except ValueError:
             continue
         acc[(str(country), date(d.year, d.month, 1))] += n
-    return [_row("disaster-displacement", IND_DISPLACED, m, _month_end(m.year, m.month), v, "Vertreibungen",
+    return [_row("disaster-displacement", IND_DISPLACED, m, _month_end(m.year, m.month), v, "displacements",
                  "IDMC (Internal Displacement Updates)", "https://www.internal-displacement.org/", admin1=c)
             for (c, m), v in sorted(acc.items())]
 

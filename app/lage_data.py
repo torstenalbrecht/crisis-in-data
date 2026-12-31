@@ -58,8 +58,8 @@ def district_map(db: Session, code: str, months: int = MAP_MONTHS) -> dict:
         if start < since:
             continue
         a = agg.setdefault(key, [0, 0, 0, 0])
-        i = {"Ereignisse · political_violence": 0, "Todesopfer · political_violence": 1,
-             "Ereignisse · civilian_targeting": 2, "Todesopfer · civilian_targeting": 3}.get(ind)
+        i = {"Events · political_violence": 0, "Fatalities · political_violence": 1,
+             "Events · civilian_targeting": 2, "Fatalities · civilian_targeting": 3}.get(ind)
         if i is not None:
             a[i] += val or 0
     items = []
