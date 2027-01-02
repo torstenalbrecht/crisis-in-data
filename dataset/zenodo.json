@@ -1,0 +1,29 @@
+{
+  "upload_type": "dataset",
+  "title": "Crisis in Data — Humanitarian and Climate Indicators",
+  "creators": [
+    {"name": "Albrecht, Torsten", "affiliation": "Crisis in Data"}
+  ],
+  "description": "<p>Versioned snapshot of the key figures published on <a href=\"https://crisisindata.org\">crisisindata.org</a>: humanitarian indicators (food security/IPC, internal displacement, people in need, refugees, humanitarian funding, reported casualties) for Gaza and the West Bank, Sudan, DR Congo, Myanmar, Yemen and Ukraine, plus global climate series (temperature anomaly, CO₂, Arctic sea ice).</p><p>Compiled automatically from public primary sources (HDX HAPI, Tech for Palestine, NASA GISTEMP, Copernicus ERA5, NOAA GML, NSIDC) and normalised into one long-format table. Figures only, no interpretation and no AI-generated text. Each value keeps the licence of its source; see README.md for methodology, data dictionary, sources and limitations.</p>",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "language": "eng",
+  "keywords": [
+    "humanitarian data",
+    "conflict monitoring",
+    "food security",
+    "internal displacement",
+    "Gaza",
+    "Sudan",
+    "Democratic Republic of the Congo",
+    "Myanmar",
+    "Yemen",
+    "Ukraine",
+    "climate change",
+    "open data"
+  ],
+  "related_identifiers": [
+    {"identifier": "https://crisisindata.org", "relation": "isDocumentedBy"},
+    {"identifier": "https://gitlab.com/privacy-and-activism/crisis-in-data", "relation": "isCompiledBy"}
+  ]
+}

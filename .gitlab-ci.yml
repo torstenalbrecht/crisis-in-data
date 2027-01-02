@@ -1,5 +1,6 @@
 # CI for Crisis in Data: syntax, unit tests (SQLite) and migrations + upserts against a real PostgreSQL.
-stages: [test]
+# Stage "dataset": builds the open dataset from the public CSV downloads and uploads it to Zenodo.
+stages: [test, dataset]
 
 default:
   image: python:3.12-slim
@@ -65,3 +66,33 @@ redact-javascript:
   image: node:22-slim
   script:
     - node --test tests/js/*.test.mjs
+
+# Open dataset on Zenodo. Runs only
+#   - on a tag data-vX.Y.Z (version = X.Y.Z), or
+#   - in a scheduled pipeline with DATASET_RELEASE=1 (version = UTC date, e.g. monthly snapshots),
+# and only where ZENODO_TOKEN exists (protected + masked CI variable, so never in forks or the public mirror).
+# Without ZENODO_PUBLISH=1 it leaves a draft on Zenodo to check and publish by hand.
+dataset-release:
+  stage: dataset
+  interruptible: false
+  resource_group: zenodo
+  rules:
+    - if: '$ZENODO_TOKEN && $CI_COMMIT_TAG =~ /^data-v\d+\.\d+\.\d+$/'
+      variables:
+        DATASET_VERSION: "${CI_COMMIT_TAG}"
+    - if: '$ZENODO_TOKEN && $CI_PIPELINE_SOURCE == "schedule" && $DATASET_RELEASE == "1"'
+  variables:
+    ZENODO_URL: "https://zenodo.org"   # override with https://zenodo.org in the CI variables
+    DATASET_BASE_URL: "https://crisisindata.org"
+  script:
+    - DATASET_VERSION="${DATASET_VERSION#data-v}"
+    - DATASET_VERSION="${DATASET_VERSION:-$(date -u +%Y-%m-%d)}"
+    - export DATASET_VERSION
+    - RELEASE_NOTES="${RELEASE_NOTES:-${CI_COMMIT_TAG_MESSAGE:-Snapshot of $(date -u +%Y-%m-%d), built from commit $CI_COMMIT_SHORT_SHA.}}"
+    - export RELEASE_NOTES
+    - python scripts/build_dataset.py --base-url "$DATASET_BASE_URL" --out dataset/build --version "$DATASET_VERSION"
+    - python scripts/zenodo_release.py dataset/build
+  artifacts:
+    name: "crisisindata-dataset-$CI_PIPELINE_ID"
+    paths: [dataset/build/]
+    expire_in: 30 days

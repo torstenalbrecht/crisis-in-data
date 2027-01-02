@@ -20,11 +20,15 @@ GISTEMP = GISTEMP.replace("{mid}", "".join(
     f"{y}," + ",".join(["***"] * 12) + f",{0.4 + 0.02 * (y - 1991):.2f},***,***,***,***,***\n" for y in range(1991, 2024)))
 
 
+# Fixed end of the ERA5 test series: 2026 stays incomplete no matter when the tests run
+# (with date.today() the fixture changed shape at every new year).
+ERA5_END = date(2026, 11, 30)
+
+
 def _era5_csv():
-    today = date.today()
     d, rows = date(2023, 1, 1), []
     vals = {2023: 0.6, 2024: 0.72, 2025: 0.6, 2026: 0.65}
-    while d <= today - timedelta(days=2):
+    while d <= ERA5_END:
         v = vals.get(d.year, 0.65)
         rows.append(f"{d.isoformat()},{14 + v:.2f},14.00,{v:.2f},FINAL")
         d += timedelta(days=1)
@@ -355,7 +359,7 @@ def test_parse_era5_years_months_days():
     y91 = {r["period_start"].year: r["value"] for r in rows if r["indicator"] == IND_ERA5[("year", "91")]}
     assert y91[2024] == 0.72
     days = [r for r in rows if r["indicator"] == IND_ERA5[("day", "pi")]]
-    assert len(days) <= 731 and days[-1]["period_start"] == date.today() - timedelta(days=2)
+    assert len(days) <= 731 and days[-1]["period_start"] == ERA5_END
     assert all(r["dataset"] == "temperature-era5" and r["source"].startswith("Copernicus") for r in rows)
     with pytest.raises(ValueError):
         parse_era5("date,foo\n2024-01-01,1\n")
@@ -367,7 +371,7 @@ def test_era5_queries_and_comparison(loaded):
     s = factory()
     e = climate.era5(s)
     assert e["above_15"] == [2024] and e["warmest"] == {"year": 2024, "value": 1.6}
-    assert e["ytd"]["year"] == date.today().year and e["ytd"]["value"] == 1.53
+    assert e["ytd"]["year"] == ERA5_END.year and e["ytd"]["value"] == 1.53
     assert e["latest_day"]["value"] == 1.53
     cmp = climate.compare(s)
     assert [r["year"] for r in cmp["rows"]] == [2023, 2024, 2025]

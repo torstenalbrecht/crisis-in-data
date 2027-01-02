@@ -402,12 +402,15 @@ class ClimateCollector:
             except Exception:
                 logger.exception("Climate IDMC: retrieval failed")
             total += upsert(db, HumanitarianIndicator, rows, INDEX, UPDATE_COLS)
-            # Only keep daily values for the last two years
-            cutoff = datetime.now(timezone.utc).date() - timedelta(days=ERA5_DAYS + 7)
-            db.execute(delete(HumanitarianIndicator).where(
-                HumanitarianIndicator.conflict == CODE, HumanitarianIndicator.dataset == "temperature-era5",
-                HumanitarianIndicator.indicator.in_((IND_ERA5[("day", "pi")], IND_ERA5[("day", "91")])),
-                HumanitarianIndicator.period_start < cutoff))
+            # Only keep daily values for the two years before the newest day just fetched. Measured from the
+            # data, not the clock: if ERA5 could not be fetched, nothing is deleted.
+            era5_days = [r["period_start"] for r in rows if r["indicator"] == IND_ERA5[("day", "pi")]]
+            if era5_days:
+                cutoff = max(era5_days) - timedelta(days=ERA5_DAYS + 7)
+                db.execute(delete(HumanitarianIndicator).where(
+                    HumanitarianIndicator.conflict == CODE, HumanitarianIndicator.dataset == "temperature-era5",
+                    HumanitarianIndicator.indicator.in_((IND_ERA5[("day", "pi")], IND_ERA5[("day", "91")])),
+                    HumanitarianIndicator.period_start < cutoff))
             db.commit()
             try:
                 dis = self.disasters(client)
